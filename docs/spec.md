@@ -98,3 +98,95 @@ Line-level selection, stash, rebase/merge UI, conflict resolution, file history,
 3. Commit details pane: the full hash overflows the pane's right edge (screenshot 2). Wrap or ellipsize it.
 
 Process: one commit per fix, run `npm test` and `npm run e2e` before each commit, then report the test counts and the diff summary in under 15 lines.
+
+## v1.1 Context menus (WebStorm 2024.3 parity)
+
+Source of truth: the action groups that ship in the user's WebStorm (`ChangesViewPopupMenu`, `Vcs.Log.ContextMenu`, `Git.Branch`). They were extracted with `/private/tmp/claude-502/s/227539368503/scratchpad/menus.py`. Keep WebStorm's order, labels (with `…`), separators and shortcuts. Items for subsystems this app lacks are dropped (listed per menu). Do not render them disabled.
+
+### Data shape (Model the Domain)
+
+- `public/menu.js` (pure, ES module): `MENUS = { change: Item[], commit: Item[], branch: Item[] }`. An item is either `'-'` or `{ label: (ctx) => string | string, keys?, visible?: (ctx) => bool, enabled?: (ctx) => bool, items?: (ctx) => Item[], run?: (ctx) => Promise }`. `resolve(items, ctx)` returns the visible items with labels evaluated and separators collapsed (no leading, trailing or double). Unit-test `resolve`.
+- ctx is built at right-click time: `{ files: Change[], commit, branch, current (branch name), headHash, branches, upstream, remotes }`.
+- One HTML menu component in `app.js`: styled like WebStorm's dark popup, shortcut text right-aligned, submenus open on hover or →, keys ↑ ↓ ↩ ← Esc, clamped to the viewport, closed on outside click or blur.
+- One dialog component (Electron has no `prompt()`): `dialog({ title, fields: [{ name, type: 'text'|'checkbox'|'radio', label, options?, value }], ok })` → Promise of values or null. ↩ submits and Esc cancels. All text input goes through this. Destructive actions use it as the confirm.
+
+### Changes menu (right-click a file → that file; right-click a group header → every file in the group)
+
+| WebStorm item | Here |
+|---|---|
+| Commit File… | Make the selection exactly these files, then focus the message |
+| Rollback… ⌥⌘Z | Existing rollback on these files (tracked only) |
+| Show Diff ⌘D | Show diff of the file |
+| Jump to Source ⌘↓ | Server `open -b com.jetbrains.WebStorm <abs file>`. Show the error if it fails |
+| — | — |
+| Delete ⌫ | Confirm, then server `/usr/bin/trash -- <abs files>` (recoverable) |
+| Add to VCS ⌥⌘A | Unversioned only: `git add -N -- paths`. They move to Changes as added |
+| Add to .gitignore | Unversioned only: append `/path` lines to `<toplevel>/.gitignore` (one leading `/`, keep a trailing newline) |
+| — | — |
+| Copy as Patch to Clipboard | Server returns the patch: `git diff HEAD` for tracked, no-index for untracked. Client writes it to the clipboard |
+| — | — |
+| Refresh | refresh() |
+
+Dropped: Conflicts group, Rollback File, Move to Another Changelist, Show Diff in a New Tab, Remove from VCS, Check Out, all changelist items, Create Patch from Local Changes, Shelve, VCS/LVCS group.
+
+Commit-model fix that Add to VCS needs: before step-1 `git reset`, record the paths of kind `A` that are not selected. After the selected content is in the index and before `git commit`, run `git add -N -- thosePaths`. Intent-to-add entries are not committed, and the files stay in Changes. API test for this.
+
+### Commit menu (log row)
+
+| WebStorm item | Here |
+|---|---|
+| Copy Revision Number | Full hash to the clipboard |
+| Cherry-Pick | `git cherry-pick <hash>`. Disabled for the HEAD commit |
+| — | — |
+| Checkout ▸ | Submenu: each local branch pointing at this commit (`git switch b`), then `Checkout Revision '<short>'` (`git switch --detach <hash>`) |
+| — | — |
+| Reset Current Branch to Here… | Dialog radio Soft / Mixed / Hard / Keep (default Mixed, each with WebStorm's one-line description): `git reset --<mode> <hash>` |
+| Revert Commit | `git revert --no-edit <hash>` |
+| Undo Commit… | Enabled only for HEAD with a parent: `git reset --soft HEAD^` |
+| — | — |
+| Edit Commit Message… | Enabled only for HEAD: dialog prefilled with the body, then `git commit --amend --only -m <msg>` (message only, the index is ignored) |
+| Push All up to Here… | Enabled when the current branch has an upstream and the commit is reachable from HEAD: `git push <remote> <hash>:refs/heads/<upstream branch>` |
+| — | — |
+| Branch ▸ (one submenu per branch at this commit, except current) | That branch's Branch menu |
+| New Branch… | Dialog name + "Checkout branch" (checked): `git branch name <hash>` or `git switch -c name <hash>` |
+| New Tag… | Dialog name: `git tag name <hash>` |
+| — | — |
+| Go to Child Commit ← / Go to Parent Commit → | Select the row. ← and → also work in the log table |
+| — | — |
+| Open on GitHub | Visible when a remote URL is github.com (https or ssh): open `https://github.com/<owner>/<repo>/commit/<hash>` through `window.open` (main.js already routes it to the system browser) |
+
+Dropped: Create Patch, Show Repository at Revision, Compare Versions, Compare with Local, Fixup, Squash Into, Drop Commits, Squash Commits, Interactively Rebase from Here (rebase UI is out of scope).
+
+### Branch menu (`Git.Branch`; used by the log branch tree, the toolbar branch popup items, and the commit menu's branch submenus). b = target, c = current
+
+| WebStorm item | Visible | Here |
+|---|---|---|
+| Checkout | b ≠ c | existing checkout |
+| New Branch from 'b'… | always | dialog name + checkout checkbox: `git branch`/`git switch -c name b` |
+| Checkout and Rebase onto 'c' | local b ≠ c | `git rebase c b` |
+| — | | |
+| Rebase 'c' onto 'b' | b ≠ c | `git rebase b` |
+| Merge 'b' into 'c' | b ≠ c | `git merge b` |
+| — | | |
+| Update | local b with upstream | b = c: `git pull --ff-only`; else `git fetch <remote> <rbranch>:<b>` |
+| Push… | local b | upstream ? `git push <remote> b:<rbranch>` : `git push -u <first remote> b` |
+| Pull into 'c' Using Rebase / Using Merge | remote b | `git pull --rebase|--no-rebase <remote> <rbranch>` |
+| — | | |
+| Rename… | local b | dialog prefilled: `git branch -m b new` |
+| Delete | b ≠ c | confirm. Local: `git branch -d b` (show git's "not fully merged" error as is). Remote: `git push <remote> --delete <rbranch>` |
+
+Dropped: Compare with 'c', Show Diff with Working Tree, Push Tags.
+
+Toolbar branch popup: a click on a branch row opens that branch's submenu, as in WebStorm. Right-click works too.
+
+### Server
+
+Add the git commands above to the `ops` table. Keep validation at the boundary: `ref()` for every branch, tag or remote name, `hash()` for hashes, `relPath()` for paths, and mode ∈ {soft, mixed, hard, keep}. Every op runs inside `handleApi` as today. Long-running ops (rebase, merge, cherry-pick, pull) return git's stderr on failure. The UI shows it, and the existing merge guard handles the commit that follows.
+
+### Tests
+
+- unit: `resolve()` collapses separators and evaluates visible/enabled/labels. Assert the visible branch-menu labels for local-current, local-other and remote refs.
+- api: one test per new op family (reset modes, revert, undo, reword-only-message, new branch/tag, rename, delete, merge, cherry-pick, add -N survives commit, gitignore append, trash moves the file off disk).
+- e2e: right-click a file shows the Changes labels in order. Right-click a commit shows the commit labels in order. New Branch… from a commit through the dialog makes the branch. Add 2 screenshots (changes menu, commit menu with the Checkout submenu open), 5 total.
+
+Process: commits in this order: menu.js+dialog/menu components → server ops+api tests → wire the three menus → e2e. Report under 30 lines.
