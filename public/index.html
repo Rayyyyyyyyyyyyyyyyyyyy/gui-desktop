@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>gui-desktop</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header id="toolbar">
+    <strong id="repoName"></strong>
+    <button id="branchBtn" title="Branches"></button>
+    <span class="spacer"></span>
+    <button id="fetchBtn" title="Fetch">Fetch</button>
+    <button id="pullBtn" title="Update Project (⌘T)">Update</button>
+    <button id="commitFocusBtn" title="Commit (⌘K)">Commit</button>
+    <button id="pushBtn" title="Push (⌘⇧K)">Push</button>
+  </header>
+  <div id="errorBar" role="alert" hidden><pre id="errorText"></pre><button id="errorClose" aria-label="Dismiss error">×</button></div>
+  <div id="empty" hidden>⌘O to open a repository</div>
+  <main id="workspace">
+    <div id="top">
+      <section id="commitPane" aria-label="Commit">
+        <div class="pane-title">Commit</div>
+        <div id="changeTree"></div>
+        <textarea id="message" placeholder="Commit Message" aria-label="Commit message"></textarea>
+        <div class="commit-row">
+          <label><input type="checkbox" id="amend"> Amend</label>
+          <span class="spacer"></span>
+          <button id="commitBtn" class="primary" title="Commit (⌘↩)">Commit</button>
+          <button id="commitPushBtn">Commit and Push</button>
+        </div>
+      </section>
+      <section id="diffPane" aria-label="Diff">
+        <div id="diffTitle" class="pane-title"></div>
+        <div id="diffBody"></div>
+      </section>
+    </div>
+    <section id="gitPane" aria-label="Git">
+      <div id="branchTree"></div>
+      <div id="logPane">
+        <input id="logFilter" placeholder="Filter by text, author or hash" aria-label="Filter log">
+        <div id="logScroll"><table id="logTable"><tbody></tbody></table></div>
+      </div>
+      <div id="details"></div>
+    </section>
+  </main>
+  <div id="branchPopup" hidden>
+    <input id="branchSearch" placeholder="Search for branches and actions" aria-label="Search branches">
+    <div id="branchList"></div>
+  </div>
+</body>
+</html>
