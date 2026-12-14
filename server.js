@@ -104,7 +104,12 @@ const ops = {
   },
   async rollback(cwd, { paths: ps }) {
     const list = paths(ps);
-    if (list.length) await git(cwd, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...list]);
+    const tracked = await Promise.all(list.map((p) => inHead(cwd, p)));
+    const restore = list.filter((_, i) => tracked[i]);
+    // Paths not in HEAD (added) are unstaged and kept on disk, like IntelliJ; restoring them from HEAD would delete them.
+    const unstage = list.filter((_, i) => !tracked[i]);
+    if (restore.length) await git(cwd, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...restore]);
+    if (unstage.length) await git(cwd, ['rm', '--cached', '-q', '--', ...unstage]);
     return {};
   },
   async checkout(cwd, { name, remote, create }) {

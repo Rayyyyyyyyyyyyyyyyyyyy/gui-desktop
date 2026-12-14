@@ -109,6 +109,18 @@ test('rollback restores checked tracked files only', async () => {
   assert.deepEqual(await api('status', { repo }), [{ path: 'u.txt', kind: '?' }]);
 });
 
+test('rollback of an added file unstages it and keeps it on disk', async () => {
+  const repo = newRepo();
+  fs.writeFileSync(path.join(repo, 'new.txt'), 'new\n');
+  sh(repo, 'add', 'new.txt');
+  fs.writeFileSync(path.join(repo, 'f.txt'), 'changed\n');
+  assert.deepEqual(await api('status', { repo }), [{ path: 'f.txt', kind: 'M' }, { path: 'new.txt', kind: 'A' }]);
+  await api('rollback', { repo, paths: ['f.txt', 'new.txt'] });
+  assert.equal(fs.readFileSync(path.join(repo, 'new.txt'), 'utf8'), 'new\n');
+  assert.equal(fs.readFileSync(path.join(repo, 'f.txt'), 'utf8'), lines(30));
+  assert.deepEqual(await api('status', { repo }), [{ path: 'new.txt', kind: '?' }]);
+});
+
 test('checks out a new branch and lists branches', async () => {
   const repo = newRepo();
   await api('checkout', { repo, name: 'feature', create: true });
