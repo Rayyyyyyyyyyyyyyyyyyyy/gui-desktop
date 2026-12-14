@@ -1,4 +1,4 @@
-// Shared UI components: the popup menu and the dialog.
+// Shared UI components: popup menu, dialog, tool-window tabs and banners.
 import { $, esc, run, app } from './core.js';
 
 // ---------- popup menu (WebStorm dark popup) ----------
@@ -111,4 +111,72 @@ export function dialog({ title, message = '', fields = [], ok = 'OK' }) {
   });
 }
 
-Object.assign(app, { dialog });
+// ---------- tool-window tabs ----------
+
+// Tool windows: 'commit' (left) and 'git' (bottom). Each holds a .tabs bar and one .tabpanel per tab.
+const renders = new WeakMap(); // panel -> render(el), run each time the tab is shown
+function toolWindow(w) {
+  const el = document.querySelector(`[data-window="${w}"]`);
+  if (!el) throw new Error(`unknown tool window: ${w}`);
+  return el;
+}
+const partsOf = (win, id) => [[...win.querySelectorAll('.tabs .tab')].find((t) => t.dataset.tab === id), [...win.querySelectorAll(':scope > .tabpanel')].find((p) => p.dataset.tab === id)];
+
+// Adds a tab (hidden until shown) and returns its panel. An existing tab with the same id is replaced.
+export function addTab(w, { id, title, closable = false, render }) {
+  const win = toolWindow(w);
+  for (const el of partsOf(win, id)) el?.remove();
+  const tab = document.createElement('div');
+  tab.className = 'tab';
+  tab.dataset.tab = id;
+  tab.innerHTML = `<button role="tab" aria-selected="false">${esc(title)}</button>` + (closable ? `<button class="close" aria-label="Close ${esc(title)}">×</button>` : '');
+  const panel = document.createElement('div');
+  panel.className = 'tabpanel';
+  panel.dataset.tab = id;
+  panel.hidden = true;
+  if (render) renders.set(panel, render);
+  win.querySelector('.tabs').append(tab);
+  win.append(panel);
+  return panel;
+}
+
+export function showTab(w, id) {
+  const win = toolWindow(w), [, panel] = partsOf(win, id);
+  if (!panel) throw new Error(`no tab ${id} in ${w}`);
+  win.hidden = false;
+  for (const t of win.querySelectorAll('.tabs .tab')) t.firstChild.setAttribute('aria-selected', t.dataset.tab === id);
+  for (const p of win.querySelectorAll(':scope > .tabpanel')) p.hidden = p !== panel;
+  if (renders.has(panel)) run(renders.get(panel))(panel);
+}
+
+export function closeTab(w, id) {
+  const win = toolWindow(w), [tab, panel] = partsOf(win, id);
+  tab?.remove();
+  panel?.remove();
+  if (panel && !panel.hidden) showTab(w, win.querySelector('.tabs .tab').dataset.tab);
+}
+
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('.tabs .tab');
+  if (!tab) return;
+  const w = tab.closest('[data-window]').dataset.window;
+  if (e.target.closest('.close')) closeTab(w, tab.dataset.tab);
+  else showTab(w, tab.dataset.tab);
+});
+
+// ---------- banners ----------
+
+// One strip per id under the toolbar; html null removes it. The html is trusted: esc() any repo data. Returns the strip to wire its buttons.
+export function banner(id, html) {
+  let el = [...$('banners').children].find((b) => b.dataset.id === id);
+  if (html == null) { el?.remove(); return null; }
+  if (!el) {
+    el = Object.assign(document.createElement('div'), { className: 'banner' });
+    el.dataset.id = id;
+    $('banners').append(el);
+  }
+  el.innerHTML = html;
+  return el;
+}
+
+Object.assign(app, { dialog, openMenu, closeMenus, addTab, showTab, closeTab, banner });

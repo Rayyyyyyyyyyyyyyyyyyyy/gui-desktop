@@ -1,5 +1,5 @@
 // Side-by-side diff viewer and the main diff pane.
-import { $, esc, state } from './core.js';
+import { $, esc, state, app } from './core.js';
 
 const cell = (side, cls) => side ? `<td class="ln">${side[0]}</td><td class="${cls}">${esc(side[1])}</td>` : '<td class="ln"></td><td class="blank"></td>';
 
@@ -39,7 +39,7 @@ export function renderDiff(el, diff, { checked } = {}) {
 
 export function renderDiffPane() {
   const cur = state.current, body = $('diffBody');
-  $('diffTitle').textContent = !cur ? '' : cur.source === 'commit' ? `${cur.path}  ·  ${cur.hash.slice(0, 8)}` : cur.path;
+  $('diffTitle').textContent = !cur ? '' : cur.label ? `${cur.path}  ·  ${cur.label}` : cur.path;
   if (!cur) { body.innerHTML = '<div class="dim pad">Select a file to view changes</div>'; return; }
   const change = cur.source === 'local' && state.changes.find((c) => c.path === cur.path);
   const s = state.sel.get(cur.path);
@@ -52,3 +52,5 @@ export function jumpHunk(dir) {
   const target = dir > 0 ? offs.find((y) => y > 1) : offs.findLast((y) => y < -1);
   if (target !== undefined) body.scrollTop += target;
 }
+
+Object.assign(app, { renderDiff });

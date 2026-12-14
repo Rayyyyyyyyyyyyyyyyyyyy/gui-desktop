@@ -1,6 +1,6 @@
-// Git tool window: the log with its graph, and the commit details pane.
-import { $, esc, kindClass, state, api, run, onRefresh, app, ctx } from './core.js';
-import { openMenu } from './components.js';
+// Git tool window: the log with its graph, the commit details pane and the changes browser.
+import { $, esc, kindClass, state, api, run, onRefresh, app, ctx, bindKey, menuKey } from './core.js';
+import { openMenu, addTab, showTab } from './components.js';
 import { renderDiffPane } from './diff.js';
 import { renderChanges } from './changes.js';
 import { resolve, MENUS } from './menu.js';
@@ -45,11 +45,48 @@ export async function selectCommit(hash) {
   for (const r of $('logTable').querySelectorAll('tr[data-hash]')) r.classList.toggle('selected', r.dataset.hash === hash);
   $('logTable').querySelector('tr.selected')?.scrollIntoView({ block: 'nearest' });
   const d = await api('commitDetails', { hash });
-  $('details').innerHTML = d.files.map((f) => `<div class="file ${kindClass(f.kind)}" data-path="${esc(f.path)}" title="${esc(f.path)}">${esc(f.path)}</div>`).join('') +
+  $('details').innerHTML = '<div></div>' +
     `<div class="meta"><pre>${esc(d.body)}</pre><div>${esc(d.author)} &lt;${esc(d.email)}&gt;</div><div class="dim">${new Date(d.time * 1000).toLocaleString()}</div><div class="dim">${d.hash}</div></div>`;
+  changesBrowser($('details').firstChild, { files: d.files, label: hash.slice(0, 8), commit: d, diffFor: (f) => api('commitDiff', { hash, path: f.path }) });
+}
+
+// A file list whose click shows that file's diff in the diff pane. Right-click opens the changesBrowser menu with ctx { commit, files, showFile }.
+function changesBrowser(el, { files, diffFor, label, commit }) {
+  el.className = 'browser';
+  el.innerHTML = files.map((f) => `<div class="file ${kindClass(f.kind)}" data-path="${esc(f.path)}" title="${esc(f.path)}">${esc(f.path)}</div>`).join('') ||
+    '<div class="dim pad">No changes</div>';
+  const fileOf = (row) => files.find((f) => f.path === row.dataset.path);
+  const mark = (paths) => { for (const r of el.querySelectorAll('.file')) r.classList.toggle('selected', paths.includes(r.dataset.path)); };
+  async function showFile(file) {
+    mark([file.path]);
+    state.current = { source: 'browser', path: file.path, label, diff: await diffFor(file) };
+    $('diffBody').scrollTop = 0;
+    renderChanges();
+    renderDiffPane();
+  }
+  // Assigned, not added: a tab re-renders into the same element.
+  el.onclick = run(async (e) => {
+    const row = e.target.closest('.file[data-path]');
+    if (row) await showFile(fileOf(row));
+  });
+  el.oncontextmenu = (e) => {
+    const row = e.target.closest('.file[data-path]');
+    if (!row) return;
+    e.preventDefault();
+    mark([row.dataset.path]);
+    openMenu(resolve(MENUS.changesBrowser, ctx({ commit, files: [fileOf(row)], showFile })), e.clientX, e.clientY);
+  };
+}
+
+// Opens a closable tab in the Git tool window listing files; diffFor(file) resolves to the diff shown for each.
+export function showChanges({ title, files, diffFor, commit }) {
+  const id = `changes:${title}`;
+  addTab('git', { id, title, closable: true, render: (el) => changesBrowser(el, { files, diffFor, label: title, commit }) });
+  showTab('git', id);
 }
 
 const commitMenu = (hash) => resolve(MENUS.commit, ctx({ commit: state.commits.find((c) => c.hash === hash) }));
+const commitOf = (hash) => state.commits.find((c) => c.hash === hash);
 $('logTable').addEventListener('click', run(async (e) => {
   const tr = e.target.closest('tr[data-hash]');
   if (tr) await selectCommit(tr.dataset.hash);
@@ -62,26 +99,10 @@ $('logTable').addEventListener('contextmenu', (e) => {
   openMenu(commitMenu(tr.dataset.hash), e.clientX, e.clientY);
 });
 // ← and → run Go to Child / Go to Parent Commit, like the log in WebStorm.
-$('logScroll').addEventListener('keydown', (e) => {
-  const keys = { ArrowLeft: '←', ArrowRight: '→' }[e.key];
-  if (!keys || !state.selectedHash) return;
-  e.preventDefault();
-  const it = commitMenu(state.selectedHash).find((i) => i.keys === keys && i.enabled);
-  if (it) run(it.run)();
-});
-
-$('details').addEventListener('click', run(async (e) => {
-  const row = e.target.closest('.file[data-path]');
-  if (!row) return;
-  $('details').querySelectorAll('.file.selected').forEach((r) => r.classList.remove('selected'));
-  row.classList.add('selected');
-  const diff = await api('commitDiff', { hash: state.selectedHash, path: row.dataset.path });
-  state.current = { source: 'commit', path: row.dataset.path, hash: state.selectedHash, diff };
-  $('diffBody').scrollTop = 0;
-  renderChanges();
-  renderDiffPane();
-}));
+for (const [code, keys] of [['ArrowLeft', '←'], ['ArrowRight', '→']]) {
+  bindKey('log', code, () => state.selectedHash && menuKey('commit', keys, { commit: commitOf(state.selectedHash) }));
+}
 
 onRefresh(renderLog);
 
-Object.assign(app, { selectCommit });
+Object.assign(app, { selectCommit, showChanges });

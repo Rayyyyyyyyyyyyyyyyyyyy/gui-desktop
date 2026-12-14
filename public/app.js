@@ -1,43 +1,56 @@
-// Boot: wire the toolbar and keymap, then load the repo.
-import { $, repo, api, run, refresh } from './core.js';
-import './components.js';
-import { commit, push, rollback, focusMessage } from './changes.js';
+// Boot: wire the toolbar and keymap, install the features, then load the repo.
+import { $, repo, api, run, refresh, app, ctx, bindKey, showError } from './core.js';
+import { openMenu } from './components.js';
+import { push, rollback, focusMessage } from './changes.js';
 import { renderDiffPane, jumpHunk } from './diff.js';
 import './log.js';
 import './branches.js';
+import { resolve, MENUS } from './menu.js';
 
-const op = (name) => run(async () => { await api(name); await refresh(); });
+const op = (name) => async () => { await api(name); await refresh(); };
 
-$('fetchBtn').addEventListener('click', op('fetch'));
-$('pullBtn').addEventListener('click', op('pull'));
+$('gitMenuBtn').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  openMenu(resolve(MENUS.main, ctx()), r.left, r.bottom + 2);
+});
+$('fetchBtn').addEventListener('click', run(op('fetch')));
+$('pullBtn').addEventListener('click', run(op('pull')));
 $('pushBtn').addEventListener('click', run(push));
 $('commitFocusBtn').addEventListener('click', focusMessage);
 $('errorClose').addEventListener('click', () => { $('errorBar').hidden = true; });
 
-// IntelliJ keymap (macOS). Codes, not keys, because ⌥ changes e.key.
-document.addEventListener('keydown', (e) => {
-  if (!repo) return;
-  if (e.key === 'Escape') { $('branchPopup').hidden = true; return; }
-  if (e.key === 'F7') { e.preventDefault(); jumpHunk(e.shiftKey ? -1 : 1); return; }
-  if (!e.metaKey) return;
-  const action = {
-    Enter: e.target === $('message') && (() => run(commit)(false)),
-    KeyK: e.shiftKey ? run(push) : focusMessage,
-    KeyT: op('pull'),
-    KeyR: run(refresh),
-    KeyZ: e.altKey && run(rollback),
-    Digit0: () => { $('commitPane').hidden = !$('commitPane').hidden; },
-    Digit9: () => { $('gitPane').hidden = !$('gitPane').hidden; },
-  }[e.code];
-  if (!action) return;
-  e.preventDefault();
-  action();
-});
+// IntelliJ keymap (macOS).
+bindKey('global', 'Escape', () => { $('branchPopup').hidden = true; });
+bindKey('global', 'F7', () => jumpHunk(1));
+bindKey('global', 'Shift+F7', () => jumpHunk(-1));
+bindKey('global', 'Meta+KeyK', focusMessage);
+bindKey('global', 'Shift+Meta+KeyK', push);
+bindKey('global', 'Meta+KeyT', op('pull'));
+bindKey('global', 'Meta+KeyR', refresh);
+bindKey('global', 'Alt+Meta+KeyZ', () => rollback());
+bindKey('global', 'Meta+Digit0', () => { $('commitPane').hidden = !$('commitPane').hidden; });
+bindKey('global', 'Meta+Digit9', () => { $('gitPane').hidden = !$('gitPane').hidden; });
+
+// Each feature installs once, after core UI init and before the first refresh. A failing one is reported and skipped.
+async function installFeatures() {
+  const list = await (await fetch('/features.json')).json();
+  const mods = await Promise.allSettled(list.map((f) => f.client && import(f.client)));
+  for (const [i, f] of list.entries()) {
+    try {
+      if (f.css) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: f.css }));
+      if (mods[i].status === 'rejected') throw mods[i].reason;
+      await mods[i].value?.install(app);
+    } catch (e) {
+      showError(new Error(`Feature ${f.name} failed to load: ${e?.message ?? e}`));
+    }
+  }
+}
 
 if (repo) {
   document.title = $('repoName').textContent = repo.split('/').filter(Boolean).pop();
-  window.addEventListener('focus', run(refresh));
   renderDiffPane();
+  await installFeatures().catch(showError);
+  window.addEventListener('focus', run(refresh));
   run(refresh)();
 } else {
   $('workspace').hidden = true;

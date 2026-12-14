@@ -21,16 +21,25 @@ input[type=checkbox] { accent-color: var(--accent); margin: 0 6px 0 0; vertical-
 #errorBar { display: flex; align-items: flex-start; background: #3B1F1F; color: #FFCDD2; border-bottom: 1px solid var(--removed); }
 #errorBar pre { flex: 1; margin: 0; padding: 6px 10px; white-space: pre-wrap; font: 12px ui-monospace, Menlo, monospace; max-height: 30vh; overflow: auto; }
 #errorBar button { background: none; border: 0; color: inherit; font-size: 16px; }
+.banner { display: flex; gap: 8px; align-items: center; padding: 5px 10px; background: #2A3550; color: #EEFFFF; border-bottom: 1px solid var(--line); }
 #empty { flex: 1; display: grid; place-items: center; font-size: 16px; color: var(--dim); }
 
 #workspace { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #top { flex: 1; display: flex; min-height: 0; }
-#commitPane { width: 320px; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); }
+.tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tabs .tab { display: flex; align-items: center; border-bottom: 2px solid transparent; }
+.tabs .tab:has([aria-selected=true]) { border-bottom-color: var(--accent); }
+.tabs button { background: none; border: 0; border-radius: 0; padding: 4px 10px; font-weight: 600; white-space: nowrap; }
+.tabs .close { padding: 4px 8px 4px 0; font-weight: normal; color: var(--dim); }
+.tabpanel { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
+#commitPane, #gitPane { display: flex; flex-direction: column; background: var(--panel); min-height: 0; }
+#commitPane { width: 320px; border-right: 1px solid var(--line); }
+#commitTab { display: flex; flex-direction: column; overflow: hidden; }
 #changeTree { flex: 1; overflow: auto; padding: 2px 0; }
 #changeTree .group, #changeTree .file { padding: 2px 10px; white-space: nowrap; cursor: default; }
 #changeTree .group { font-weight: 600; }
 #changeTree .file { padding-left: 26px; }
-#changeTree .selected, #logTable tr.selected, #branchTree .selected, #details .file.selected { background: #323232; }
+#changeTree .selected, #logTable tr.selected, #branchTree .selected, .browser .file.selected { background: #323232; }
 #message { margin: 6px 8px 0; height: 90px; resize: none; }
 .commit-row { display: flex; gap: 6px; align-items: center; padding: 6px 8px 8px; }
 
@@ -45,7 +54,8 @@ table.sbs td.add { background: rgba(195, 232, 141, .11); }
 table.sbs td.blank { background: #1C1C1C; }
 table.sbs tr.hunk td { background: #262A33; color: var(--modified); padding: 3px 6px; border-top: 1px solid var(--line); }
 
-#gitPane { height: 38%; display: flex; background: var(--panel); border-top: 1px solid var(--line); min-height: 0; }
+#gitPane { height: 38%; border-top: 1px solid var(--line); }
+#logTab { display: flex; overflow: hidden; }
 #branchTree { width: 200px; overflow: auto; border-right: 1px solid var(--line); padding: 4px 0; }
 #branchTree div { padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 #branchTree .head { font-weight: 600; color: var(--dim); }
@@ -66,7 +76,7 @@ table.sbs tr.hunk td { background: #262A33; color: var(--modified); padding: 3px
 .ref.remote { background: #2A3550; color: var(--modified); }
 .ref.tag { background: #4A3A20; color: #FFCB6B; }
 #details { width: 300px; overflow: auto; border-left: 1px solid var(--line); }
-#details .file { padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.browser .file { padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 #details .meta { padding: 8px 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #details .meta pre { white-space: pre-wrap; font: inherit; margin: 0 0 8px; color: #EEFFFF; }
 

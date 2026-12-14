@@ -1,5 +1,6 @@
 // Shared client state, the server call, refresh and its hooks. Every other module builds on this one.
 import { layout } from './graph.js';
+import { resolve, MENUS, contribute } from './menu.js';
 
 const params = new URLSearchParams(location.search);
 export const repo = params.get('repo');
@@ -12,7 +13,7 @@ export const state = {
   changes: [],          // [{ path, kind }]
   sel: new Map(),       // path -> { on, excluded: Set<hunkText> }
   diffs: new Map(),     // path -> last fetched worktree diff, cleared on refresh
-  current: null,        // { source: 'local' | 'commit', path, hash?, diff }
+  current: null,        // { source: 'local' | 'browser', path, label?, diff }: what the diff pane shows
   logRef: null,         // null = all refs
   commits: [], rows: [], branches: [], currentBranch: '', head: '', remotes: [],
   selectedHash: null,
@@ -44,9 +45,10 @@ export async function refresh() {
 
 export const branchNamed = (name) => state.branches.find((b) => b.name === name);
 
-// The effects menu.js items may use as ctx.app. Each area module adds its own.
+// The object menu items see as ctx.app and features receive in install(app). Each area module adds its own part.
+// docs/features.md lists every member.
 export const app = {
-  api, refresh,
+  repo, state, api, refresh, onRefresh, run, showError, esc, contribute, resolve,
   copy: (text) => navigator.clipboard.writeText(text),
   open: (url) => window.open(url),
 };
@@ -55,3 +57,35 @@ export const ctx = (extra) => ({
   app, branches: state.branches, current: state.currentBranch, headHash: state.head, remotes: state.remotes, commits: state.commits,
   upstream: branchNamed(state.currentBranch)?.upstream ?? '', ...extra,
 });
+
+// Runs the enabled item of MENUS[menuId] that shows these keys, so a shortcut and its menu item stay one action.
+export function menuKey(menuId, keys, extra) {
+  const it = resolve(MENUS[menuId], ctx(extra)).find((i) => i !== '-' && i.keys === keys && i.enabled);
+  return it?.run();
+}
+
+// ---------- keymap ----------
+
+const MODS = ['Ctrl', 'Alt', 'Shift', 'Meta'];
+const SCOPES = { changes: '#changeTree', log: '#logScroll' };
+const keymap = { changes: new Map(), log: new Map(), global: new Map() };
+const normCombo = (combo) => { const parts = combo.split('+'), code = parts.pop(); return [...MODS.filter((m) => parts.includes(m)), code].join('+'); };
+
+// combo is modifiers plus a KeyboardEvent.code: 'Meta+KeyD', 'Alt+Meta+KeyA', 'Backspace', 'Shift+F7'. Codes, not keys, because ⌥ changes e.key.
+// A scoped binding fires while focus is inside that list and wins over global. Binding a combo again replaces it.
+export function bindKey(scope, combo, fn) {
+  if (!keymap[scope]) throw new Error(`unknown key scope: ${scope}`);
+  keymap[scope].set(normCombo(combo), fn);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!repo) return;
+  const combo = [...MODS.filter((m) => e[`${m.toLowerCase()}Key`]), e.code].join('+');
+  const scope = Object.keys(SCOPES).find((s) => e.target.closest?.(SCOPES[s]));
+  const fn = (scope && keymap[scope].get(combo)) ?? keymap.global.get(combo);
+  if (!fn) return;
+  e.preventDefault();
+  run(fn)(e);
+});
+
+Object.assign(app, { bindKey, menuKey });

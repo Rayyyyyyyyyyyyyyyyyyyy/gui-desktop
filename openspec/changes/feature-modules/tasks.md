@@ -17,12 +17,12 @@
 
 ## 4. Client extension API
 
-- [ ] 4.1 Load features from `/features.json`, call `install(api)` with isolation of failures
-- [ ] 4.2 `contribute` with anchors; unit test resolves every repo contribution's anchor
-- [ ] 4.3 Git toolbar menu (`main`) with core items; `changesBrowser` menu on commit-details files with `Show Diff`
-- [ ] 4.4 Tool-window tabs (`addTab`, `showTab`) for `commit` and `git`
-- [ ] 4.5 `bindKey`, `onRefresh`, `banner(id, html | null)`, `renderDiff`, `showChanges({ title, files, diffFor })`, exposed on `api`
-- [ ] 4.6 Commit
+- [x] 4.1 Load features from `/features.json`, call `install(api)` with isolation of failures
+- [x] 4.2 `contribute` with anchors; unit test resolves every repo contribution's anchor
+- [x] 4.3 Git toolbar menu (`main`) with core items; `changesBrowser` menu on commit-details files with `Show Diff`
+- [x] 4.4 Tool-window tabs (`addTab`, `showTab`) for `commit` and `git`
+- [x] 4.5 `bindKey`, `onRefresh`, `banner(id, html | null)`, `renderDiff`, `showChanges({ title, files, diffFor })`, exposed on `api`
+- [x] 4.6 Commit
 
 ## 5. Multi-select and shortcuts
 

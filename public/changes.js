@@ -1,6 +1,6 @@
 // Commit tool window: the Changes tree, hunk selection, commit and rollback.
 import { $, esc, kindClass, state, api, run, refresh, onRefresh, app, ctx } from './core.js';
-import { openMenu, dialog } from './components.js';
+import { openMenu, dialog, showTab } from './components.js';
 import { renderDiffPane } from './diff.js';
 import { resolve, MENUS } from './menu.js';
 
@@ -111,10 +111,13 @@ export async function rollback(paths = state.changes.filter((c) => c.kind !== '?
   await refresh();
 }
 
-export const focusMessage = () => { $('commitPane').hidden = false; $('message').focus(); };
+export const focusMessage = () => { showTab('commit', 'commit'); $('message').focus(); };
 
 $('commitBtn').addEventListener('click', run(() => commit(false)));
 $('commitPushBtn').addEventListener('click', run(() => commit(true)));
+$('message').addEventListener('keydown', (e) => {
+  if (e.metaKey && e.code === 'Enter') { e.preventDefault(); run(commit)(false); }
+});
 $('amend').addEventListener('change', run(async () => {
   if ($('amend').checked && !$('message').value.trim()) $('message').value = await api('headMessage');
 }));
@@ -132,7 +135,7 @@ onRefresh(async () => {
 });
 
 Object.assign(app, {
-  rollback,
+  rollback, push, focusMessage,
   showDiff: showLocalDiff,
   include: (paths) => { for (const p of paths) state.sel.get(p).on = true; },
   commitOnly(paths) {

@@ -11,6 +11,7 @@
   <header id="toolbar">
     <strong id="repoName"></strong>
     <button id="branchBtn" title="Branches"></button>
+    <button id="gitMenuBtn" title="Git">Git</button>
     <span class="spacer"></span>
     <button id="fetchBtn" title="Fetch">Fetch</button>
     <button id="pullBtn" title="Update Project (⌘T)">Update</button>
@@ -18,18 +19,21 @@
     <button id="pushBtn" title="Push (⌘⇧K)">Push</button>
   </header>
   <div id="errorBar" role="alert" hidden><pre id="errorText"></pre><button id="errorClose" aria-label="Dismiss error">×</button></div>
+  <div id="banners"></div>
   <div id="empty" hidden>⌘O to open a repository</div>
   <main id="workspace">
     <div id="top">
-      <section id="commitPane" aria-label="Commit">
-        <div class="pane-title">Commit</div>
-        <div id="changeTree"></div>
-        <textarea id="message" placeholder="Commit Message" aria-label="Commit message"></textarea>
-        <div class="commit-row">
-          <label><input type="checkbox" id="amend"> Amend</label>
-          <span class="spacer"></span>
-          <button id="commitBtn" class="primary" title="Commit (⌘↩)">Commit</button>
-          <button id="commitPushBtn">Commit and Push</button>
+      <section id="commitPane" data-window="commit" aria-label="Commit">
+        <div class="tabs" role="tablist"><div class="tab" data-tab="commit"><button role="tab" aria-selected="true">Commit</button></div></div>
+        <div class="tabpanel" data-tab="commit" id="commitTab">
+          <div id="changeTree"></div>
+          <textarea id="message" placeholder="Commit Message" aria-label="Commit message"></textarea>
+          <div class="commit-row">
+            <label><input type="checkbox" id="amend"> Amend</label>
+            <span class="spacer"></span>
+            <button id="commitBtn" class="primary" title="Commit (⌘↩)">Commit</button>
+            <button id="commitPushBtn">Commit and Push</button>
+          </div>
         </div>
       </section>
       <section id="diffPane" aria-label="Diff">
@@ -37,13 +41,16 @@
         <div id="diffBody"></div>
       </section>
     </div>
-    <section id="gitPane" aria-label="Git">
-      <div id="branchTree"></div>
-      <div id="logPane">
-        <input id="logFilter" placeholder="Filter by text, author or hash" aria-label="Filter log">
-        <div id="logScroll" tabindex="0"><table id="logTable"><tbody></tbody></table></div>
+    <section id="gitPane" data-window="git" aria-label="Git">
+      <div class="tabs" role="tablist"><div class="tab" data-tab="log"><button role="tab" aria-selected="true">Log</button></div></div>
+      <div class="tabpanel" data-tab="log" id="logTab">
+        <div id="branchTree"></div>
+        <div id="logPane">
+          <input id="logFilter" placeholder="Filter by text, author or hash" aria-label="Filter log">
+          <div id="logScroll" tabindex="0"><table id="logTable"><tbody></tbody></table></div>
+        </div>
+        <div id="details"></div>
       </div>
-      <div id="details"></div>
     </section>
   </main>
   <div id="branchPopup" hidden>
