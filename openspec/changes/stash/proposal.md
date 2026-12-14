@@ -1,20 +1,18 @@
 ## Why
 
-WebStorm has Stash Changes…, Unstash Changes… and a Stash tab in the Commit tool window. Here, stashing needs a terminal.
+WebStorm has Stash Changes…, Unstash Changes… and a Stash tab. Here, stashing needs a terminal.
 
 ## What Changes
 
-- **Stash Changes…** dialog: message field and "Keep index" checkbox, then `git stash push`. Untracked files are included when the user checks "Include untracked".
-- **Unstash Changes…** dialog: stash list, plus "Pop stash", "Reinstate index" and "As new branch" fields. It runs `git stash apply|pop` or `git stash branch`.
-- **Show Git Stash**: a `Stash` tab in the Commit tool window. It lists stashes, and selecting one shows its files and diff through the shared changes browser. Its context menu has Apply, Pop, Drop and Unstash As….
-- Clear stashes, with a confirm.
-- Main-menu items under Uncommitted Changes, in WebStorm order.
+- **Stash Changes…** dialog (message, Keep index, Include untracked).
+- **Unstash Changes…** dialog (pick stash, Pop, Reinstate index, As new branch).
+- **Show Git Stash**: `Stash` tab in the Commit tool window. Each stash shows its files and diff. Its menu has Apply, Pop, Drop, Unstash As…, and Clear with a confirm.
 
 ## Capabilities
 
 ### New Capabilities
-- `stash`: create, list, inspect, apply, pop, drop, clear and branch from stashes.
+- `stash`: the behavior listed under What Changes.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits only `features/stash/**`.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/stash/**` only. Depends on: `feature-modules` only.
