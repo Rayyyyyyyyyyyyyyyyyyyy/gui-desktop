@@ -45,3 +45,19 @@ test('splitDiff separates header and hunks; buildPatch rejoins a subset', () => 
   assert.deepEqual(splitDiff(''), { header: '', hunks: [], binary: false });
   assert.equal(splitDiff('diff --git a/i b/i\nBinary files a/i and b/i differ\n').binary, true);
 });
+
+import { layout } from '../public/graph.js';
+
+test('graph layout puts a merged branch in its own lane', () => {
+  const rows = layout([
+    { hash: 'M', parents: ['B', 'C'] },
+    { hash: 'C', parents: ['A'] },
+    { hash: 'B', parents: ['A'] },
+    { hash: 'A', parents: [] },
+  ]);
+  assert.deepEqual(rows.map((r) => r.col), [0, 1, 0, 1]);
+  const bottoms = (r) => r.edges.filter((e) => e[1] === 0.5);
+  assert.deepEqual(bottoms(rows[0]), [[0, 0.5, 0, 1], [0, 0.5, 1, 1]]); // merge row: 2 bottom edges
+  assert.deepEqual(rows[2].edges, [[0, 0, 0, 0.5], [1, 0, 1, 0.5], [0, 0.5, 1, 1], [1, 0.5, 1, 1]]); // B joins the lane A continues in
+  assert.deepEqual(rows[3].edges, [[1, 0, 1, 0.5]]); // root ends its lane
+});
