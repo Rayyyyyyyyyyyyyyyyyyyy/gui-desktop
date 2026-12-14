@@ -9,7 +9,7 @@ WebStorm's Push…, Pull…, Merge…, Rebase… and Reset HEAD… open dialogs 
 - **Reset HEAD…** (main menu) with the same mode choice as the log reset. **Checkout Tag or Revision…** with a ref input.
 - **Manage Remotes…** (add, edit URL, remove), **Clone…** (URL plus directory, then open the repo in the window), **Unshallow Repository** (visible when the repo is shallow), and **Push Tags** submenu in the branch menu.
 - **Commit Message History**: ⌥⌘↓ in the message box or a button opens recent messages (`git log --format=%B` of the user's commits plus messages typed in this session).
-- Label the amend checkbox "Amend" as WebStorm does. It is done in core, and  gets an alias.
+- Label the amend checkbox "Amend" as WebStorm does. It is done in core, and `tools/parity.py` gets an alias.
 
 ## Capabilities
 
