@@ -6,8 +6,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/unit.test.js test/api.test.js",
-    "e2e": "node --test test/e2e.test.js"
+    "test": "node --test 'test/*.test.js' 'features/*/test/*.test.js'",
+    "e2e": "node --test 'test/*.e2e.js' 'features/*/test/*.e2e.js'"
   },
   "devDependencies": {
     "electron": "^45.7.0",

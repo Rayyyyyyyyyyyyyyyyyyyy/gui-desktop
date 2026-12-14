@@ -1,8 +1,8 @@
-// WebStorm 2024.3 context menus (ChangesViewPopupMenu, Vcs.Log.ContextMenu, Git.Branch) as data.
+// WebStorm 2024.3 menus (ChangesViewPopupMenu, Vcs.Log.ContextMenu, Git.Branch, Vcs.Log.ChangesBrowser.Popup, Git.MainMenu) as data.
 // Pure: every effect goes through ctx.app, so this module loads in node for tests.
 //
 // Item = '-' | (ctx) => Item[] (inline dynamic group) | { label, keys?, visible?, enabled?, items?, run? }
-// ctx = { app, files, commit, branch, current, headHash, branches, upstream, remotes, commits }
+// ctx = { app, files, commit, branch, current, headHash, branches, upstream, remotes, commits, selectedCommits, showFile }
 
 const value = (v, ctx, d) => (typeof v === 'function' ? v(ctx) : v ?? d);
 
@@ -70,6 +70,11 @@ const newBranch = (start) => async (ctx) => {
     ok: 'Create',
   });
   if (v) await op('branch', () => ({ name: v.name.trim(), start: start(ctx), checkout: v.checkout }))(ctx);
+};
+
+const newTag = (hash) => async (ctx) => {
+  const v = await ctx.app.dialog({ title: 'Create New Tag', fields: [{ name: 'name', type: 'text', label: 'New tag name:', value: '' }], ok: 'Create' });
+  if (v) await op('tag', () => ({ name: v.name.trim(), hash: hash(ctx) }))(ctx);
 };
 
 const RESET_MODES = [
@@ -184,13 +189,7 @@ const commit = [
   '-',
   (ctx) => at(ctx).map((b) => ({ label: `Branch ${q(b.name)}`, items: resolve(branch, { ...ctx, branch: b }) })),
   { label: 'New Branch…', run: newBranch((ctx) => ctx.commit.hash) },
-  {
-    label: 'New Tag…',
-    run: async (ctx) => {
-      const v = await ctx.app.dialog({ title: 'Create New Tag', fields: [{ name: 'name', type: 'text', label: 'New tag name:', value: '' }], ok: 'Create' });
-      if (v) await op('tag', () => ({ name: v.name.trim(), hash: ctx.commit.hash }))(ctx);
-    },
-  },
+  { label: 'New Tag…', run: newTag((ctx) => ctx.commit.hash) },
   '-',
   { label: 'Go to Child Commit', keys: '←', enabled: (ctx) => !!child(ctx), run: (ctx) => ctx.app.selectCommit(child(ctx).hash) },
   { label: 'Go to Parent Commit', keys: '→', enabled: (ctx) => ctx.commit.parents.length > 0, run: (ctx) => ctx.app.selectCommit(ctx.commit.parents[0]) },
@@ -198,4 +197,37 @@ const commit = [
   { label: 'Open on GitHub', visible: (ctx) => !!githubUrl(ctx.remotes), run: (ctx) => ctx.app.open(`${githubUrl(ctx.remotes)}/commit/${ctx.commit.hash}`) },
 ];
 
-export const MENUS = { change, commit, branch };
+// Right-click on files in the commit details or any other changes browser.
+const changesBrowser = [
+  { label: 'Show Diff', keys: '⌘D', run: (ctx) => ctx.showFile(ctx.files[0]) },
+];
+
+// The toolbar Git button.
+const main = [
+  { label: 'Commit…', keys: '⌘K', run: (ctx) => ctx.app.focusMessage() },
+  { label: 'Push…', keys: '⌘⇧K', run: (ctx) => ctx.app.push() },
+  { label: 'Update Project', keys: '⌘T', run: op('pull') },
+  { label: 'Fetch', run: op('fetch') },
+  '-',
+  { label: 'New Branch…', enabled: (ctx) => !!ctx.headHash, run: newBranch(() => 'HEAD') },
+  { label: 'New Tag…', enabled: (ctx) => !!ctx.headHash, run: newTag((ctx) => ctx.headHash) },
+];
+
+export const MENUS = { change, commit, branch, changesBrowser, main };
+
+// IntelliJ add-to-group: insert items into MENUS[menuId] at position { anchor: 'first'|'last'|'before'|'after', relativeTo: label }.
+// relativeTo matches a plain-string label. When it matches nothing the items go last, a warning fires, and the result is false.
+export function contribute(menuId, items, { anchor = 'last', relativeTo } = {}) {
+  const menu = MENUS[menuId];
+  if (!menu) throw new Error(`unknown menu: ${menuId}`);
+  if (anchor === 'first') { menu.unshift(...items); return true; }
+  if (anchor === 'last') { menu.push(...items); return true; }
+  const at = menu.findIndex((it) => it.label === relativeTo);
+  if (at < 0) {
+    console.warn(`contribute: no item '${relativeTo}' in menu ${menuId}; added last`);
+    menu.push(...items);
+    return false;
+  }
+  menu.splice(at + (anchor === 'after'), 0, ...items);
+  return true;
+}
