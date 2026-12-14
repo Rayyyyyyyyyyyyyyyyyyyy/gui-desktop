@@ -67,7 +67,7 @@ table.sbs tr.hunk td { background: #262A33; color: var(--modified); padding: 3px
 .ref.tag { background: #4A3A20; color: #FFCB6B; }
 #details { width: 300px; overflow: auto; border-left: 1px solid var(--line); }
 #details .file { padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
-#details .meta { padding: 8px 10px; border-top: 1px solid var(--line); }
+#details .meta { padding: 8px 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #details .meta pre { white-space: pre-wrap; font: inherit; margin: 0 0 8px; color: #EEFFFF; }
 
 #branchPopup { position: fixed; top: 38px; left: 90px; width: 340px; max-height: 60vh; display: flex; flex-direction: column; background: #262626; border: 1px solid #3A3A3A; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); z-index: 10; }

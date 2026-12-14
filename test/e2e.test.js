@@ -66,6 +66,8 @@ test('commit one hunk through the UI', async () => {
     await page.click(`#logTable tr:has-text("Merge branch 'feature'") td.subject`);
     await page.locator('#details .file', { hasText: 'g.txt' }).click();
     await page.locator('#diffTitle', { hasText: 'g.txt' }).waitFor();
+    const [scroll, client] = await page.locator('#details').evaluate((d) => [d.scrollWidth, d.clientWidth]);
+    assert.ok(scroll <= client, `commit details overflow: ${scroll} > ${client}`);
     await page.screenshot({ path: path.join(OUT, '2-log-merge-graph.png') });
 
     await page.click('#branchBtn');
