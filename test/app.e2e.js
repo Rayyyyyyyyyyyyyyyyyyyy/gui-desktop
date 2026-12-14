@@ -28,7 +28,8 @@ function makeRepo() {
 test('commit one hunk through the UI', async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const { dir, sh } = makeRepo();
-  const srv = await startServer();
+  // Core only: this test asserts whole menus, which features extend.
+  const srv = await startServer({ featuresDir: path.join(import.meta.dirname, 'fixtures', 'no-features') });
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });

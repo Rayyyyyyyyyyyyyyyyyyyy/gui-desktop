@@ -36,3 +36,9 @@ export async function openApp(page, repo, srv = last) {
   await page.goto(`${srv.url}/?repo=${encodeURIComponent(repo)}&token=${srv.token}`);
   return page;
 }
+
+// POSTs an op the way the page does. Resolves to { status, body }.
+export async function callOp(op, body, srv = last) {
+  const res = await fetch(`${srv.url}/api/${op}`, { method: 'POST', headers: { 'x-token': srv.token }, body: JSON.stringify(body) });
+  return { status: res.status, body: await res.json() };
+}

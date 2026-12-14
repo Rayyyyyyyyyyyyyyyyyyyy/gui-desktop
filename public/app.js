@@ -1,7 +1,7 @@
 // Boot: wire the toolbar and keymap, install the features, then load the repo.
 import { $, repo, api, run, refresh, app, ctx, bindKey, showError } from './core.js';
 import { openMenu } from './components.js';
-import { push, rollback, focusMessage } from './changes.js';
+import { rollback, focusMessage } from './changes.js';
 import { renderDiffPane, jumpHunk } from './diff.js';
 import './log.js';
 import './branches.js';
@@ -15,7 +15,7 @@ $('gitMenuBtn').addEventListener('click', (e) => {
 });
 $('fetchBtn').addEventListener('click', run(op('fetch')));
 $('pullBtn').addEventListener('click', run(op('pull')));
-$('pushBtn').addEventListener('click', run(push));
+$('pushBtn').addEventListener('click', run(() => app.push()));
 $('commitFocusBtn').addEventListener('click', focusMessage);
 $('errorClose').addEventListener('click', () => { $('errorBar').hidden = true; });
 
@@ -24,7 +24,7 @@ bindKey('global', 'Escape', () => { $('branchPopup').hidden = true; });
 bindKey('global', 'F7', () => jumpHunk(1));
 bindKey('global', 'Shift+F7', () => jumpHunk(-1));
 bindKey('global', 'Meta+KeyK', focusMessage);
-bindKey('global', 'Shift+Meta+KeyK', push);
+bindKey('global', 'Shift+Meta+KeyK', () => app.push());
 bindKey('global', 'Meta+KeyT', op('pull'));
 bindKey('global', 'Meta+KeyR', refresh);
 bindKey('global', 'Alt+Meta+KeyZ', () => rollback());

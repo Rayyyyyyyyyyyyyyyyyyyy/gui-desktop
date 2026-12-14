@@ -94,7 +94,7 @@ $('diffBody').addEventListener('change', (e) => {
   renderChanges();
 });
 
-export async function push() {
+async function push() {
   await api('push');
   await refresh();
 }
@@ -117,7 +117,7 @@ export async function commit(andPush) {
   $('message').value = '';
   $('amend').checked = false;
   await refresh();
-  if (andPush) await push();
+  if (andPush) await app.push(); // app.push, not push: a feature may replace it with a Push dialog
 }
 
 export async function rollback(paths = state.changes.filter((c) => c.kind !== '?' && state.sel.get(c.path).on).map((c) => c.path)) {
