@@ -61,3 +61,55 @@ test('graph layout puts a merged branch in its own lane', () => {
   assert.deepEqual(rows[2].edges, [[0, 0, 0, 0.5], [1, 0, 1, 0.5], [0, 0.5, 1, 1], [1, 0.5, 1, 1]]); // B joins the lane A continues in
   assert.deepEqual(rows[3].edges, [[1, 0, 1, 0.5]]); // root ends its lane
 });
+
+import { resolve, MENUS, splitRemote, githubUrl, reachable } from '../public/menu.js';
+
+const labels = (items) => items.map((i) => (i === '-' ? '-' : i.label));
+
+test('resolve evaluates labels, visible and enabled, and collapses separators', () => {
+  const items = resolve(['-', { label: 'a' }, '-', '-', { label: 'hidden', visible: () => false }, '-',
+    (ctx) => [{ label: (c) => c.x, enabled: () => false, items: [{ label: 'sub' }, '-'] }], '-'], { x: 'X' });
+  assert.deepEqual(labels(items), ['a', '-', 'X']);
+  assert.equal(items[0].enabled, true);
+  assert.equal(items[2].enabled, false);
+  assert.deepEqual(labels(items[2].items), ['sub']);
+  assert.deepEqual(resolve(items, {}).map((i) => i.label ?? i), labels(items)); // resolving twice is a no-op
+});
+
+test('branch menu shows WebStorm items for local-current, local-other and remote refs', () => {
+  const remotes = [{ name: 'origin', url: 'git@github.com:me/repo.git' }];
+  const menu = (branch) => labels(resolve(MENUS.branch, { current: 'main', remotes, branch }));
+  assert.deepEqual(menu({ name: 'main', remote: false, upstream: 'origin/main' }), ["New Branch from 'main'…", '-', 'Update', 'Push…', '-', 'Rename…']);
+  assert.deepEqual(menu({ name: 'feat', remote: false, upstream: '' }), [
+    'Checkout', "New Branch from 'feat'…", "Checkout and Rebase onto 'main'", '-', "Rebase 'main' onto 'feat'", "Merge 'feat' into 'main'", '-', 'Push…', '-', 'Rename…', 'Delete']);
+  assert.deepEqual(menu({ name: 'origin/feat', remote: true, upstream: '' }), [
+    'Checkout', "New Branch from 'origin/feat'…", '-', "Rebase 'main' onto 'origin/feat'", "Merge 'origin/feat' into 'main'", '-',
+    "Pull into 'main' Using Rebase", "Pull into 'main' Using Merge", '-', 'Delete']);
+});
+
+test('commit menu enables HEAD-only items and nests branch menus', () => {
+  const commits = [{ hash: 'c2', parents: ['c1'], refs: ['HEAD', 'main'] }, { hash: 'c1', parents: [], refs: ['feat', 'origin/feat'] }];
+  const branches = [{ name: 'main', remote: false, upstream: 'origin/main' }, { name: 'feat', remote: false, upstream: '' }, { name: 'origin/feat', remote: true, upstream: '' }];
+  const ctx = (commit) => ({ commit, commits, branches, current: 'main', headHash: 'c2', upstream: 'origin/main', remotes: [{ name: 'origin', url: '/tmp/x' }] });
+  const enabled = (items) => Object.fromEntries(items.filter((i) => i !== '-').map((i) => [i.label, i.enabled]));
+  const head = enabled(resolve(MENUS.commit, ctx(commits[0])));
+  assert.deepEqual([head['Cherry-Pick'], head['Undo Commit…'], head['Edit Commit Message…'], head['Push All up to Here…'], head['Go to Child Commit']], [false, true, true, true, false]);
+  const root = resolve(MENUS.commit, ctx(commits[1]));
+  assert.deepEqual(labels(root), ['Copy Revision Number', 'Cherry-Pick', '-', 'Checkout', '-', 'Reset Current Branch to Here…', 'Revert Commit', 'Undo Commit…', '-',
+    'Edit Commit Message…', 'Push All up to Here…', '-', "Branch 'feat'", "Branch 'origin/feat'", 'New Branch…', 'New Tag…', '-', 'Go to Child Commit', 'Go to Parent Commit']);
+  assert.deepEqual(labels(root[3].items), ['feat', "Checkout Revision 'c1'"]);
+  assert.deepEqual(labels(root[12].items).slice(0, 2), ['Checkout', "New Branch from 'feat'…"]);
+  assert.deepEqual([enabled(root)['Undo Commit…'], enabled(root)['Go to Parent Commit'], enabled(root)['Push All up to Here…']], [false, false, true]);
+});
+
+test('menu helpers: remote split, GitHub URL, reachability', () => {
+  const remotes = [{ name: 'origin', url: 'https://github.com/me/repo.git' }, { name: 'origin/x', url: 'ssh://git@github.com/o/r' }];
+  assert.deepEqual(splitRemote('origin/x/feat', remotes), { remote: 'origin/x', branch: 'feat' });
+  assert.deepEqual(splitRemote('nope/feat', remotes), {});
+  assert.equal(githubUrl(remotes), 'https://github.com/me/repo');
+  assert.equal(githubUrl([{ url: 'git@github.com:o/r.git' }]), 'https://github.com/o/r');
+  assert.equal(githubUrl([{ url: 'https://notgithub.com/o/r' }, { url: 'https://github.example.com/o/r' }]), undefined);
+  const commits = [{ hash: 'b', parents: ['a'] }, { hash: 'x', parents: ['a'] }, { hash: 'a', parents: [] }];
+  assert.equal(reachable(commits, 'b', 'a'), true);
+  assert.equal(reachable(commits, 'b', 'x'), false);
+});
