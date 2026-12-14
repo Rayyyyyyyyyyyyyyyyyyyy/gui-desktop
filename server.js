@@ -2,7 +2,7 @@
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFile, access } from 'node:fs/promises';
+import { readFile, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseStatus, parseLog, parseBranches, parseNameStatus, splitDiff, buildPatch, LOG_FORMAT, BRANCH_FORMAT } from './git.js';
@@ -14,16 +14,18 @@ const ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '
 
 class GitError extends Error {}
 
-function git(cwd, args, { ok = [0], input, env = ENV } = {}) {
+function exec(cmd, cwd, args, { ok = [0], input, env = ENV } = {}) {
   return new Promise((resolve, reject) => {
-    const p = execFile('git', args, { cwd, env, maxBuffer: 256 << 20 }, (err, stdout, stderr) => {
+    const p = execFile(cmd, args, { cwd, env, maxBuffer: 256 << 20 }, (err, stdout, stderr) => {
       const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0;
       if (ok.includes(code)) resolve(stdout);
-      else reject(new GitError(stderr.trim() || err.message));
+      // A conflicting merge prints CONFLICT lines to stdout and nothing to stderr.
+      else reject(new GitError(stderr.trim() || stdout.trim() || err.message));
     });
     p.stdin.end(input ?? '');
   });
 }
+const git = (cwd, args, opts) => exec('git', cwd, args, opts);
 
 const fail = (msg) => { throw new GitError(msg); };
 const ref = (r) => (typeof r === 'string' && r && !r.startsWith('-') ? r : fail(`invalid ref: ${r}`));
@@ -33,6 +35,9 @@ function relPath(p) {
   return p;
 }
 const paths = (ps) => (Array.isArray(ps) ? ps.map(relPath) : fail('paths must be an array'));
+const message = (m) => (typeof m === 'string' && m.trim() ? m : fail('commit message is empty'));
+const RESET_MODES = ['soft', 'mixed', 'hard', 'keep'];
+const mode = (m) => (RESET_MODES.includes(m) ? m : fail(`invalid reset mode: ${m}`));
 
 const DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/'];
 
@@ -51,6 +56,7 @@ async function worktreeDiff(cwd, p) {
 const IN_PROGRESS = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply'];
 
 const parentsOf = async (cwd, h) => (await git(cwd, ['rev-list', '--parents', '-n1', h, '--'])).trim().split(' ').slice(1);
+const firstRemote = async (cwd) => (await git(cwd, ['remote'])).split('\n')[0] || fail('no remote configured');
 
 const ops = {
   async status(cwd) {
@@ -65,7 +71,9 @@ const ops = {
   },
   async branches(cwd) {
     const branches = parseBranches(await git(cwd, ['for-each-ref', `--format=${BRANCH_FORMAT}`, 'refs/heads', 'refs/remotes']));
-    return { branches, current: (await git(cwd, ['branch', '--show-current'])).trim() };
+    const remotes = [...(await git(cwd, ['remote', '-v'])).matchAll(/^(\S+)\t(\S+) \(fetch\)$/gm)].map(([, name, url]) => ({ name, url }));
+    const head = (await git(cwd, ['rev-parse', '-q', '--verify', 'HEAD'], { ok: [0, 1] })).trim(); // empty when unborn
+    return { branches, current: (await git(cwd, ['branch', '--show-current'])).trim(), head, remotes };
   },
   async headMessage(cwd) {
     return (await git(cwd, ['log', '-1', '--format=%B'])).trim();
@@ -82,8 +90,8 @@ const ops = {
     const args = p0 ? [...DIFF, p0, h, '--', relPath(p)] : ['show', '--format=', ...DIFF.slice(1), h, '--', relPath(p)];
     return splitDiff(await git(cwd, args));
   },
-  async commit(cwd, { message, amend, files }) {
-    if (typeof message !== 'string' || !message.trim()) fail('commit message is empty');
+  async commit(cwd, { message: msg, amend, files }) {
+    message(msg);
     if (!Array.isArray(files) || (!files.length && !amend)) fail('no files selected');
     const whole = paths(files.filter((f) => !f.hunks).map((f) => f.path));
     const partial = files.filter((f) => f.hunks);
@@ -91,6 +99,9 @@ const ops = {
     // The reset below would drop MERGE_HEAD and conflict stages, so a merge commit would lose its second parent.
     const states = (await git(cwd, ['rev-parse', ...IN_PROGRESS.flatMap((n) => ['--git-path', n])])).trim().split('\n');
     for (const s of states) if (await access(path.resolve(cwd, s)).then(() => true, () => false)) fail('merge/rebase in progress: finish it in the terminal');
+    // Unselected intent-to-add files (Add to VCS) would become unversioned after the reset, so re-add them below.
+    const selected = new Set(files.map((f) => f.path));
+    const intents = (await ops.status(cwd)).filter((c) => c.kind === 'A' && !selected.has(c.path)).map((c) => c.path);
     // Replaces whatever the index held with the selection (IntelliJ model).
     await git(cwd, ['reset', '-q']);
     if (whole.length) await git(cwd, ['add', '-A', '--', ...whole]);
@@ -99,7 +110,8 @@ const ops = {
       if (!Array.isArray(f.hunks) || f.hunks.some((h) => !d.hunks.includes(h))) fail(`${f.path}: file changed, refresh`);
       await git(cwd, ['apply', '--cached', '-'], { input: buildPatch(d.header, d.hunks.filter((h) => f.hunks.includes(h))) });
     }
-    await git(cwd, ['commit', '-q', '-m', message, ...(amend ? ['--amend'] : [])]);
+    if (intents.length) await git(cwd, ['add', '-N', '--', ...intents]);
+    await git(cwd, ['commit', '-q', '-m', msg, ...(amend ? ['--amend'] : [])]);
     return {};
   },
   async rollback(cwd, { paths: ps }) {
@@ -128,13 +140,62 @@ const ops = {
   async push(cwd) {
     const hasUpstream = await git(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']).then(() => true, () => false);
     if (hasUpstream) await git(cwd, ['push']);
-    else {
-      const remote = (await git(cwd, ['remote'])).split('\n')[0] || fail('no remote configured');
-      await git(cwd, ['push', '-u', remote, 'HEAD']);
-    }
+    else await git(cwd, ['push', '-u', await firstRemote(cwd), 'HEAD']);
+    return {};
+  },
+  // /usr/bin/trash takes no `--` (it trashes a file named "--"); absolute paths cannot be read as options.
+  async trash(cwd, { paths: ps }) {
+    await exec('/usr/bin/trash', cwd, paths(ps).map((p) => path.join(cwd, p)));
+    return {};
+  },
+  async openInIde(cwd, { paths: ps }) {
+    await exec('open', cwd, ['-b', 'com.jetbrains.WebStorm', ...paths(ps).map((p) => path.join(cwd, p))]);
+    return {};
+  },
+  async ignore(cwd, { paths: ps }) {
+    const file = path.join(cwd, '.gitignore');
+    const old = await readFile(file, 'utf8').catch((e) => (e.code === 'ENOENT' ? '' : Promise.reject(e)));
+    // One anchored pattern per path, glob characters escaped so it matches only that file.
+    const add = paths(ps).map((p) => `/${p.replace(/[\\*?[]/g, '\\$&')}\n`).join('');
+    await writeFile(file, old + (old && !old.endsWith('\n') ? '\n' : '') + add);
+    return {};
+  },
+  async patch(cwd, { paths: ps }) {
+    const diffs = await Promise.all(paths(ps).map((p) => worktreeDiff(cwd, p)));
+    return { patch: diffs.map((d) => d.header + d.hunks.join('')).join('') };
+  },
+  async updateBranch(cwd, { name, remote, branch }) {
+    const current = (await git(cwd, ['branch', '--show-current'])).trim();
+    await git(cwd, ref(name) === current ? ['pull', '--ff-only'] : ['fetch', ref(remote), `${ref(branch)}:refs/heads/${name}`]);
+    return {};
+  },
+  async pushBranch(cwd, { name, remote, branch }) {
+    ref(name);
+    await git(cwd, remote ? ['push', ref(remote), `refs/heads/${name}:refs/heads/${ref(branch)}`] : ['push', '-u', await firstRemote(cwd), `refs/heads/${name}`]);
     return {};
   },
 };
+
+// Context-menu operations that are one git call each: op name -> git args from the request body.
+const SIMPLE = {
+  addIntent: (b) => ['add', '-N', '--', ...paths(b.paths)],
+  cherryPick: (b) => ['cherry-pick', hash(b.hash)],
+  revert: (b) => ['revert', '--no-edit', hash(b.hash)],
+  reset: (b) => ['reset', `--${mode(b.mode)}`, hash(b.hash)],
+  undoCommit: () => ['reset', '--soft', 'HEAD^'],
+  // --only with no paths amends the message alone and ignores the index.
+  reword: (b) => ['commit', '-q', '--amend', '--only', '-m', message(b.message)],
+  detach: (b) => ['switch', '--detach', hash(b.hash)],
+  pushTo: (b) => ['push', ref(b.remote), `${hash(b.hash)}:refs/heads/${ref(b.branch)}`],
+  branch: (b) => (b.checkout ? ['switch', '-c', ref(b.name), ref(b.start)] : ['branch', ref(b.name), ref(b.start)]),
+  tag: (b) => ['tag', ref(b.name), hash(b.hash)],
+  rebase: (b) => ['rebase', ref(b.onto), ...(b.branch ? [ref(b.branch)] : [])],
+  merge: (b) => ['merge', ref(b.name)],
+  pullFrom: (b) => ['pull', b.rebase ? '--rebase' : '--no-rebase', ref(b.remote), ref(b.branch)],
+  renameBranch: (b) => ['branch', '-m', ref(b.name), ref(b.newName)],
+  deleteBranch: (b) => (b.remote ? ['push', ref(b.remote), '--delete', ref(b.branch)] : ['branch', '-d', ref(b.name)]),
+};
+for (const [name, args] of Object.entries(SIMPLE)) ops[name] = async (cwd, body) => { await git(cwd, args(body)); return {}; };
 
 async function handleApi(op, body) {
   if (!Object.hasOwn(ops, op)) fail(`unknown operation: ${op}`);
