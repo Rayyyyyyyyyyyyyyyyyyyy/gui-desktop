@@ -1,0 +1,144 @@
+// Commit tool window: the Changes tree, hunk selection, commit and rollback.
+import { $, esc, kindClass, state, api, run, refresh, onRefresh, app, ctx } from './core.js';
+import { openMenu, dialog } from './components.js';
+import { renderDiffPane } from './diff.js';
+import { resolve, MENUS } from './menu.js';
+
+function fileState(path) {
+  const s = state.sel.get(path);
+  if (!s?.on) return 'off';
+  const d = state.diffs.get(path);
+  return s.excluded.size && (!d || d.hunks.some((h) => s.excluded.has(h))) ? 'partial' : 'on';
+}
+
+const box = (st, label) => `<input type="checkbox" data-state="${st}" ${st === 'on' ? 'checked' : ''} aria-label="${esc(label)}">`;
+const GROUPS = [['changes', 'Changes', (c) => c.kind !== '?'], ['unversioned', 'Unversioned Files', (c) => c.kind === '?']];
+const groupFiles = (key) => state.changes.filter(GROUPS.find((g) => g[0] === key)[2]);
+
+export function renderChanges() {
+  const html = GROUPS.map(([key, title, pred]) => {
+    const list = state.changes.filter(pred);
+    if (!list.length) return '';
+    const states = list.map((c) => fileState(c.path));
+    const g = states.every((s) => s === 'on') ? 'on' : states.every((s) => s === 'off') ? 'off' : 'partial';
+    return `<div class="group" data-group="${key}">${box(g, title)}${title} <span class="dim">${list.length} file${list.length > 1 ? 's' : ''}</span></div>` +
+      list.map((c, i) => {
+        const slash = c.path.lastIndexOf('/');
+        const selected = state.current?.source === 'local' && state.current.path === c.path ? ' selected' : '';
+        return `<div class="file${selected}" data-path="${esc(c.path)}">${box(states[i], c.path)}<span class="${kindClass(c.kind)}">${esc(c.path.slice(slash + 1))}</span> <span class="dim">${esc(c.path.slice(0, Math.max(slash, 0)))}</span></div>`;
+      }).join('');
+  }).join('');
+  $('changeTree').innerHTML = html || '<div class="dim pad">No local changes</div>';
+  for (const cb of $('changeTree').querySelectorAll('input[data-state=partial]')) cb.indeterminate = true;
+}
+
+$('changeTree').addEventListener('click', run(async (e) => {
+  const row = e.target.closest('[data-path],[data-group]');
+  if (!row) return;
+  if (e.target.matches('input')) {
+    const on = e.target.dataset.state !== 'on'; // indeterminate -> checked, like IntelliJ
+    for (const p of row.dataset.group ? groupFiles(row.dataset.group).map((c) => c.path) : [row.dataset.path]) Object.assign(state.sel.get(p), { on, excluded: new Set() });
+    renderChanges();
+    if (state.current?.source === 'local') renderDiffPane();
+  } else if (row.dataset.path) await showLocalDiff(row.dataset.path);
+}));
+$('changeTree').addEventListener('contextmenu', (e) => {
+  const row = e.target.closest('[data-path],[data-group]');
+  if (!row) return;
+  e.preventDefault();
+  const files = row.dataset.group ? groupFiles(row.dataset.group) : state.changes.filter((c) => c.path === row.dataset.path);
+  openMenu(resolve(MENUS.change, ctx({ files })), e.clientX, e.clientY);
+});
+
+export async function showLocalDiff(path) {
+  const diff = await api('diff', { path });
+  state.diffs.set(path, diff);
+  const s = state.sel.get(path);
+  if (s) {
+    for (const h of s.excluded) if (!diff.hunks.includes(h)) s.excluded.delete(h);
+    if (diff.hunks.length && diff.hunks.every((h) => s.excluded.has(h))) Object.assign(s, { on: false, excluded: new Set() });
+  }
+  state.current = { source: 'local', path, diff };
+  renderChanges();
+  renderDiffPane();
+}
+
+// The hunk checkboxes in the diff pane edit the commit selection.
+$('diffBody').addEventListener('change', (e) => {
+  const tr = e.target.closest('tr.hunk');
+  if (!tr || state.current?.source !== 'local') return;
+  const { path, diff } = state.current, s = state.sel.get(path), h = diff.hunks[tr.dataset.hunk];
+  if (e.target.checked) {
+    if (!s.on) Object.assign(s, { on: true, excluded: new Set(diff.hunks) });
+    s.excluded.delete(h);
+  } else {
+    s.excluded.add(h);
+    if (diff.hunks.every((x) => s.excluded.has(x))) Object.assign(s, { on: false, excluded: new Set() });
+  }
+  renderChanges();
+});
+
+export async function push() {
+  await api('push');
+  await refresh();
+}
+
+export async function commit(andPush) {
+  const message = $('message').value, amend = $('amend').checked;
+  if (!message.trim()) throw new Error('Commit message is empty');
+  const files = [];
+  for (const c of state.changes) {
+    const s = state.sel.get(c.path);
+    if (!s.on) continue;
+    if (!s.excluded.size) { files.push({ path: c.path }); continue; }
+    const { hunks: all } = await api('diff', { path: c.path });
+    const hunks = all.filter((h) => !s.excluded.has(h));
+    if (hunks.length === all.length) files.push({ path: c.path });
+    else if (hunks.length) files.push({ path: c.path, hunks });
+  }
+  if (!files.length && !amend) throw new Error('No changes selected to commit');
+  await api('commit', { message, amend, files });
+  $('message').value = '';
+  $('amend').checked = false;
+  await refresh();
+  if (andPush) await push();
+}
+
+export async function rollback(paths = state.changes.filter((c) => c.kind !== '?' && state.sel.get(c.path).on).map((c) => c.path)) {
+  if (!paths.length) throw new Error('No tracked files selected to roll back');
+  if (!await dialog({ title: `Roll back ${paths.length} file(s)?`, message: `Local changes in them will be lost.\n\n${paths.join('\n')}`, ok: 'Rollback' })) return;
+  await api('rollback', { paths });
+  await refresh();
+}
+
+export const focusMessage = () => { $('commitPane').hidden = false; $('message').focus(); };
+
+$('commitBtn').addEventListener('click', run(() => commit(false)));
+$('commitPushBtn').addEventListener('click', run(() => commit(true)));
+$('amend').addEventListener('change', run(async () => {
+  if ($('amend').checked && !$('message').value.trim()) $('message').value = await api('headMessage');
+}));
+
+onRefresh(async () => {
+  const present = new Set(state.changes.map((c) => c.path));
+  for (const p of state.sel.keys()) if (!present.has(p)) state.sel.delete(p);
+  for (const c of state.changes) if (!state.sel.has(c.path)) state.sel.set(c.path, { on: c.kind !== '?', excluded: new Set() });
+  state.diffs.clear();
+  renderChanges();
+  if (state.current?.source === 'local') {
+    if (present.has(state.current.path)) await showLocalDiff(state.current.path);
+    else { state.current = null; renderDiffPane(); }
+  }
+});
+
+Object.assign(app, {
+  rollback,
+  showDiff: showLocalDiff,
+  include: (paths) => { for (const p of paths) state.sel.get(p).on = true; },
+  commitOnly(paths) {
+    for (const [p, s] of state.sel) Object.assign(s, { on: paths.includes(p), excluded: new Set() });
+    renderChanges();
+    if (state.current?.source === 'local') renderDiffPane();
+    focusMessage();
+  },
+});

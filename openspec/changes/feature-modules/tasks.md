@@ -1,7 +1,7 @@
 ## 1. Split the client (pure move)
 
-- [ ] 1.1 Move `public/app.js` into `core.js`, `components.js`, `changes.js`, `diff.js`, `log.js`, `branches.js`, keeping `app.js` as boot; `index.html` loads `app.js` only
-- [ ] 1.2 `npm test` and `npm run e2e` pass with no test edits; commit
+- [x] 1.1 Move `public/app.js` into `core.js`, `components.js`, `changes.js`, `diff.js`, `log.js`, `branches.js`, keeping `app.js` as boot; `index.html` loads `app.js` only
+- [x] 1.2 `npm test` and `npm run e2e` pass with no test edits; commit
 
 ## 2. Test infrastructure
 
