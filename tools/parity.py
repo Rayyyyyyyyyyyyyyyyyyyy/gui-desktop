@@ -22,7 +22,7 @@ ANON = {
     'GitCompareWithBranchAction': 'Compare with', 'GitShowDiffWithRefAction': 'Show Diff with Working Tree',
     'GitRebaseBranchAction': 'Rebase', 'GitMergeRefAction': 'Merge', 'GitUpdateSelectedBranchAction': 'Update',
     'GitPushBranchAction': 'Push…', 'GitPullBranchAction$WithRebase': 'Using Rebase', 'GitPullBranchAction$WithMerge': 'Using Merge',
-    'GitPushTagsActionGroup': 'Push Tags', 'GitDeleteRefAction': 'Delete', 'GitNewBranchAction': 'New Branch…',
+    'GitPushTagsActionGroup': 'Push Tag', 'GitDeleteRefAction': 'Delete', 'GitNewBranchAction': 'New Branch…',
     'GitCheckoutFromInputAction': 'Checkout Tag or Revision…', 'Git.Rename.Local.Branch': 'Rename…',
     'Vcs.CherryPick': 'Cherry-Pick', 'Git.Ignore.File': 'Add to .gitignore', 'Git.CheckoutGroup': 'Checkout',
     'Git.ChangesView.Merge': 'Merge…', 'Git.ChangesView.AcceptTheirs': 'Accept Theirs', 'Git.ChangesView.AcceptYours': 'Accept Yours',
@@ -112,7 +112,7 @@ def main():
             if a in EXCLUDED:
                 if EXCLUDED[a] is None: continue
                 status = f'excluded: {EXCLUDED[a]}'; k = 'excluded'
-            elif label and label.rstrip('…') in src:
+            elif label and (label in src if label.endswith('…') else label.rstrip('…') in src):  # 'Pull…' must not match 'Pull into…'
                 status = 'done'; k = 'done'
             else:
                 status = '**missing**'; k = 'missing'
