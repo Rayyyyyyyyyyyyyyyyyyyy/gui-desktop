@@ -2,7 +2,7 @@
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseStatus, parseLog, parseBranches, parseNameStatus, splitDiff, buildPatch, LOG_FORMAT, BRANCH_FORMAT } from './git.js';
@@ -48,6 +48,8 @@ async function worktreeDiff(cwd, p) {
   return splitDiff(out);
 }
 
+const IN_PROGRESS = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply'];
+
 const parentsOf = async (cwd, h) => (await git(cwd, ['rev-list', '--parents', '-n1', h, '--'])).trim().split(' ').slice(1);
 
 const ops = {
@@ -86,6 +88,9 @@ const ops = {
     const whole = paths(files.filter((f) => !f.hunks).map((f) => f.path));
     const partial = files.filter((f) => f.hunks);
     paths(partial.map((f) => f.path));
+    // The reset below would drop MERGE_HEAD and conflict stages, so a merge commit would lose its second parent.
+    const states = (await git(cwd, ['rev-parse', ...IN_PROGRESS.flatMap((n) => ['--git-path', n])])).trim().split('\n');
+    for (const s of states) if (await access(path.resolve(cwd, s)).then(() => true, () => false)) fail('merge/rebase in progress: finish it in the terminal');
     // Replaces whatever the index held with the selection (IntelliJ model).
     await git(cwd, ['reset', '-q']);
     if (whole.length) await git(cwd, ['add', '-A', '--', ...whole]);

@@ -87,6 +87,19 @@ test('commits an untracked file in an unborn repo, then amends', async () => {
   assert.match((await api('commitDiff', { repo, hash: details.hash, path: 'new.txt' })).hunks[0], /\+hello/);
 });
 
+test('refuses to commit during a merge and keeps MERGE_HEAD', async () => {
+  const repo = newRepo();
+  sh(repo, 'switch', '-q', '-c', 'other');
+  fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, { 3: 'OTHER' }));
+  sh(repo, 'commit', '-q', '-am', 'other');
+  sh(repo, 'switch', '-q', 'main');
+  fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, { 3: 'MAIN' }));
+  sh(repo, 'commit', '-q', '-am', 'main');
+  assert.throws(() => sh(repo, 'merge', 'other'));
+  await assert.rejects(api('commit', { repo, message: 'merge', files: [{ path: 'f.txt' }] }), { status: 400, message: 'merge/rebase in progress: finish it in the terminal' });
+  assert.ok(fs.existsSync(path.join(repo, '.git', 'MERGE_HEAD')));
+});
+
 test('rollback restores checked tracked files only', async () => {
   const repo = newRepo();
   fs.writeFileSync(path.join(repo, 'f.txt'), 'changed\n');
