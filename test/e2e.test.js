@@ -39,6 +39,8 @@ test('commit one hunk through the UI', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${srv.url}/?repo=${encodeURIComponent(dir)}&token=${srv.token}`);
     await page.click('#changeTree .file[data-path="f.txt"] span');
     const hunkBoxes = page.locator('#diffBody tr.hunk input');
@@ -76,8 +78,29 @@ test('commit one hunk through the UI', async () => {
     await page.screenshot({ path: path.join(OUT, '3-branch-popup.png') });
     await page.press('#branchSearch', 'Escape');
 
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    const menuLabels = (level = 0) => page.locator('.ctxmenu').nth(level).locator('.mi > span:first-child').allTextContents();
+    await page.click('#changeTree .file[data-path="f.txt"] span', { button: 'right' });
+    assert.deepEqual(await menuLabels(), ['Commit File…', 'Rollback…', 'Show Diff', 'Jump to Source', 'Delete', 'Add to VCS', 'Add to .gitignore', 'Copy as Patch to Clipboard', 'Refresh']);
+    await page.screenshot({ path: path.join(OUT, '4-changes-menu.png') });
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.ctxmenu').count(), 0);
+
+    const feature = sh('rev-parse', 'feature').trim();
+    await page.click(`#logTable tr[data-hash="${feature}"] td.subject`, { button: 'right' });
+    assert.deepEqual(await menuLabels(), ['Copy Revision Number', 'Cherry-Pick', 'Checkout', 'Reset Current Branch to Here…', 'Revert Commit', 'Undo Commit…',
+      'Edit Commit Message…', 'Push All up to Here…', "Branch 'feature'", 'New Branch…', 'New Tag…', 'Go to Child Commit', 'Go to Parent Commit']);
+    await page.locator('.ctxmenu .mi', { hasText: /^Checkout/ }).hover();
+    assert.deepEqual(await menuLabels(1), ['feature', `Checkout Revision '${feature.slice(0, 8)}'`]);
+    await page.screenshot({ path: path.join(OUT, '5-commit-menu.png') });
+
+    await page.locator('.ctxmenu').first().locator('.mi', { hasText: 'New Branch…' }).click();
+    await page.fill('.dialog input[name="name"]', 'from-log');
+    await page.uncheck('.dialog input[name="checkout"]'); // the dirty f.txt would block switching to that commit
+    await page.press('.dialog input[name="name"]', 'Enter');
+    await page.locator('#branchTree [data-name="from-log"]').waitFor();
+    assert.equal(sh('rev-parse', 'from-log').trim(), feature);
+    assert.equal(sh('branch', '--show-current'), 'main\n');
+    assert.equal(await page.isVisible('#errorBar'), false);
     await page.keyboard.press('Meta+r');
     await page.waitForTimeout(200);
     assert.deepEqual(errors, []);
