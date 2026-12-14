@@ -90,3 +90,11 @@ Line-level selection, stash, rebase/merge UI, conflict resolution, file history,
 
 - Commit locally in small units, each one passing its tests: scaffold+parsers → graph → server+api tests → UI → electron shell → e2e. Never push. End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Report: what you built, test output (pass/fail counts), screenshot paths, deviations from this spec with the reason, known gaps.
+
+## Review round 1 fixes (must do)
+
+1. Commit during a merge, cherry-pick, revert or rebase: the step-1 `git reset` deletes MERGE_HEAD and conflict stages, so the merge commit silently loses its second parent. Before the reset, refuse with error `merge/rebase in progress: finish it in the terminal` when any of these exist: `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `rebase-merge/`, `rebase-apply/` (resolve each with `git rev-parse --git-path <name>`, relative to cwd). API test: start a conflicting merge, commit returns 400, and MERGE_HEAD still exists.
+2. Rollback of a file that is not in HEAD (kind A, e.g. `git add`ed new file): `git restore --source=HEAD --worktree` deletes it. Split the list: paths in HEAD → restore as now; paths not in HEAD → `git rm --cached -q --` (unstage, file kept on disk, becomes unversioned). This matches IntelliJ's default of keeping added files. API test: `git add new.txt`, rollback → file still on disk and shows as `?`.
+3. Commit details pane: the full hash overflows the pane's right edge (screenshot 2). Wrap or ellipsize it.
+
+Process: one commit per fix, run `npm test` and `npm run e2e` before each commit, then report the test counts and the diff summary in under 15 lines.
