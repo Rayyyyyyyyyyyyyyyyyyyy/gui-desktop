@@ -144,7 +144,7 @@ function send(res, status, body, type = 'application/json') {
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
-export function start({ token = randomBytes(24).toString('hex'), port = 0 } = {}) {
+export function start({ token = randomBytes(24).toString('hex') } = {}) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) {
@@ -165,7 +165,7 @@ export function start({ token = randomBytes(24).toString('hex'), port = 0 } = {}
     );
   });
   return new Promise((resolve) => {
-    server.listen(port, '127.0.0.1', () => {
+    server.listen(0, '127.0.0.1', () => {
       const url = `http://127.0.0.1:${server.address().port}`;
       resolve({ url, token, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) });
     });
