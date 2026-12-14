@@ -1,4 +1,5 @@
 import { layout } from './graph.js';
+import { resolve, MENUS } from './menu.js';
 
 const params = new URLSearchParams(location.search);
 const repo = params.get('repo'), token = params.get('token');
@@ -12,7 +13,7 @@ const state = {
   diffs: new Map(),     // path -> last fetched worktree diff, cleared on refresh
   current: null,        // { source: 'local' | 'commit', path, hash?, diff }
   logRef: null,         // null = all refs
-  commits: [], rows: [], branches: [], currentBranch: '',
+  commits: [], rows: [], branches: [], currentBranch: '', head: '', remotes: [],
   selectedHash: null,
 };
 
@@ -151,6 +152,8 @@ async function refresh() {
   state.diffs.clear();
   state.branches = br.branches;
   state.currentBranch = br.current;
+  state.head = br.head;
+  state.remotes = br.remotes;
   state.commits = commits;
   state.rows = layout(commits);
   $('branchBtn').textContent = br.current || 'detached HEAD';
@@ -174,7 +177,7 @@ function fileState(path) {
 
 const box = (st, label) => `<input type="checkbox" data-state="${st}" ${st === 'on' ? 'checked' : ''} aria-label="${esc(label)}">`;
 const GROUPS = [['changes', 'Changes', (c) => c.kind !== '?'], ['unversioned', 'Unversioned Files', (c) => c.kind === '?']];
-const groupPaths = (key) => state.changes.filter(GROUPS.find((g) => g[0] === key)[2]).map((c) => c.path);
+const groupFiles = (key) => state.changes.filter(GROUPS.find((g) => g[0] === key)[2]);
 
 function renderChanges() {
   const html = GROUPS.map(([key, title, pred]) => {
@@ -198,11 +201,18 @@ $('changeTree').addEventListener('click', run(async (e) => {
   if (!row) return;
   if (e.target.matches('input')) {
     const on = e.target.dataset.state !== 'on'; // indeterminate -> checked, like IntelliJ
-    for (const p of row.dataset.group ? groupPaths(row.dataset.group) : [row.dataset.path]) Object.assign(state.sel.get(p), { on, excluded: new Set() });
+    for (const p of row.dataset.group ? groupFiles(row.dataset.group).map((c) => c.path) : [row.dataset.path]) Object.assign(state.sel.get(p), { on, excluded: new Set() });
     renderChanges();
     if (state.current?.source === 'local') renderDiff();
   } else if (row.dataset.path) await showLocalDiff(row.dataset.path);
 }));
+$('changeTree').addEventListener('contextmenu', (e) => {
+  const row = e.target.closest('[data-path],[data-group]');
+  if (!row) return;
+  e.preventDefault();
+  const files = row.dataset.group ? groupFiles(row.dataset.group) : state.changes.filter((c) => c.path === row.dataset.path);
+  openMenu(resolve(MENUS.change, ctx({ files })), e.clientX, e.clientY);
+});
 
 async function showLocalDiff(path) {
   const diff = await api('diff', { path });
@@ -334,6 +344,12 @@ $('branchTree').addEventListener('click', run(async (e) => {
   state.rows = layout(state.commits);
   renderLog();
 }));
+$('branchTree').addEventListener('contextmenu', (e) => {
+  const row = e.target.closest('[data-name]');
+  if (!row) return;
+  e.preventDefault();
+  openMenu(resolve(MENUS.branch, ctx({ branch: branchNamed(row.dataset.name) })), e.clientX, e.clientY);
+});
 $('branchTree').addEventListener('dblclick', run(async (e) => {
   const row = e.target.closest('[data-name]');
   if (row) await checkout(row.dataset.name, row.dataset.remote === 'true');
@@ -374,16 +390,35 @@ function filterLog() {
 }
 $('logFilter').addEventListener('input', filterLog);
 
-$('logTable').addEventListener('click', run(async (e) => {
-  const tr = e.target.closest('tr[data-hash]');
-  if (!tr) return;
-  state.selectedHash = tr.dataset.hash;
-  $('logTable').querySelectorAll('tr.selected').forEach((r) => r.classList.remove('selected'));
-  tr.classList.add('selected');
-  const d = await api('commitDetails', { hash: state.selectedHash });
+async function selectCommit(hash) {
+  state.selectedHash = hash;
+  for (const r of $('logTable').querySelectorAll('tr[data-hash]')) r.classList.toggle('selected', r.dataset.hash === hash);
+  $('logTable').querySelector('tr.selected')?.scrollIntoView({ block: 'nearest' });
+  const d = await api('commitDetails', { hash });
   $('details').innerHTML = d.files.map((f) => `<div class="file ${kindClass(f.kind)}" data-path="${esc(f.path)}" title="${esc(f.path)}">${esc(f.path)}</div>`).join('') +
     `<div class="meta"><pre>${esc(d.body)}</pre><div>${esc(d.author)} &lt;${esc(d.email)}&gt;</div><div class="dim">${new Date(d.time * 1000).toLocaleString()}</div><div class="dim">${d.hash}</div></div>`;
+}
+
+const commitMenu = (hash) => resolve(MENUS.commit, ctx({ commit: state.commits.find((c) => c.hash === hash) }));
+$('logTable').addEventListener('click', run(async (e) => {
+  const tr = e.target.closest('tr[data-hash]');
+  if (tr) await selectCommit(tr.dataset.hash);
 }));
+$('logTable').addEventListener('contextmenu', (e) => {
+  const tr = e.target.closest('tr[data-hash]');
+  if (!tr) return;
+  e.preventDefault();
+  run(selectCommit)(tr.dataset.hash);
+  openMenu(commitMenu(tr.dataset.hash), e.clientX, e.clientY);
+});
+// ← and → run Go to Child / Go to Parent Commit, like the log in WebStorm.
+$('logScroll').addEventListener('keydown', (e) => {
+  const keys = { ArrowLeft: '←', ArrowRight: '→' }[e.key];
+  if (!keys || !state.selectedHash) return;
+  e.preventDefault();
+  const it = commitMenu(state.selectedHash).find((i) => i.keys === keys && i.enabled);
+  if (it) run(it.run)();
+});
 
 $('details').addEventListener('click', run(async (e) => {
   const row = e.target.closest('.file[data-path]');
@@ -414,10 +449,15 @@ function renderBranchPopup() {
     section('Local', match.filter((b) => !b.remote)) + section('Remote', match.filter((b) => b.remote));
 }
 
-function pickBranch(item) {
+const branchNamed = (name) => state.branches.find((b) => b.name === name);
+
+// As in WebStorm, a branch row opens that branch's actions as a submenu beside it.
+function pickBranch(item, fromKeyboard) {
   if (!item) return;
-  if (item.dataset.new) run(checkout)(item.dataset.new, false, true);
-  else run(checkout)(item.dataset.name, item.dataset.remote === 'true');
+  if (item.dataset.new) return run(checkout)(item.dataset.new, false, true);
+  const r = item.getBoundingClientRect();
+  openMenu(resolve(MENUS.branch, ctx({ branch: branchNamed(item.dataset.name) })), r.right, r.top, 0, r.left);
+  if (fromKeyboard) step(0, 1);
 }
 
 $('branchBtn').addEventListener('click', (e) => {
@@ -427,9 +467,10 @@ $('branchBtn').addEventListener('click', (e) => {
   if (!p.hidden) { $('branchSearch').value = ''; renderBranchPopup(); $('branchSearch').focus(); }
 });
 $('branchSearch').addEventListener('input', renderBranchPopup);
-$('branchSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') pickBranch($('branchList').querySelector('.item')); });
+$('branchSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') pickBranch($('branchList').querySelector('.item'), true); });
 $('branchList').addEventListener('click', (e) => pickBranch(e.target.closest('.item')));
-document.addEventListener('click', (e) => { if (!e.target.closest('#branchPopup')) $('branchPopup').hidden = true; });
+$('branchList').addEventListener('contextmenu', (e) => { e.preventDefault(); pickBranch(e.target.closest('.item[data-name]')); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#branchPopup, .ctxmenu')) $('branchPopup').hidden = true; });
 
 async function push() {
   await api('push');
@@ -462,6 +503,27 @@ document.addEventListener('keydown', (e) => {
   if (!action) return;
   e.preventDefault();
   action();
+});
+
+// ---------- context menus: ctx and the effects menu.js may use ----------
+
+const app = {
+  api, refresh, dialog, rollback, checkout, selectCommit,
+  showDiff: showLocalDiff,
+  copy: (text) => navigator.clipboard.writeText(text),
+  open: (url) => window.open(url),
+  include: (paths) => { for (const p of paths) state.sel.get(p).on = true; },
+  commitOnly(paths) {
+    for (const [p, s] of state.sel) Object.assign(s, { on: paths.includes(p), excluded: new Set() });
+    renderChanges();
+    if (state.current?.source === 'local') renderDiff();
+    focusMessage();
+  },
+};
+
+const ctx = (extra) => ({
+  app, branches: state.branches, current: state.currentBranch, headHash: state.head, remotes: state.remotes, commits: state.commits,
+  upstream: branchNamed(state.currentBranch)?.upstream ?? '', ...extra,
 });
 
 if (repo) {
