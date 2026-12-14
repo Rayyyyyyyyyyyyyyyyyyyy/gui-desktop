@@ -32,6 +32,6 @@
 
 ## 6. Docs and ledger
 
-- [ ] 6.1 `tools/parity.py` scans `public/` and `features/`
-- [ ] 6.2 Write `docs/features.md`: the folder convention and the full `api` and `ctx` reference with one example feature. Parallel agents read this file
-- [ ] 6.3 Commit
+- [x] 6.1 `tools/parity.py` scans `public/` and `features/`
+- [x] 6.2 Write `docs/features.md`: the folder convention and the full `api` and `ctx` reference with one example feature. Parallel agents read this file
+- [x] 6.3 Commit
