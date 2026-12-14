@@ -2,7 +2,7 @@
 """Generate the parity OpenSpec change proposals and docs/parity-plan.md from one table.
 
 Rerun after editing CHANGES:  python3 -I tools/gen_changes.py
-It runs `openspec new change` for missing changes and overwrites each proposal.md.
+It runs `openspec new change` for missing changes and seeds proposal.md only where missing.
 """
 import os, subprocess
 
@@ -111,12 +111,12 @@ CHANGES = {
         ['Word-level highlighting inside changed line pairs.',
          'Viewer toolbar: Side-by-side / Unified, Ignore whitespace (none / trim / all), Highlight words, Collapse unchanged. The settings persist.',
          'F7/⇧F7 keep working across collapsed fragments.'],
-        [], ['public/diff.js']),
+        [], ['public/diff.js', 'public/diffmodel.js']),
     'diff-line-selection': (
         'WebStorm commits single lines of a change. Here the smallest unit is a hunk.',
         ['Per-line checkboxes in local diffs. The selection model extends from hunks to lines.',
          'Line-level patch builder in `git.js` (unit-tested), used by the commit op.'],
-        ['diff-display-modes', 'conflict-list', 'commit-message-history'], ['public/diff.js', 'public/changes.js', 'git.js', 'server.js']),
+        ['diff-display-modes', 'conflict-list', 'commit-message-history'], ['public/diff.js', 'public/diffmodel.js', 'public/changes.js', 'git.js', 'server.js', 'docs/features.md']),
     'diff-chunk-revert': (
         "WebStorm's » arrows revert one chunk of a local change.",
         ['» on each local hunk reverse-applies it to the working tree after a confirm. Undo is offered in the error bar for 10 s (re-apply the saved patch).'],
@@ -129,13 +129,13 @@ CHANGES = {
         "WebStorm's branches popup is organised and keyboard-driven. Ours is a flat list.",
         ['Sections in WebStorm order: actions (New Branch…, Checkout Tag or Revision…), Recent (reflog, last 5), Local, Remote, Tags. Prefix groups (`feature/`) are collapsible.',
          'Speed search highlights matched characters. ↑/↓ move and → opens the branch submenu.'],
-        [], ['public/branches.js']),
+        [], ['public/branches.js', 'public/branchmodel.js']),
     'branch-favorites-tracking': (
         'WebStorm stars favourite branches and shows incoming and outgoing commit counts.',
         ['★ favorites persisted per repo in `.git/gui-desktop.json`. `main`/`master` are favorites by default and shown first.',
          'Incoming ↙n and outgoing ↗n per local branch with upstream. The toolbar branch widget shows them for the current branch.',
          'The log branch tree gets the same grouping and stars.'],
-        ['branches-popup-layout'], ['public/branches.js', 'public/log.js']),
+        ['branches-popup-layout'], ['public/branches.js', 'public/branchmodel.js']),
 }
 
 
@@ -168,7 +168,10 @@ def main():
     for name, (why, what, deps, files) in CHANGES.items():
         if not os.path.isdir(os.path.join(changes_dir, name)):
             subprocess.run(['openspec', 'new', 'change', name], cwd=REPO, check=True, capture_output=True)
-        open(os.path.join(changes_dir, name, 'proposal.md'), 'w').write(proposal(name, why, what, deps, files))
+        p = os.path.join(changes_dir, name, 'proposal.md')
+        # Proposals are owned by their change once written (spec writers refine them); only seed missing ones.
+        if not os.path.exists(p) or os.path.getsize(p) == 0:
+            open(p, 'w').write(proposal(name, why, what, deps, files))
     # Plan: waves by dependency depth; changes editing the same core file are chained by deps above.
     depth = {}
     def d(n): depth.setdefault(n, 1 + max((d(x) for x in CHANGES[n][2]), default=0)); return depth[n]

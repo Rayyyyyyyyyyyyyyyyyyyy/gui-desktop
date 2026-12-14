@@ -6,7 +6,7 @@ WebStorm's Annotate (blame) shows who last changed each line.
 
 - **Annotate**: closable `Annotate: <file>` tab with a gutter of short hash, author and date per line, coloured by age (`git blame --porcelain`), next to the file text.
 - Clicking a hash selects that commit in the log. Hovering shows the full message.
-- Reached from the Changes menu, the changes-browser menu and the file-history tab.
+- Reached from the Changes menu and the changes-browser menu. The file-history tab's row menu is the changes-browser menu, so Annotate reaches that tab with no dependency on `file-history`.
 
 ## Capabilities
 

@@ -4,7 +4,7 @@ WebStorm's 3-way merge tool resolves conflicts chunk by chunk without leaving th
 
 ## What Changes
 
-- 3-way viewer: yours on the left, the editable result in the middle, theirs on the right. Each chunk has » (apply) and × (ignore). Also "Apply all non-conflicting changes".
+- 3-way viewer: yours on the left, the editable result in the middle, theirs on the right. Each chunk has an apply arrow pointing at the result (» on the left, « on the right) and × (ignore). Also "Apply All Non-Conflicting Changes".
 - Apply saves the result, then `git add`s it. Cancel leaves the file untouched.
 - Enable Merge… in the Resolve Conflicts dialog and the Changes menu.
 

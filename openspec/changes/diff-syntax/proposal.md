@@ -5,6 +5,7 @@ WebStorm's diff is syntax-coloured.
 ## What Changes
 
 - A small built-in tokenizer (no dependency) for JS/TS, JSON, CSS, HTML, MD, Python, Go, Java, Kotlin, Shell. Colours from Material Darker.
+- The tokenizer lives in the feature (`features/diff-syntax/ui/tokenize.js`). `public/diff.js` gets one hook, `app.tokenize`, so core works without the feature.
 
 ## Capabilities
 

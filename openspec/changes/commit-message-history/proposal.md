@@ -5,7 +5,8 @@ WebStorm recalls recent commit messages and labels the toggle "Amend".
 ## What Changes
 
 - Commit Message History: ⌥⌘↓ in the message box or a toolbar button lists recent messages (yours from `git log` plus ones typed this session). Picking one fills the box.
-- Rename the amend checkbox label to "Amend" in core and add the alias to `tools/parity.py`.
+- The amend checkbox already reads "Amend" (`public/index.html`), so no rename is needed. Add the alias `Vcs.ToggleAmendCommitMode → Amend` to `tools/parity.py` so the ledger counts it.
+- `public/changes.js` holds the message box wiring (button, ⌥⌘↓, session list), because features may not touch core elements (`docs/features.md`).
 
 ## Capabilities
 

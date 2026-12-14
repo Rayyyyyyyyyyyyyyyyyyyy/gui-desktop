@@ -6,7 +6,7 @@ With conflicts, WebStorm lists the conflicted files and resolves them with Accep
 
 - Mark conflicted files (status `UU`, `AA`, `DU`…) in the Changes tree as a "Merge Conflicts" group.
 - **Resolve Conflicts…** dialog: the conflicted files with Accept Yours, Accept Theirs, Merge… (Merge… is disabled until `merge-viewer` lands).
-- Conflicts group at the top of the Changes menu: Accept Yours, Accept Theirs.
+- Conflicts group at the top of the Changes menu, in WebStorm order: Merge… (disabled until `merge-viewer` lands), Accept Theirs, Accept Yours.
 - Commit during a merge keeps MERGE_HEAD. The commit op skips the index rebuild when a merge is in progress and every conflict is resolved. This is the only core edit, it is in `server.js`, and it needs a test.
 
 ## Capabilities

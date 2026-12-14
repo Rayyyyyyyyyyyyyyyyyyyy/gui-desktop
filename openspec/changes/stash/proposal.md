@@ -4,9 +4,10 @@ WebStorm has Stash Changes…, Unstash Changes… and a Stash tab. Here, stashin
 
 ## What Changes
 
+- All three entries live in Git ▸ Uncommitted Changes ▸, a submenu this feature owns.
 - **Stash Changes…** dialog (message, Keep index, Include untracked).
 - **Unstash Changes…** dialog (pick stash, Pop, Reinstate index, As new branch).
-- **Show Git Stash**: `Stash` tab in the Commit tool window. Each stash shows its files and diff. Its menu has Apply, Pop, Drop, Unstash As…, and Clear with a confirm.
+- **Show Git Stash**: `Stash` tab in the Commit tool window. Each stash shows its files and diff. Its menu has WebStorm's Pop, Apply, Unstash…, Drop and Clear, in that order. Drop and Clear confirm.
 
 ## Capabilities
 

@@ -22,8 +22,8 @@ Run at most 4 worktrees at once. A change starts when its deps are merged to mai
 | `pull-merge-rebase-dialogs` | - | - |
 | `remotes-clone` | - | - |
 | `commit-message-history` | - | public/changes.js, tools/parity.py |
-| `diff-display-modes` | - | public/diff.js |
-| `branches-popup-layout` | - | public/branches.js |
+| `diff-display-modes` | - | public/diff.js, public/diffmodel.js |
+| `branches-popup-layout` | - | public/branches.js, public/branchmodel.js |
 
 ## Wave 2
 
@@ -31,8 +31,8 @@ Run at most 4 worktrees at once. A change starts when its deps are merged to mai
 |---|---|---|
 | `merge-viewer` | conflict-list | - |
 | `rebase-log-actions` | rebase-engine | - |
-| `diff-line-selection` | diff-display-modes, conflict-list, commit-message-history | public/diff.js, public/changes.js, git.js, server.js |
-| `branch-favorites-tracking` | branches-popup-layout | public/branches.js, public/log.js |
+| `diff-line-selection` | diff-display-modes, conflict-list, commit-message-history | public/diff.js, public/diffmodel.js, public/changes.js, git.js, server.js, docs/features.md |
+| `branch-favorites-tracking` | branches-popup-layout | public/branches.js, public/branchmodel.js |
 
 ## Wave 3
 

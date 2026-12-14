@@ -4,7 +4,7 @@ WebStorm's » arrows revert one chunk of a local change.
 
 ## What Changes
 
-- » on each local hunk reverse-applies it to the working tree after a confirm. Undo is offered in the error bar for 10 s (re-apply the saved patch).
+- » (`Revert`) on each hunk of a modified file's local diff reverse-applies that hunk to the working tree after a confirm. Undo is offered for 10 s in a banner (`app.banner`), because the error bar shows one plain message and has no buttons. Undo re-applies the saved patch.
 
 ## Capabilities
 
