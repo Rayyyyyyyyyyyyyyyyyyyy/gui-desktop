@@ -5,9 +5,9 @@
 
 ## 2. Test infrastructure
 
-- [ ] 2.1 Add `test/helpers.js` (`tempRepo`, `startServer`, `openApp`, `git`); point existing tests at it
-- [ ] 2.2 Rename e2e to `test/app.e2e.js`; switch `package.json` scripts to globs covering `features/*/test/`
-- [ ] 2.3 Both suites pass; commit
+- [x] 2.1 Add `test/helpers.js` (`tempRepo`, `startServer`, `openApp`, `git`); point existing tests at it
+- [x] 2.2 Rename e2e to `test/app.e2e.js`; switch `package.json` scripts to globs covering `features/*/test/`
+- [x] 2.3 Both suites pass; commit
 
 ## 3. Server feature loading
 

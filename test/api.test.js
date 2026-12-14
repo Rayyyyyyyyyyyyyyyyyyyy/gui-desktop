@@ -4,29 +4,13 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { git as sh, tempRepo, startServer } from './helpers.js';
 
-// Hermetic git: no user config, fixed identity. Set before server.js captures process.env.
-Object.assign(process.env, {
-  GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
-  GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 't@example.com',
-});
-const { start } = await import('../server.js');
-
-const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 const lines = (n, edit = {}) => Array.from({ length: n }, (_, i) => edit[i] ?? `line ${i}`).join('\n') + '\n';
-function newRepo(commit = true) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-api-')));
-  sh(dir, 'init', '-q', '-b', 'main');
-  if (commit) {
-    fs.writeFileSync(path.join(dir, 'f.txt'), lines(30));
-    sh(dir, 'add', '.');
-    sh(dir, 'commit', '-q', '-m', 'init');
-  }
-  return dir;
-}
+const newRepo = (commit = true) => tempRepo(commit ? ({ write, git }) => { write('f.txt', lines(30)); git('add', '.'); git('commit', '-q', '-m', 'init'); } : undefined);
 
 let srv;
-before(async () => { srv = await start({ token: 'secret' }); });
+before(async () => { srv = await startServer({ token: 'secret' }); });
 after(() => srv.close());
 
 async function api(op, body, token = 'secret') {

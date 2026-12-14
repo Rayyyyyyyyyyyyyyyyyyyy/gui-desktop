@@ -1,0 +1,38 @@
+// Shared test helpers for core and feature tests: hermetic git, temp repos, the server and the page.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// No user config, fixed identity. Set before server.js captures process.env.
+Object.assign(process.env, {
+  GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
+  GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 't@example.com',
+});
+const { start } = await import('../server.js');
+
+export const git = (repo, ...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+
+// A new repo on branch main in a temp dir. setup({ dir, git, write }) runs inside it.
+export function tempRepo(setup) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-test-')));
+  git(dir, 'init', '-q', '-b', 'main');
+  setup?.({
+    dir,
+    git: (...args) => git(dir, ...args),
+    write: (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text); },
+  });
+  return dir;
+}
+
+let last;
+// Same options as start(): { token, featuresDir }. openApp uses the server started last.
+export async function startServer(opts) {
+  last = await start(opts);
+  return last;
+}
+
+export async function openApp(page, repo, srv = last) {
+  await page.goto(`${srv.url}/?repo=${encodeURIComponent(repo)}&token=${srv.token}`);
+  return page;
+}

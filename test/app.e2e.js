@@ -1,47 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-
-Object.assign(process.env, {
-  GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
-  GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 't@example.com',
-});
-const { start } = await import('../server.js');
+import { tempRepo, startServer, openApp } from './helpers.js';
 
 const OUT = path.join(import.meta.dirname, '..', 'test-results');
 const lines = (edit = {}) => Array.from({ length: 30 }, (_, i) => edit[i] ?? `line ${i}`).join('\n') + '\n';
 
 function makeRepo() {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-e2e-')));
-  const sh = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
-  const write = (f, s) => fs.writeFileSync(path.join(dir, f), s);
-  sh('init', '-q', '-b', 'main');
-  write('f.txt', lines());
-  sh('add', '.'); sh('commit', '-q', '-m', 'Initial commit');
-  sh('switch', '-q', '-c', 'feature');
-  write('g.txt', 'feature\n'); sh('add', '.'); sh('commit', '-q', '-m', 'Add feature file');
-  sh('switch', '-q', 'main');
-  write('h.txt', 'main\n'); sh('add', '.'); sh('commit', '-q', '-m', 'Add main file');
-  sh('merge', '-q', '--no-ff', 'feature', '-m', "Merge branch 'feature'");
-  write('f.txt', lines({ 1: 'FIRST', 28: 'SECOND' }));
-  write('new.txt', 'untracked\n');
+  let sh;
+  const dir = tempRepo(({ git, write }) => {
+    sh = git;
+    write('f.txt', lines());
+    sh('add', '.'); sh('commit', '-q', '-m', 'Initial commit');
+    sh('switch', '-q', '-c', 'feature');
+    write('g.txt', 'feature\n'); sh('add', '.'); sh('commit', '-q', '-m', 'Add feature file');
+    sh('switch', '-q', 'main');
+    write('h.txt', 'main\n'); sh('add', '.'); sh('commit', '-q', '-m', 'Add main file');
+    sh('merge', '-q', '--no-ff', 'feature', '-m', "Merge branch 'feature'");
+    write('f.txt', lines({ 1: 'FIRST', 28: 'SECOND' }));
+    write('new.txt', 'untracked\n');
+  });
   return { dir, sh };
 }
 
 test('commit one hunk through the UI', async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const { dir, sh } = makeRepo();
-  const srv = await start();
+  const srv = await startServer();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${srv.url}/?repo=${encodeURIComponent(dir)}&token=${srv.token}`);
+    await openApp(page, dir);
     await page.click('#changeTree .file[data-path="f.txt"] span');
     const hunkBoxes = page.locator('#diffBody tr.hunk input');
     await hunkBoxes.nth(1).waitFor();
