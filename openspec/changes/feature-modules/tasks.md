@@ -11,9 +11,9 @@
 
 ## 3. Server feature loading
 
-- [ ] 3.1 Discover `features/*/server.js`, merge `ops` with duplicate detection, pass the ctx helpers
-- [ ] 3.2 Serve `/features.json`, `features/<name>/{client.js,style.css,ui/**}` only
-- [ ] 3.3 API tests with a fixture feature under `test/fixtures/features/` (start() takes an optional `featuresDir`): op callable, duplicate rejected, server.js not served, validator 400; commit
+- [x] 3.1 Discover `features/*/server.js`, merge `ops` with duplicate detection, pass the ctx helpers
+- [x] 3.2 Serve `/features.json`, `features/<name>/{client.js,style.css,ui/**}` only
+- [x] 3.3 API tests with a fixture feature under `test/fixtures/features/` (start() takes an optional `featuresDir`): op callable, duplicate rejected, server.js not served, validator 400; commit
 
 ## 4. Client extension API
 

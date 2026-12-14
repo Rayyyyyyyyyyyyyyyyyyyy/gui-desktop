@@ -1,14 +1,15 @@
-// Localhost API that runs the system git. Importable as start({ token }) or run standalone.
+// Localhost API that runs the system git. Importable as start({ token, featuresDir }) or run standalone.
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFile, writeFile, access } from 'node:fs/promises';
+import { readFile, writeFile, access, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseStatus, parseLog, parseBranches, parseNameStatus, splitDiff, buildPatch, LOG_FORMAT, BRANCH_FORMAT } from './git.js';
 
-const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(ROOT, 'public');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 // Literal pathspecs: a file named '*' or ':/' must not widen a restore or add.
 const ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' };
 
@@ -197,11 +198,52 @@ const SIMPLE = {
 };
 for (const [name, args] of Object.entries(SIMPLE)) ops[name] = async (cwd, body) => { await git(cwd, args(body)); return {}; };
 
-async function handleApi(op, body) {
-  if (!Object.hasOwn(ops, op)) fail(`unknown operation: ${op}`);
+// A feature op gets helpers bound to the request's repo and the same validators core ops use.
+const featureCtx = (cwd) => ({
+  cwd, fail, splitDiff, ref, hash, relPath, paths, message,
+  git: (args, opts = {}) => git(cwd, args, { ...opts, env: { ...ENV, ...opts.env } }),
+  exec: (cmd, args, opts = {}) => exec(cmd, cwd, args, { ...opts, env: { ...ENV, ...opts.env } }),
+  worktreeDiff: (p) => worktreeDiff(cwd, relPath(p)),
+});
+
+const exists = (f) => access(f).then(() => true, () => false);
+
+// Every directory in dir is a feature, loaded in name order. Its server.js may export ops; a name taken twice aborts startup.
+async function loadFeatures(dir) {
+  const entries = await readdir(dir, { withFileTypes: true }).catch((e) => (e.code === 'ENOENT' ? [] : Promise.reject(e)));
+  const table = { ...ops }, owner = new Map(Object.keys(ops).map((op) => [op, 'core'])), list = [];
+  for (const name of entries.filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+    const file = (f) => path.join(dir, name, f);
+    if (await exists(file('server.js'))) {
+      for (const [op, fn] of Object.entries((await import(pathToFileURL(file('server.js')))).ops ?? {})) {
+        if (owner.has(op)) throw new Error(`duplicate op ${op}: ${owner.get(op)} and ${name}`);
+        owner.set(op, name);
+        table[op] = (cwd, body) => fn(featureCtx(cwd), body);
+      }
+    }
+    const url = (f) => `/features/${encodeURIComponent(name)}/${f}`;
+    list.push({ name, client: await exists(file('client.js')) ? url('client.js') : null, css: await exists(file('style.css')) ? url('style.css') : null });
+  }
+  return { table, list };
+}
+
+async function handleApi(table, op, body) {
+  if (!Object.hasOwn(table, op)) fail(`unknown operation: ${op}`);
   if (typeof body.repo !== 'string' || !path.isAbsolute(body.repo)) fail('repo must be an absolute path');
   const cwd = (await git(body.repo, ['rev-parse', '--show-toplevel'])).trim();
-  return ops[op](cwd, body);
+  return table[op](cwd, body);
+}
+
+// A feature serves only client.js, style.css and ui/**; its server.js and tests stay private.
+function staticFile(pathname, featuresDir, features) {
+  const m = pathname.match(/^\/features\/([^/]+)\/(.+)$/);
+  if (!m) {
+    const file = path.join(PUBLIC, path.normalize(decodeURIComponent(pathname === '/' ? '/index.html' : pathname)));
+    return file.startsWith(PUBLIC + path.sep) ? file : null;
+  }
+  const name = decodeURIComponent(m[1]), rel = path.normalize(decodeURIComponent(m[2]));
+  const allowed = features.some((f) => f.name === name) && (rel === 'client.js' || rel === 'style.css' || rel.startsWith(`ui${path.sep}`));
+  return allowed ? path.join(featuresDir, name, rel) : null;
 }
 
 async function readBody(req) {
@@ -215,21 +257,23 @@ function send(res, status, body, type = 'application/json') {
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
-export function start({ token = randomBytes(24).toString('hex') } = {}) {
+export async function start({ token = randomBytes(24).toString('hex'), featuresDir = path.join(ROOT, 'features') } = {}) {
+  const { table, list } = await loadFeatures(featuresDir);
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) {
       if (req.headers['x-token'] !== token) return send(res, 403, { error: 'forbidden' });
       if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
       try {
-        return send(res, 200, await handleApi(url.pathname.slice(5), await readBody(req)));
+        return send(res, 200, await handleApi(table, url.pathname.slice(5), await readBody(req)));
       } catch (e) {
         return send(res, e instanceof GitError || e instanceof SyntaxError ? 400 : 500, { error: e.message });
       }
     }
+    if (url.pathname === '/features.json') return send(res, 200, list);
     let file;
-    try { file = path.join(PUBLIC, path.normalize(decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))); } catch {}
-    if (!file?.startsWith(PUBLIC + path.sep)) return send(res, 404, 'not found', 'text/plain');
+    try { file = staticFile(url.pathname, featuresDir, list); } catch {}
+    if (!file) return send(res, 404, 'not found', 'text/plain');
     readFile(file).then(
       (data) => send(res, 200, data, TYPES[path.extname(file)] ?? 'application/octet-stream'),
       () => send(res, 404, 'not found', 'text/plain'),
