@@ -26,9 +26,9 @@
 
 ## 5. Multi-select and shortcuts
 
-- [ ] 5.1 ⌘/⇧ selection in Changes tree and log; menus receive all selected
-- [ ] 5.2 Bind ⌘D, ⌘↓, ⌫, ⌥⌘A in the Changes tree
-- [ ] 5.3 e2e: Git menu items, multi-select rollback, ⌫ opens Delete confirm, a fixture feature tab renders; commit
+- [x] 5.1 ⌘/⇧ selection in Changes tree and log; menus receive all selected
+- [x] 5.2 Bind ⌘D, ⌘↓, ⌫, ⌥⌘A in the Changes tree
+- [x] 5.3 e2e: Git menu items, multi-select rollback, ⌫ opens Delete confirm, a fixture feature tab renders; commit
 
 ## 6. Docs and ledger
 

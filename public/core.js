@@ -16,7 +16,9 @@ export const state = {
   current: null,        // { source: 'local' | 'browser', path, label?, diff }: what the diff pane shows
   logRef: null,         // null = all refs
   commits: [], rows: [], branches: [], currentBranch: '', head: '', remotes: [],
-  selectedHash: null,
+  selectedHash: null,   // the commit the details pane shows
+  selectedFiles: new Set(), fileAnchor: null,      // Changes tree selection (paths) and the ⇧-click anchor
+  selectedCommits: new Set(), commitAnchor: null,  // log selection (hashes) and the ⇧-click anchor
 };
 
 export async function api(op, body = {}) {
@@ -42,6 +44,21 @@ export async function refresh() {
   Object.assign(state, { changes, branches: br.branches, currentBranch: br.current, head: br.head, remotes: br.remotes, commits, rows: layout(commits) });
   await Promise.all(hooks.map((h) => h()));
 }
+
+// List selection: ⌘-click toggles key, ⇧-click selects order from anchor to key, a plain click selects key alone. Returns the new anchor.
+export function pick(set, key, e, order, anchor) {
+  if (e.shiftKey && order.includes(anchor)) {
+    const [a, b] = [order.indexOf(anchor), order.indexOf(key)].sort((x, y) => x - y);
+    if (!e.metaKey) set.clear();
+    for (const k of order.slice(a, b + 1)) set.add(k);
+    return anchor;
+  }
+  if (e.metaKey) { if (!set.delete(key)) set.add(key); return key; }
+  set.clear();
+  set.add(key);
+  return key;
+}
+export const plainClick = (e) => !e.metaKey && !e.shiftKey;
 
 export const branchNamed = (name) => state.branches.find((b) => b.name === name);
 

@@ -1,5 +1,5 @@
 // Commit tool window: the Changes tree, hunk selection, commit and rollback.
-import { $, esc, kindClass, state, api, run, refresh, onRefresh, app, ctx } from './core.js';
+import { $, esc, kindClass, state, api, run, refresh, onRefresh, app, ctx, pick, plainClick, bindKey, menuKey } from './core.js';
 import { openMenu, dialog, showTab } from './components.js';
 import { renderDiffPane } from './diff.js';
 import { resolve, MENUS } from './menu.js';
@@ -14,6 +14,8 @@ function fileState(path) {
 const box = (st, label) => `<input type="checkbox" data-state="${st}" ${st === 'on' ? 'checked' : ''} aria-label="${esc(label)}">`;
 const GROUPS = [['changes', 'Changes', (c) => c.kind !== '?'], ['unversioned', 'Unversioned Files', (c) => c.kind === '?']];
 const groupFiles = (key) => state.changes.filter(GROUPS.find((g) => g[0] === key)[2]);
+const shown = () => GROUPS.flatMap(([, , pred]) => state.changes.filter(pred)); // display order
+export const selectedFiles = () => shown().filter((c) => state.selectedFiles.has(c.path));
 
 export function renderChanges() {
   const html = GROUPS.map(([key, title, pred]) => {
@@ -24,7 +26,7 @@ export function renderChanges() {
     return `<div class="group" data-group="${key}">${box(g, title)}${title} <span class="dim">${list.length} file${list.length > 1 ? 's' : ''}</span></div>` +
       list.map((c, i) => {
         const slash = c.path.lastIndexOf('/');
-        const selected = state.current?.source === 'local' && state.current.path === c.path ? ' selected' : '';
+        const selected = state.selectedFiles.has(c.path) ? ' selected' : '';
         return `<div class="file${selected}" data-path="${esc(c.path)}">${box(states[i], c.path)}<span class="${kindClass(c.kind)}">${esc(c.path.slice(slash + 1))}</span> <span class="dim">${esc(c.path.slice(0, Math.max(slash, 0)))}</span></div>`;
       }).join('');
   }).join('');
@@ -40,15 +42,29 @@ $('changeTree').addEventListener('click', run(async (e) => {
     for (const p of row.dataset.group ? groupFiles(row.dataset.group).map((c) => c.path) : [row.dataset.path]) Object.assign(state.sel.get(p), { on, excluded: new Set() });
     renderChanges();
     if (state.current?.source === 'local') renderDiffPane();
-  } else if (row.dataset.path) await showLocalDiff(row.dataset.path);
+  } else if (row.dataset.path) {
+    state.fileAnchor = pick(state.selectedFiles, row.dataset.path, e, shown().map((c) => c.path), state.fileAnchor);
+    if (plainClick(e)) await showLocalDiff(row.dataset.path);
+    else renderChanges();
+  }
 }));
+// A file row acts on the whole selection when it is part of it; otherwise it becomes the selection.
 $('changeTree').addEventListener('contextmenu', (e) => {
   const row = e.target.closest('[data-path],[data-group]');
   if (!row) return;
   e.preventDefault();
-  const files = row.dataset.group ? groupFiles(row.dataset.group) : state.changes.filter((c) => c.path === row.dataset.path);
+  if (row.dataset.path && !state.selectedFiles.has(row.dataset.path)) {
+    state.selectedFiles = new Set([row.dataset.path]);
+    state.fileAnchor = row.dataset.path;
+    renderChanges();
+  }
+  const files = row.dataset.group ? groupFiles(row.dataset.group) : selectedFiles();
   openMenu(resolve(MENUS.change, ctx({ files })), e.clientX, e.clientY);
 });
+// The Changes menu shortcuts, on the selected files while the tree has focus.
+for (const [combo, keys] of [['Meta+KeyD', '⌘D'], ['Meta+ArrowDown', '⌘↓'], ['Backspace', '⌫'], ['Alt+Meta+KeyA', '⌥⌘A']]) {
+  bindKey('changes', combo, () => { const files = selectedFiles(); if (files.length) return menuKey('change', keys, { files }); });
+}
 
 export async function showLocalDiff(path) {
   const diff = await api('diff', { path });
@@ -125,6 +141,7 @@ $('amend').addEventListener('change', run(async () => {
 onRefresh(async () => {
   const present = new Set(state.changes.map((c) => c.path));
   for (const p of state.sel.keys()) if (!present.has(p)) state.sel.delete(p);
+  for (const p of state.selectedFiles) if (!present.has(p)) state.selectedFiles.delete(p);
   for (const c of state.changes) if (!state.sel.has(c.path)) state.sel.set(c.path, { on: c.kind !== '?', excluded: new Set() });
   state.diffs.clear();
   renderChanges();
@@ -135,7 +152,7 @@ onRefresh(async () => {
 });
 
 Object.assign(app, {
-  rollback, push, focusMessage,
+  rollback, push, focusMessage, selectedFiles,
   showDiff: showLocalDiff,
   include: (paths) => { for (const p of paths) state.sel.get(p).on = true; },
   commitOnly(paths) {
