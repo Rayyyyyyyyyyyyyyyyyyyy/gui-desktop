@@ -14,7 +14,7 @@
 
 ## 3. Verification
 
-- [ ] 3.1 API tests in `features/repo-state-banner/test/repo-state.test.js` for every op family: `repoState` (clean, merge, rebase with `stopped`, cherry-pick, revert, linked worktree), `repoStateAbort` (all four ops, `invalid operation`, `no merge in progress`), `repoStateContinue` (finishes after `git add`, 400 while unmerged, substitutes a message file under `gui-rebase-messages/`), `repoStateSkip`
-- [ ] 3.2 E2E `features/repo-state-banner/test/repo-state.e2e.js`: a conflicting merge shows the `Merging main` banner, Abort Merge then `Abort` removes the banner and `MERGE_HEAD`; Git ▸ Rebase ▸ lists the three rebase items during a stopped rebase. At most 2 screenshots (banner, Rebase submenu)
-- [ ] 3.3 `python3 -I tools/parity.py` shows Abort Merge, Abort Rebase, Continue Rebase, Skip Commit, Abort Revert and Abort Cherry-Pick as done
-- [ ] 3.4 `npm test` and `npm run e2e` pass; commit
+- [x] 3.1 API tests in `features/repo-state-banner/test/repo-state.test.js` for every op family: `repoState` (clean, merge, rebase with `stopped`, cherry-pick, revert, linked worktree), `repoStateAbort` (all four ops, `invalid operation`, `no merge in progress`), `repoStateContinue` (finishes after `git add`, 400 while unmerged, substitutes a message file under `gui-rebase-messages/`), `repoStateSkip`
+- [x] 3.2 E2E `features/repo-state-banner/test/repo-state.e2e.js`: a conflicting merge shows the `Merging main` banner, Abort Merge then `Abort` removes the banner and `MERGE_HEAD`; Git ▸ Rebase ▸ lists the three rebase items during a stopped rebase. At most 2 screenshots (banner, Rebase submenu)
+- [x] 3.3 `python3 -I tools/parity.py` shows Abort Merge, Abort Rebase, Continue Rebase, Skip Commit, Abort Revert and Abort Cherry-Pick as done
+- [x] 3.4 `npm test` and `npm run e2e` pass; commit
