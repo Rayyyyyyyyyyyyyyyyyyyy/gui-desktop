@@ -19,8 +19,8 @@
 
 ## 4. Feature client
 
-- [ ] 4.1 `features/branches-popup-layout/client.js`: `install(app)` assigns `app.branchPopupRefs` (`app.api('branchPopupRefs')`) and `app.checkoutRevision` (dialog, `branchPopupCheckout`, refresh in `finally`), and contributes `Checkout Tag or Revision…` to `main` after `New Branch…`. No other work at install
-- [ ] 4.2 Commit
+- [x] 4.1 `features/branches-popup-layout/client.js`: `install(app)` assigns `app.branchPopupRefs` (`app.api('branchPopupRefs')`) and `app.checkoutRevision` (dialog, `branchPopupCheckout`, refresh in `finally`), and contributes `Checkout Tag or Revision…` to `main` after `New Branch…`. No other work at install
+- [x] 4.2 Commit
 
 ## 5. Verification
 
