@@ -1,10 +1,11 @@
 // Compare branches: the commits on one side only, and the files and diffs between two refs or a ref and the working tree.
 import { parseLog, LOG_FORMAT, parseNameStatus } from '../../git.ts';
+import type { FeatureCtx, Ops } from '../../server.ts';
 
 // `to` omitted compares `from` with the working tree.
-const refs = (ctx, from, to) => [ctx.ref(from), ...(to === undefined ? [] : [ctx.ref(to)])];
+const refs = (ctx: FeatureCtx, from: unknown, to: unknown) => [ctx.ref(from), ...(to === undefined ? [] : [ctx.ref(to)])];
 
-export const ops = {
+export const ops: Ops = {
   async compareBranchesCommits(ctx, { from, to }) {
     const range = `${ctx.ref(from)}..${ctx.ref(to)}`;
     // shortcut: capped at 1000 commits like the core log; page when a compare needs more.
@@ -15,7 +16,7 @@ export const ops = {
   },
   async compareBranchesDiff(ctx, { from, to, path }) {
     const args = refs(ctx, from, to);
-    ctx.relPath(path);
-    return ctx.splitDiff(await ctx.git(['diff', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', ...args, '--', path]));
+    const p = ctx.relPath(path);
+    return ctx.splitDiff(await ctx.git(['diff', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', ...args, '--', p]));
   },
 };

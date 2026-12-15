@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
 
 const SHOTS = path.join(import.meta.dirname, '../../../test-results');
-const short = (h) => h.slice(0, 8);
+const short = (h: string) => h.slice(0, 8);
 const XSS = '<script>alert(1)</script>';
 
 test('Show Repository at Revision browses a commit; Open Repository Version opens a file at a commit', async () => {
@@ -20,14 +20,14 @@ test('Show Repository at Revision browses a commit; Open Repository Version open
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [], dialogs = [];
+    const errors: string[] = [], dialogs: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
-    const row = (h) => page.locator(`#logTable tr[data-hash="${h}"]`);
-    const tab = (id) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
-    const active = (id) => tab(id).locator('[role="tab"][aria-selected="true"]');
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const row = (h: string) => page.locator(`#logTable tr[data-hash="${h}"]`);
+    const tab = (id: string) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
+    const active = (id: string) => tab(id).locator('[role="tab"][aria-selected="true"]');
     const panel = page.locator(`[data-window="git"] > .tabpanel[data-tab="repo:${c1}"]`);
     const content = panel.locator('.repo-content');
     const showRepo = async () => {
@@ -48,7 +48,7 @@ test('Show Repository at Revision browses a commit; Open Repository Version open
     // File content with line numbers; HTML stays text; binary says so.
     await panel.locator('.repo-file[data-path="a.txt"]').click();
     await content.locator('tr', { hasText: 'one' }).waitFor();
-    assert.deepEqual(await content.locator('tr').evaluateAll((rs) => rs.map((r) => [...r.cells].map((c) => c.textContent))), [['1', 'one']]);
+    assert.deepEqual(await content.locator('tr').evaluateAll((rs: HTMLTableRowElement[]) => rs.map((r) => [...r.cells].map((c) => c.textContent))), [['1', 'one']]);
     await panel.locator('.repo-file[data-path="x.html"]').click();
     await content.locator('td', { hasText: XSS }).waitFor();
     assert.equal(await content.locator('script').count(), 0);

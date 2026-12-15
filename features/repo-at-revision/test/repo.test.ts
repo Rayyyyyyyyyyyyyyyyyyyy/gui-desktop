@@ -2,6 +2,8 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
 import { parseTree } from '../server.ts';
+import type { TreeEntry } from '../server.ts';
+import type { RunningServer } from '../../../server.ts';
 
 test('parseTree reads blobs in folders and submodules', () => {
   const out = '100644 blob aaaa\ta.txt\x00100644 blob bbbb\tsrc/b c.js\x00160000 commit cccc\tvendor/lib\x00';
@@ -13,7 +15,7 @@ test('parseTree reads blobs in folders and submodules', () => {
   assert.deepEqual(parseTree(''), []);
 });
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
@@ -24,14 +26,14 @@ test('repoAtRevisionTree and repoAtRevisionFile read a commit and validate input
   });
   const c1 = git(repo, 'rev-parse', 'HEAD~1').trim();
 
-  const tree = await callOp('repoAtRevisionTree', { repo, hash: c1 });
+  const tree = await callOp<TreeEntry[]>('repoAtRevisionTree', { repo, hash: c1 });
   assert.equal(tree.status, 200);
   assert.deepEqual(tree.body.map((e) => [e.path, e.type]), [['a.txt', 'blob'], ['img.bin', 'blob'], ['src/b.js', 'blob']]);
 
   assert.deepEqual(await callOp('repoAtRevisionFile', { repo, hash: c1, path: 'a.txt' }), { status: 200, body: { text: 'one\n', binary: false } });
   assert.deepEqual(await callOp('repoAtRevisionFile', { repo, hash: c1, path: 'img.bin' }), { status: 200, body: { text: '', binary: true } });
 
-  const missing = await callOp('repoAtRevisionFile', { repo, hash: c1, path: 'c.txt' });
+  const missing = await callOp<{ error: string }>('repoAtRevisionFile', { repo, hash: c1, path: 'c.txt' });
   assert.equal(missing.status, 400);
   assert.match(missing.body.error, /c\.txt/);
 

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTrack, refName, isFavorite, popupRows } from '../../../public/branchmodel.ts';
+import type { PopupRow } from '../../../public/branchmodel.ts';
 
-const local = (name) => ({ name, remote: false }), remote = (name) => ({ name, remote: true });
+const local = (name: string) => ({ name, remote: false }), remote = (name: string) => ({ name, remote: true });
 const branches = ['dev', 'feature/a', 'feature/b', 'main', 'master', 'zeta'].map(local).concat(['origin/dev', 'origin/main'].map(remote));
 const data = { actions: [], branches, current: 'dev', recent: [], tags: [] };
-const view = (rows) => rows.map((r) => (r.type === 'head' ? `# ${r.label}` : r.type === 'group' ? `${r.open ? '▾' : '▸'} ${r.label}` : `${' '.repeat(r.depth * 2)}${r.label}`));
+const view = (rows: PopupRow[]) => rows.map((r) => (r.type === 'head' ? `# ${r.label}` : r.type === 'group' ? `${r.open ? '▾' : '▸'} ${r.label}` : `${' '.repeat(r.depth! * 2)}${r.label}`)); // item rows have a depth
 const DEFAULTS = ['refs/heads/main', 'refs/heads/master'];
 
 test('parseTrack reads incoming (behind) and outgoing (ahead) counts', () => {

@@ -1,8 +1,10 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
+import type { Commit, FileDiff } from '../../../git.ts';
 
-let srv, repo, c1, c3;
+let srv: RunningServer, repo: string, c1: string, c3: string;
 before(async () => {
   srv = await startServer();
   repo = tempRepo(({ git, write }) => {
@@ -23,15 +25,15 @@ test('compareCommitsFiles between two commits, against the working tree, and lim
 });
 
 test('compareCommitsDiff of one file', async () => {
-  const { status, body } = await callOp('compareCommitsDiff', { repo, from: c1, to: c3, path: 'a.txt' });
+  const { status, body } = await callOp<FileDiff>('compareCommitsDiff', { repo, from: c1, to: c3, path: 'a.txt' });
   assert.equal(status, 200);
   assert.equal(body.hunks.length, 1);
   assert.match(body.hunks[0], /^-1\n\+3\n/m);
-  assert.match((await callOp('compareCommitsDiff', { repo, from: c1, path: 'a.txt' })).body.hunks[0], /^-1\n\+L\n/m);
+  assert.match((await callOp<FileDiff>('compareCommitsDiff', { repo, from: c1, path: 'a.txt' })).body.hunks[0], /^-1\n\+L\n/m);
 });
 
 test('compareCommitsRevisions lists the commits that touched a file, newest first', async () => {
-  const { status, body } = await callOp('compareCommitsRevisions', { repo, path: 'a.txt' });
+  const { status, body } = await callOp<Commit[]>('compareCommitsRevisions', { repo, path: 'a.txt' });
   assert.equal(status, 200);
   assert.deepEqual(body.map((r) => [r.hash, r.subject]), [[c3, 'C3'], [c1, 'C1']]);
   assert.equal(typeof body[0].time, 'number');
@@ -41,7 +43,7 @@ test('compareCommitsRevisions lists the commits that touched a file, newest firs
 test('compare ops validate refs and paths', async () => {
   assert.deepEqual(await callOp('compareCommitsFiles', { repo, from: '-x' }), { status: 400, body: { error: 'invalid ref: -x' } });
   assert.deepEqual(await callOp('compareCommitsDiff', { repo, from: c1, to: '-x', path: 'a.txt' }), { status: 400, body: { error: 'invalid ref: -x' } });
-  const { status, body } = await callOp('compareCommitsFiles', { repo, from: 'nope' });
+  const { status, body } = await callOp<{ error: string }>('compareCommitsFiles', { repo, from: 'nope' });
   assert.equal(status, 400);
   assert.match(body.error, /nope/);
   assert.deepEqual(await callOp('compareCommitsFiles', { repo, from: c1, paths: ['../x'] }), { status: 400, body: { error: 'invalid path: ../x' } });

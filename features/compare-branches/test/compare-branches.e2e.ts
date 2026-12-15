@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { Locator } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
 
 const SHOTS = path.join(import.meta.dirname, '../../../test-results');
@@ -20,15 +21,15 @@ test('compare branches: Compare with current, file diff, refresh, Show Diff with
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
-    const tab = (id) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const tab = (id: string) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
     const logTab = () => tab('log').locator('[role="tab"]').click();
-    const branchMenu = (name) => page.click(`#branchTree [data-name="${name}"]`, { button: 'right' });
-    const sections = (panel) => panel.locator('.cmpbr-head, .cmpbr-subject, .cmpbr-empty, .cmpbr-file').allTextContents();
-    const compareWithRef = async (typed) => {
+    const branchMenu = (name: string) => page.click(`#branchTree [data-name="${name}"]`, { button: 'right' });
+    const sections = (panel: Locator) => panel.locator('.cmpbr-head, .cmpbr-subject, .cmpbr-empty, .cmpbr-file').allTextContents();
+    const compareWithRef = async (typed: string) => {
       await page.click('#gitMenuBtn');
       await item('Compare with Branch or Tag…').click();
       const input = page.locator('.dialog[aria-label="Compare with Branch or Tag"] input[name="ref"]');

@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
 
 const SHOTS = path.join(import.meta.dirname, '../../../test-results');
-const short = (h) => h.slice(0, 8);
+const short = (h: string) => h.slice(0, 8);
 
 test('compare commits: Compare Versions, Compare with Local, Before with Local, Same Repository Version, Revision…, Changes to Parents', async () => {
   const repo = tempRepo(({ git: g, write }) => {
@@ -26,22 +26,22 @@ test('compare commits: Compare Versions, Compare with Local, Before with Local, 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
-    const disabled = (label) => item(label).evaluate((el) => el.classList.contains('disabled'));
-    const row = (h) => page.locator(`#logTable tr[data-hash="${h}"]`);
-    const panel = (title) => page.locator(`[data-window="git"] > .tabpanel[data-tab="changes:${title}"]`);
-    const files = (title) => panel(title).locator('.file').allTextContents();
-    const showDiff = async (title, file, del, add) => {
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const disabled = (label: string) => item(label).evaluate((el) => el.classList.contains('disabled'));
+    const row = (h: string) => page.locator(`#logTable tr[data-hash="${h}"]`);
+    const panel = (title: string) => page.locator(`[data-window="git"] > .tabpanel[data-tab="changes:${title}"]`);
+    const files = (title: string) => panel(title).locator('.file').allTextContents();
+    const showDiff = async (title: string, file: string, del: string, add: string) => {
       await panel(title).locator(`.file[data-path="${file}"]`).click();
       await page.locator('#diffTitle', { hasText: `${file}  ·  ${title}` }).waitFor();
       assert.deepEqual(await page.locator('#diffBody td.del').allTextContents(), [del]);
       assert.deepEqual(await page.locator('#diffBody td.add').allTextContents(), [add]);
     };
     // Selects the tab first: of several tabs opened at once only the last one shows.
-    const open = async (title) => {
+    const open = async (title: string) => {
       await page.locator(`[data-window="git"] .tab[data-tab="changes:${title}"] [role="tab"]`).click();
       await panel(title).waitFor();
       return files(title);

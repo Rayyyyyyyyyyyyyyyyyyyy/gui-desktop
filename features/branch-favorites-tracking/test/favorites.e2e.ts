@@ -28,16 +28,16 @@ test('branch favorites: stars, favorites first, counts, persistence and the grou
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
     await page.locator('#branchBtn', { hasText: '↙2' }).waitFor();
     assert.equal(await page.textContent('#branchBtn'), 'main ↙2 ↗1');
 
     const local = async () => { const t = await page.locator('#branchList > div').allTextContents(); return t.slice(t.indexOf('Local') + 1, t.indexOf('Remote')); };
-    const popupStar = (name) => page.locator(`#branchList .bp-branch[data-name="${name}"] .bf-star`);
+    const popupStar = (name: string) => page.locator(`#branchList .bp-branch[data-name="${name}"] .bf-star`);
     // A star that is off shows only while its row is hovered.
-    const star = async (row) => { await page.hover(row); await page.click(`${row} .bf-star`); };
+    const star = async (row: string) => { await page.hover(row); await page.click(`${row} .bf-star`); };
     await page.click('#branchBtn');
     await popupStar('main').waitFor();
     assert.deepEqual(await local(), ['main ↙2 ↗1', 'dev', '▸ feature']);

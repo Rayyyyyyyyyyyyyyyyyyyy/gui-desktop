@@ -17,14 +17,14 @@ test('file history: Show History, rows and diffs, History Up to Here, refresh, G
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
-    const tab = (id) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const tab = (id: string) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
     const panel = page.locator('.tabpanel[data-tab="history:b.txt"]');
     const rows = panel.locator('.history-row');
-    const gitMenuHistory = async (typed) => {
+    const gitMenuHistory = async (typed: string) => {
       await page.click('#gitMenuBtn');
       await item('Show History').click();
       const dialog = page.locator('.dialog[aria-label="Show History"]');
@@ -41,7 +41,7 @@ test('file history: Show History, rows and diffs, History Up to Here, refresh, G
     await page.click('#changeTree .file[data-path="b.txt"]', { button: 'right' });
     await item('Show History').click();
     await rows.nth(2).waitFor();
-    assert.equal(await tab('history:b.txt').textContent().then((t) => t.startsWith('History: b.txt')), true);
+    assert.equal(await tab('history:b.txt').textContent().then((t) => t!.startsWith('History: b.txt')), true);
     assert.deepEqual(await panel.locator('.history-subject').allTextContents(), ['rename', 'edit a', 'add a']);
     assert.equal(await panel.locator('.history-row.selected .history-subject').textContent(), 'rename');
     await panel.locator('.history-diff .hunk').first().waitFor();
