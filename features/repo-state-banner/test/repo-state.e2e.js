@@ -66,7 +66,8 @@ test('repo state: rebase banner and Git ▸ Rebase ▸, continue error, skip', (
   assert.deepEqual(await banner.locator('button').allTextContents(), ['Continue Rebase', 'Skip Commit', 'Abort Rebase']);
 
   await page.click('#gitMenuBtn');
-  await page.locator('.ctxmenu .mi', { hasText: /^Rebase/ }).hover();
+  // pull-merge-rebase-dialogs adds Rebase… to this menu; the submenu row reads Rebase▸.
+  await page.locator('.ctxmenu .mi', { hasText: /^Rebase▸/ }).hover();
   assert.deepEqual(await menuLabels(1), ['Abort Rebase', 'Continue Rebase', 'Skip Commit']);
   await page.screenshot({ path: path.join(SHOTS, 'repo-state-rebase-menu.png') });
   await page.keyboard.press('Escape');
