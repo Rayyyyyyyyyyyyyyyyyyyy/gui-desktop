@@ -1,0 +1,7 @@
+.remotes-dialog .dialog { width: 520px; }
+.remotes-list { min-height: 120px; max-height: 40vh; overflow: auto; border: 1px solid var(--line); background: var(--bg); }
+.remotes-row { display: flex; gap: 12px; padding: 3px 8px; white-space: nowrap; cursor: default; }
+.remotes-row.selected { background: #323232; }
+.remotes-name { min-width: 80px; }
+.remotes-url { overflow: hidden; text-overflow: ellipsis; }
+.remotes-gap { flex: 1; }

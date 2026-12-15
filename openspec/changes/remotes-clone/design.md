@@ -49,7 +49,7 @@ Core reads remotes (`branches` op returns `remotes: { name, url }[]`, kept in `a
 
 ## Open Questions
 
-- The proposal said "Push Tags". WebStorm's group (`GitPushTagsActionGroup`, package `git4idea.actions.tag`) is labelled `Push Tag` (`action.Git.Push.Tag.text`) with `Push to {0}` children, and acts on a tag ref. `tools/parity.py`'s `ANON` table maps it to `Push Tags`, so the ledger keeps it missing until that entry reads `Push Tag`. That file is outside this change.
+- The proposal said "Push Tags". WebStorm's group (`GitPushTagsActionGroup`, package `git4idea.actions.tag`) is labelled `Push Tag` (`action.Git.Push.Tag.text`) with `Push to {0}` children, and acts on a tag ref. `tools/parity.py`'s `ANON` table now maps it to `Push Tag`, so the ledger counts it done.
 - How a tag reaches the `branch` menu (`ctx.branch.tag`, assumed here) depends on `branches-popup-layout`, which adds a Tags section.
 - WebStorm may show a single `Push to origin` inline when there is one remote. Unverified; this design always uses the submenu.
 - Clone from an empty window: `app.api` needs a repo, and the server resolves `body.repo` before any op. Cloning without a repo needs a core change. Still open.
