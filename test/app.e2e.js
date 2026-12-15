@@ -103,3 +103,36 @@ test('commit one hunk through the UI', async () => {
     await srv.close();
   }
 });
+
+test('right-click on an unselected commit makes it the menu selection; dialogs show radio and textarea labels', async () => {
+  const { dir, sh } = makeRepo();
+  sh('commit', '-qam', 'second');
+  const srv = await startServer({ featuresDir: path.join(import.meta.dirname, 'fixtures', 'no-features') });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await openApp(page, dir);
+    await page.locator('#logTable tr[data-hash]').nth(1).waitFor();
+    await page.evaluate(async () => {
+      const { MENUS } = await import('/menu.js');
+      MENUS.commit.push({ label: 'Probe', enabled: (ctx) => ctx.selectedCommits.length === 1 && ctx.selectedCommits[0].hash === ctx.commit.hash });
+    });
+    await page.locator('#logTable tr[data-hash]').nth(1).click({ button: 'right' });
+    assert.equal(await page.locator('.ctxmenu .mi:not(.disabled)', { hasText: 'Probe' }).count(), 1);
+    await page.keyboard.press('Escape');
+
+    const shown = page.evaluate(async () => {
+      const { app } = await import('/core.js');
+      return app.dialog({ title: 'T', fields: [
+        { name: 'r', type: 'radio', label: 'Pick:', options: [{ value: 'a', label: 'A', hint: '' }], value: 'a' },
+        { name: 't', type: 'textarea', label: 'Text:', value: '' }] });
+    });
+    await page.locator('.dialog legend', { hasText: 'Pick:' }).waitFor();
+    assert.equal(await page.locator('.dialog label', { hasText: 'Text:' }).locator('textarea').count(), 1);
+    await page.keyboard.press('Escape');
+    assert.equal(await shown, null);
+  } finally {
+    await browser.close();
+    srv.close();
+  }
+});
