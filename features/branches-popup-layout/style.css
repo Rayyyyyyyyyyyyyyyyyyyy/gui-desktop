@@ -1,0 +1,5 @@
+#branchList .bp-action { padding-left: 12px; }
+#branchList .bp-action.disabled { color: var(--dim); }
+#branchList .bp-child { padding-left: 38px; }
+#branchList .bp-arrow { display: inline-block; width: 12px; margin-left: -14px; color: var(--dim); }
+#branchList mark.bp-match { background: none; color: var(--accent); font-weight: 600; }

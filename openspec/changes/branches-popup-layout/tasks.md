@@ -11,11 +11,11 @@
 
 ## 3. Popup in `public/branches.js`
 
-- [ ] 3.1 Render from `popupRows`: headers, ▸/▾ group rows, indented children, `<mark class="bp-match">` highlights, and the unchanged `＋ New branch '<typed>'` row; minimal popup CSS goes in `features/branches-popup-layout/style.css`
-- [ ] 3.2 Add `app.branchPopupRefs` (default empty) and `app.checkoutRevision = null`; fetch refs each time the popup opens
-- [ ] 3.3 Keyboard in `#branchSearch`: ↑/↓ active row, ↩, →, ← per the spec. Click on a group toggles it. Branch and Recent rows keep today's `Git.Branch` submenu; tag rows open the tag menu
-- [ ] 3.4 `New Branch…` runs the `main` menu's item; `Checkout Tag or Revision…` calls `app.checkoutRevision()`
-- [ ] 3.5 `npm test` and `npm run e2e` pass (core e2e: popup still opens with Local and Remote); commit
+- [x] 3.1 Render from `popupRows`: headers, ▸/▾ group rows, indented children, `<mark class="bp-match">` highlights, and the unchanged `＋ New branch '<typed>'` row; minimal popup CSS goes in `features/branches-popup-layout/style.css`
+- [x] 3.2 Add `app.branchPopupRefs` (default empty) and `app.checkoutRevision = null`; fetch refs each time the popup opens
+- [x] 3.3 Keyboard in `#branchSearch`: ↑/↓ active row, ↩, →, ← per the spec. Click on a group toggles it. Branch and Recent rows keep today's `Git.Branch` submenu; tag rows open the tag menu
+- [x] 3.4 `New Branch…` runs the `main` menu's item; `Checkout Tag or Revision…` calls `app.checkoutRevision()`
+- [x] 3.5 `npm test` and `npm run e2e` pass (core e2e: popup still opens with Local and Remote); commit
 
 ## 4. Feature client
 
