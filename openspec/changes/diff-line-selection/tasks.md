@@ -1,8 +1,8 @@
 ## 1. Patch builder
 
-- [ ] 1.1 `git.js`: add `selectLines(hunk, include)` per design decision 4
-- [ ] 1.2 `features/diff-line-selection/test/patch.test.js`: an excluded `+` is dropped; an excluded `-` becomes context; the header's new count is recomputed; an excluded last `+` drops its `\ No newline` line; `git apply --cached --check` accepts two partial hunks of one file in a temp repo
-- [ ] 1.3 `npm test` passes; commit
+- [x] 1.1 `git.js`: add `selectLines(hunk, include)` per design decision 4
+- [x] 1.2 `features/diff-line-selection/test/patch.test.js`: an excluded `+` is dropped; an excluded `-` becomes context; the header's new count is recomputed; an excluded last `+` drops its `\ No newline` line; `git apply --cached --check` accepts two partial hunks of one file in a temp repo
+- [x] 1.3 `npm test` passes; commit
 
 ## 2. Server commit op
 
