@@ -19,7 +19,7 @@
 
 ## 4. Tests and ledger
 
-- [ ] 4.1 API tests `features/file-history/test/history.test.js` with `callOp`: rename followed, start at a commit, unknown path gives `[]`, `../x` gives 400 `invalid path: ../x`, unknown hash gives 400 naming it
-- [ ] 4.2 E2E `features/file-history/test/history.e2e.js`: repo with `add a`, `edit a`, `rename`, then `b.txt` modified locally; right-click `b.txt` ▸ `Show History` shows `History: b.txt` with 3 rows; click `edit a` and assert its hunk; Git ▸ `Show History` with `../x` shows the error bar; at most 2 screenshots
-- [ ] 4.3 `python3 -I tools/parity.py` shows `Show History` and `History Up to Here` as done
-- [ ] 4.4 `npm test` and `npm run e2e` pass; commit
+- [x] 4.1 API tests `features/file-history/test/history.test.js` with `callOp`: rename followed, start at a commit, unknown path gives `[]`, `../x` gives 400 `invalid path: ../x`, unknown hash gives 400 naming it
+- [x] 4.2 E2E `features/file-history/test/history.e2e.js`: repo with `add a`, `edit a`, `rename`, then `b.txt` modified locally; right-click `b.txt` ▸ `Show History` shows `History: b.txt` with 3 rows; click `edit a` and assert its hunk; Git ▸ `Show History` with `../x` shows the error bar; at most 2 screenshots
+- [x] 4.3 `python3 -I tools/parity.py` shows `Show History` and `History Up to Here` as done
+- [x] 4.4 `npm test` and `npm run e2e` pass; commit
