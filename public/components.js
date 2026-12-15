@@ -89,9 +89,12 @@ export function dialog({ title, message = '', fields = [], ok = 'OK' }) {
   const field = (f) => {
     const name = `name="${esc(f.name)}"`;
     if (f.type === 'checkbox') return `<label class="check"><input type="checkbox" ${name} ${f.value ? 'checked' : ''}>${esc(f.label)}</label>`;
-    if (f.type === 'textarea') return `<textarea ${name} rows="6" spellcheck="false" aria-label="${esc(f.label ?? f.name)}">${esc(f.value)}</textarea>`;
+    if (f.type === 'textarea') {
+      const box = `<textarea ${name} rows="6" spellcheck="false" aria-label="${esc(f.label ?? f.name)}">${esc(f.value)}</textarea>`;
+      return f.label ? `<label>${esc(f.label)}${box}</label>` : box;
+    }
     if (f.type === 'radio') {
-      return `<fieldset>${f.options.map((o) => `<label class="check"><input type="radio" ${name} value="${esc(o.value)}" ${o.value === f.value ? 'checked' : ''}><span><b>${esc(o.label)}</b><br><span class="dim">${esc(o.hint)}</span></span></label>`).join('')}</fieldset>`;
+      return `<fieldset>${f.label ? `<legend>${esc(f.label)}</legend>` : ''}${f.options.map((o) => `<label class="check"><input type="radio" ${name} value="${esc(o.value)}" ${o.value === f.value ? 'checked' : ''}><span><b>${esc(o.label)}</b><br><span class="dim">${esc(o.hint)}</span></span></label>`).join('')}</fieldset>`;
     }
     return `<label>${esc(f.label)}<input ${name} value="${esc(f.value)}" autocomplete="off" spellcheck="false"></label>`;
   };

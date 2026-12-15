@@ -109,7 +109,11 @@ $('logTable').addEventListener('contextmenu', (e) => {
   const tr = e.target.closest('tr[data-hash]');
   if (!tr) return;
   e.preventDefault();
-  if (!state.selectedCommits.has(tr.dataset.hash)) run(selectCommit)(tr.dataset.hash);
+  if (!state.selectedCommits.has(tr.dataset.hash)) {
+    // Select now, not in run()'s microtask, so the menu below sees this commit as the selection.
+    state.selectedCommits = new Set([tr.dataset.hash]);
+    run(selectCommit)(tr.dataset.hash);
+  }
   openMenu(resolve(MENUS.commit, ctx({ commit: commitOf(tr.dataset.hash), selectedCommits: selectedCommits() })), e.clientX, e.clientY);
 });
 // ← and → run Go to Child / Go to Parent Commit, like the log in WebStorm.

@@ -15,8 +15,7 @@ export function install(app) {
   async function unstash(ref) {
     const list = await app.api('stashList');
     if (!list.length) throw new Error('There are no stashes');
-    // shortcut: app.dialog does not render a radio field's label, so `Stashes:` also ends the message; drop it there once core renders the label.
-    const v = await app.dialog({ title: 'Unstash Changes', message: `${branchLine()}\nStashes:`, ok: 'Apply Stash', fields: [
+    const v = await app.dialog({ title: 'Unstash Changes', message: branchLine(), ok: 'Apply Stash', fields: [
       { name: 'ref', type: 'radio', label: 'Stashes:', options: list.map((s) => ({ value: s.ref, label: s.ref, hint: s.message })), value: ref ?? list[0].ref },
       { name: 'pop', type: 'checkbox', label: 'Pop stash', value: false },
       { name: 'index', type: 'checkbox', label: 'Reinstate index', value: false },
