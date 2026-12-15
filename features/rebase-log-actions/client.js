@@ -34,7 +34,7 @@ const editMessage = (ctx, value) => ask(ctx, 'Edit Commit Message', `Edit messag
 export function install(app) {
   app.contribute('commit', [{
     label: 'Edit Commit Message…',
-    enabled: (ctx) => isHead(ctx) || (ctx.selectedCommits.length === 1 && linear(ctx)),
+    enabled: (ctx) => ctx.selectedCommits.length === 1 && (isHead(ctx) || linear(ctx)),
     run: async (ctx) => {
       if (isHead(ctx)) {
         const message = await editMessage(ctx, await ctx.app.api('headMessage'));
