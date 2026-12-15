@@ -7,10 +7,10 @@
 
 ## 2. Client
 
-- [ ] 2.1 `features/repo-state-banner/client.js`: `app.onRefresh` hook that stores the state and calls `app.banner('repo-state', …)` with the text and buttons of the table, escaping repo data with `app.esc`
-- [ ] 2.2 Confirms through `app.dialog` for the four aborts and Skip Commit. Every action refreshes in `finally`
-- [ ] 2.3 `app.contribute('main', …)`: Merge ▸ and Rebase ▸ after `Fetch`, Abort Revert and Abort Cherry-Pick last, all with `visible` from the stored state
-- [ ] 2.4 `style.css` scoped under `.repo-state-*`; `npm test` passes (menu anchor check, stub install); commit
+- [x] 2.1 `features/repo-state-banner/client.js`: `app.onRefresh` hook that stores the state and calls `app.banner('repo-state', …)` with the text and buttons of the table, escaping repo data with `app.esc`
+- [x] 2.2 Confirms through `app.dialog` for the four aborts and Skip Commit. Every action refreshes in `finally`
+- [x] 2.3 `app.contribute('main', …)`: Merge ▸ and Rebase ▸ after `Fetch`, Abort Revert and Abort Cherry-Pick last, all with `visible` from the stored state
+- [x] 2.4 `style.css` scoped under `.repo-state-*`; `npm test` passes (menu anchor check, stub install); commit
 
 ## 3. Verification
 
