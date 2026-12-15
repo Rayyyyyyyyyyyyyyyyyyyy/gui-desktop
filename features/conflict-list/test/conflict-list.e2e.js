@@ -30,10 +30,10 @@ test('conflict list: group, Changes menu, Resolve Conflicts dialog, merge commit
     assert.equal(await page.locator(`${file('f.txt')} input`).count(), 0);
     assert.equal(await page.locator(`${file('g.txt')} input`).count(), 0);
 
-    // The Changes menu starts with the conflict group, Merge… disabled without a merge tool.
+    // The Changes menu starts with the conflict group; merge-viewer provides merge.tool, so Merge… is enabled.
     await page.click(file('f.txt'), { button: 'right' });
     assert.deepEqual((await menuLabels()).slice(0, 3), ['Merge…', 'Accept Theirs', 'Accept Yours']);
-    assert.ok(await page.locator('.ctxmenu .mi.disabled', { hasText: 'Merge…' }).count());
+    assert.ok(await page.locator('.ctxmenu .mi:not(.disabled)', { hasText: 'Merge…' }).count());
     await page.screenshot({ path: path.join(SHOTS, 'conflict-list-menu.png') });
     await page.keyboard.press('Escape');
 
@@ -42,7 +42,7 @@ test('conflict list: group, Changes menu, Resolve Conflicts dialog, merge commit
     const dialog = page.locator('.conflict-dialog');
     await dialog.locator('.conflict-row[data-path="g.txt"]').waitFor();
     assert.deepEqual(await dialog.locator('th').allTextContents(), ['Name', 'Yours', 'Theirs']);
-    assert.ok(await dialog.locator('button', { hasText: 'Merge…' }).isDisabled());
+    assert.ok(await dialog.locator('button', { hasText: 'Merge…' }).isEnabled());
     await page.screenshot({ path: path.join(SHOTS, 'conflict-list-dialog.png') });
     await dialog.locator('.conflict-row[data-path="f.txt"]').click();
     await dialog.locator('button', { hasText: 'Accept Yours' }).click();
