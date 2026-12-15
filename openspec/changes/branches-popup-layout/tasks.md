@@ -1,8 +1,8 @@
 ## 1. Pure popup model
 
-- [ ] 1.1 Create `public/branchmodel.js` (no imports, no DOM) with `speedMatch`, `groupByPrefix`, `popupRows` per design decisions 1–2
-- [ ] 1.2 `features/branches-popup-layout/test/branchmodel.test.js`: `speedMatch('ma', 'feature/many')` is the contiguous pair; `speedMatch('fb', 'feature/b')` is `[0, 8]`; no match returns null; `popupRows` gives the section order of the spec, hides empty sections, collapses groups except the current branch's, expands matching groups while a query is set, and filters actions by label
-- [ ] 1.3 `npm test` passes; commit
+- [x] 1.1 Create `public/branchmodel.js` (no imports, no DOM) with `speedMatch`, `groupByPrefix`, `popupRows` per design decisions 1–2
+- [x] 1.2 `features/branches-popup-layout/test/branchmodel.test.js`: `speedMatch('ma', 'feature/many')` is the contiguous pair; `speedMatch('fb', 'feature/b')` is `[0, 8]`; no match returns null; `popupRows` gives the section order of the spec, hides empty sections, collapses groups except the current branch's, expands matching groups while a query is set, and filters actions by label
+- [x] 1.3 `npm test` passes; commit
 
 ## 2. Server ops
 
