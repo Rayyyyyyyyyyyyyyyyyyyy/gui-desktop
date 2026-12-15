@@ -63,6 +63,7 @@ test('dialogPull validates mode, branch and remote before fetching', async () =>
   const before = rev(repo, 'origin/main');
   assert.deepEqual(await callOp('dialogPull', { repo, remote: 'origin', branch: '' }), { status: 400, body: { error: 'Specify branch' } });
   assert.deepEqual(await callOp('dialogPull', { repo, remote: '--upload-pack=x', branch: 'main' }), { status: 400, body: { error: 'invalid ref: --upload-pack=x' } });
+  assert.deepEqual(await callOp('dialogPull', { repo, remote: '/tmp/elsewhere.git', branch: 'main' }), { status: 400, body: { error: 'unknown remote: /tmp/elsewhere.git' } });
   assert.deepEqual(await callOp('dialogPull', { repo, remote: 'origin', branch: 'main', mode: 'octopus' }), { status: 400, body: { error: 'invalid pull mode: octopus' } });
   assert.equal(rev(repo, 'origin/main'), before);
 });
