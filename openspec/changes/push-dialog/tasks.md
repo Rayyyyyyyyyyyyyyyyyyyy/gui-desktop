@@ -14,5 +14,5 @@
 
 - [x] 3.1 API tests `features/push-dialog/test/push-dialog.test.js` against a bare remote in a temp dir: preview with upstream (2 ahead), new branch without upstream, edited target, detached, unborn, no remote; run with `-u`, edited target, `--tags`, rejected non-fast-forward, force with lease after amend, stale lease rejected; 400s for `invalid ref: --delete` and `invalid tags mode: some`
 - [x] 3.2 E2E `features/push-dialog/test/push-dialog.e2e.js`: clone of a bare remote with one new commit, press ⌘⇧K, assert the dialog lists the subject, click the commit and see its file, click `Push`, assert the bare repo's `main` equals local HEAD. At most 2 screenshots (dialog with files and diff)
-- [ ] 3.3 `python3 -I tools/parity.py` still shows `Vcs.Push` as done
-- [ ] 3.4 `npm test` and `npm run e2e` pass
+- [x] 3.3 `python3 -I tools/parity.py` still shows `Vcs.Push` as done
+- [x] 3.4 `npm test` and `npm run e2e` pass
