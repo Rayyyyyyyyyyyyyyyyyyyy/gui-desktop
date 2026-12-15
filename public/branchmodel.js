@@ -29,10 +29,29 @@ export function groupByPrefix(names) {
   return groups;
 }
 
+// git's %(upstream:track), such as '[ahead 1, behind 2]', as counts. null when there is nothing to compare with ('' or '[gone]').
+export function parseTrack(track) {
+  if (!track || track === '[gone]') return null;
+  const n = (re) => Number(re.exec(track)?.[1] ?? 0);
+  return { incoming: n(/behind (\d+)/), outgoing: n(/ahead (\d+)/) };
+}
+
+// A favorite is a full ref name, so local dev and origin/dev stay distinct.
+export const refName = (b) => `refs/${b.remote ? 'remotes' : 'heads'}/${b.name}`;
+export const isFavorite = (favorites, b) => !!favorites?.includes(refName(b));
+
+// Favorites in display order: main, then master (after the remote name for a remote branch), then by name.
+function favoriteOrder(a, b) {
+  const rank = (x) => { const i = ['main', 'master'].indexOf(x.remote ? x.name.slice(x.name.indexOf('/') + 1) : x.name); return i < 0 ? 2 : i; };
+  return rank(a) - rank(b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+}
+
 // data: { actions: [{ label, enabled }], branches: [{ name, remote }], current, recent: string[], tags: string[] }.
 // toggled: group keys the user flipped from their default (collapsed, or expanded when holding the current branch).
+// favorites: full ref names (refName). Favorite branches lead their section, outside prefix groups; names of missing branches are ignored.
 // Row: { type: 'action' | 'head' | 'group' | 'branch' | 'tag', key, label, name?, match?, depth: 0 | 1, open?, disabled? }, in display order.
-export function popupRows({ actions, branches, current, recent, tags }, query, toggled) {
+// The log branch tree uses the same rows with no actions, recent branches, tags or query.
+export function popupRows({ actions, branches, current, recent, tags }, query, toggled, favorites = []) {
   const rows = [];
   // offset: label is name minus its group prefix, so match indexes shift left and the prefix part drops.
   const leaf = (type, key, name, label = name, depth = 0, offset = 0) => {
@@ -55,8 +74,13 @@ export function popupRows({ actions, branches, current, recent, tags }, query, t
     if (m) rows.push({ type: 'action', key: `action:${a.label}`, label: a.label, match: m, depth: 0, disabled: !a.enabled });
   }
   section('Recent', recent.flatMap((n) => leaf('branch', `recent:${n}`, n)));
-  section('Local', grouped('local', branches.filter((b) => !b.remote).map((b) => b.name)));
-  section('Remote', grouped('remote', branches.filter((b) => b.remote).map((b) => b.name)));
+  const scoped = (scope, list) => {
+    const favs = list.filter((b) => isFavorite(favorites, b)).sort(favoriteOrder);
+    return [...favs.flatMap((b) => leaf('branch', `${scope}:${b.name}`, b.name)),
+      ...grouped(scope, list.filter((b) => !favs.includes(b)).map((b) => b.name))];
+  };
+  section('Local', scoped('local', branches.filter((b) => !b.remote)));
+  section('Remote', scoped('remote', branches.filter((b) => b.remote)));
   section('Tags', tags.flatMap((t) => leaf('tag', `tag:${t}`, t)));
   return rows;
 }
