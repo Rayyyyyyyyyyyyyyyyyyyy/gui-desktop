@@ -9,7 +9,8 @@ cd "$repo"
 test -z "$(git status --porcelain)" || { echo "main checkout is dirty"; exit 1; }
 test -z "$(git -C "$wt" status --porcelain)" || { echo "worktree has uncommitted changes"; exit 1; }
 base=$(git merge-base main "ft/$name")
-allowed=$(python3 -I tools/gen_changes.py --files "$name")
+# EXTRA_SCOPE: extra paths (space-separated) this landing may touch, e.g. a dependency's test its behaviour changes. Named per run, so it shows in history.
+allowed=$(python3 -I tools/gen_changes.py --files "$name"; for f in ${EXTRA_SCOPE:-}; do echo "$f"; done)
 bad=$(git diff --name-only "$base" "ft/$name" | while read -r f; do
   case "$f" in (features/"$name"/*|openspec/changes/"$name"/*) continue;; esac
   echo "$allowed" | grep -qx -- "$f" || echo "$f"
