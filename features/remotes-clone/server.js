@@ -48,7 +48,9 @@ export const ops = {
 
   async remotesPushTag(ctx, { remote, tag }) {
     const t = `refs/tags/${ctx.ref(tag)}`;
-    await ctx.git(['push', ctx.ref(remote), `${t}:${t}`]);
+    // Only a configured remote: a URL or path here would push the tag anywhere.
+    if (!(await ctx.git(['remote'])).split('\n').includes(ctx.ref(remote))) ctx.fail(`unknown remote: ${remote}`);
+    await ctx.git(['push', remote, `${t}:${t}`]);
     return {};
   },
 };

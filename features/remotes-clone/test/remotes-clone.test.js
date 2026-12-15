@@ -83,6 +83,7 @@ test('remotesPushTag pushes one tag only', async () => {
   assert.deepEqual(await callOp('remotesPushTag', { repo, remote: 'origin', tag: 'v1' }), ok);
   assert.deepEqual(git(repo, 'ls-remote', '--tags', 'origin').trim().split('\n').map((l) => l.split('\t')[1]), ['refs/tags/v1']);
   assert.deepEqual(await callOp('remotesPushTag', { repo, remote: '-x', tag: 'v1' }), { status: 400, body: { error: 'invalid ref: -x' } });
+  assert.deepEqual(await callOp('remotesPushTag', { repo, remote: '/tmp/elsewhere.git', tag: 'v1' }), { status: 400, body: { error: 'unknown remote: /tmp/elsewhere.git' } });
   assert.deepEqual(await callOp('remotesPushTag', { repo, remote: 'origin', tag: '' }), { status: 400, body: { error: 'invalid ref: ' } });
 });
 
