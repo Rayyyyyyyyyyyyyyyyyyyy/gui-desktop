@@ -289,3 +289,20 @@ test('remote branch ops: push, push up to a commit, update, pull, delete', async
   await api('deleteBranch', { repo, remote: 'origin', branch: 'old' });
   assert.equal(sh(remote, 'branch', '--list', 'old'), '');
 });
+
+test('ops that name a remote take only a configured one, never a URL or path', async () => {
+  const repo = tempRepo(({ git: g, write }) => { write('a', '1\n'); g('add', '.'); g('commit', '-q', '-m', 'one'); });
+  const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'not-a-remote-'));
+  sh(elsewhere, 'init', '-q', '--bare');
+  const head = sh(repo, 'rev-parse', 'HEAD').trim();
+  for (const [op, body] of [
+    ['pushTo', { hash: head, branch: 'main' }],
+    ['pullFrom', { branch: 'main' }],
+    ['deleteBranch', { branch: 'main' }],
+    ['pushBranch', { name: 'main', branch: 'main' }],
+    ['updateBranch', { name: 'other', branch: 'main' }],
+  ]) {
+    await assert.rejects(api(op, { repo, remote: elsewhere, ...body }), { status: 400, message: `unknown remote: ${elsewhere}` }, op);
+  }
+  assert.equal(sh(elsewhere, 'for-each-ref').trim(), '');
+});

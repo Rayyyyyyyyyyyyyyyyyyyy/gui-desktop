@@ -10,8 +10,7 @@ export const ops = {
   async dialogPull(ctx, { remote, branch, mode = 'merge' }) {
     const flags = pick(ctx, PULL, mode, 'pull');
     branch = branchName(ctx, branch);
-    // Only a configured remote: a URL or path here would pull from anywhere.
-    if (!(await ctx.git(['remote'])).split('\n').includes(ctx.ref(remote))) ctx.fail(`unknown remote: ${remote}`);
+    await ctx.remote(remote);
     // -q keeps fetch progress out of stderr, so a conflict's CONFLICT lines (stdout) reach the error bar.
     await ctx.git(['pull', '-q', ...flags, ctx.ref(remote), branch]);
     return {};

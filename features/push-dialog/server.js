@@ -31,10 +31,8 @@ export const ops = {
   },
 
   async pushRun(ctx, { remote, target, tags = 'none', force = false }) {
-    ctx.ref(remote);
+    await ctx.remote(remote);
     ctx.ref(target);
-    // Only a configured remote: a URL or path here would push the branch anywhere.
-    if (!(await ctx.git(['remote'])).split('\n').includes(remote)) ctx.fail(`unknown remote: ${remote}`);
     if (!Object.hasOwn(TAGS, tags)) ctx.fail(`invalid tags mode: ${tags}`);
     if (typeof force !== 'boolean') ctx.fail(`invalid force: ${force}`);
     const branch = await currentBranch(ctx);

@@ -47,6 +47,7 @@ The page calls an op with `app.api('fooList', { ... })`, which sends `POST /api/
 | `paths(ps)` | `relPath` over an array; fails `paths must be an array` |
 | `message(m)` | Returns `m`, or fails `commit message is empty` |
 | `worktreeDiff(path)` | Diff of the working-tree file against HEAD: `{ header, hunks: string[], binary }` |
+| `remote(name)` | Async. Returns the name if it is a remote configured in the repo, else fails `unknown remote: <name>`. Use it for every op that pushes, pulls or fetches: `ref()` alone lets a URL or path through |
 | `splitDiff(text)` | Splits `git diff` output of one file into `{ header, hunks, binary }` |
 
 Rules:

@@ -51,6 +51,12 @@ async function inHead(cwd, p) {
 }
 
 // Working tree diff vs HEAD; files not in HEAD (untracked, added, unborn) diff against /dev/null.
+// A remote name configured in this repo. A URL or path would let a push, pull or fetch reach anywhere.
+async function remote(cwd, r) {
+  if (!(await git(cwd, ['remote'])).split('\n').includes(ref(r))) fail(`unknown remote: ${r}`);
+  return r;
+}
+
 async function worktreeDiff(cwd, p) {
   const out = (await inHead(cwd, p))
     ? await git(cwd, [...DIFF, 'HEAD', '--', p])
@@ -191,14 +197,14 @@ const ops = {
     const diffs = await Promise.all(paths(ps).map((p) => worktreeDiff(cwd, p)));
     return { patch: diffs.map((d) => d.header + d.hunks.join('')).join('') };
   },
-  async updateBranch(cwd, { name, remote, branch }) {
+  async updateBranch(cwd, { name, remote: r, branch }) {
     const current = (await git(cwd, ['branch', '--show-current'])).trim();
-    await git(cwd, ref(name) === current ? ['pull', '--ff-only'] : ['fetch', ref(remote), `${ref(branch)}:refs/heads/${name}`]);
+    await git(cwd, ref(name) === current ? ['pull', '--ff-only'] : ['fetch', await remote(cwd, r), `${ref(branch)}:refs/heads/${name}`]);
     return {};
   },
-  async pushBranch(cwd, { name, remote, branch }) {
+  async pushBranch(cwd, { name, remote: r, branch }) {
     ref(name);
-    await git(cwd, remote ? ['push', ref(remote), `refs/heads/${name}:refs/heads/${ref(branch)}`] : ['push', '-u', await firstRemote(cwd), `refs/heads/${name}`]);
+    await git(cwd, r ? ['push', await remote(cwd, r), `refs/heads/${name}:refs/heads/${ref(branch)}`] : ['push', '-u', await firstRemote(cwd), `refs/heads/${name}`]);
     return {};
   },
 };
@@ -222,7 +228,10 @@ const SIMPLE = {
   renameBranch: (b) => ['branch', '-m', ref(b.name), ref(b.newName)],
   deleteBranch: (b) => (b.remote ? ['push', ref(b.remote), '--delete', ref(b.branch)] : ['branch', '-d', ref(b.name)]),
 };
-for (const [name, args] of Object.entries(SIMPLE)) ops[name] = async (cwd, body) => { await git(cwd, args(body)); return {}; };
+// pushTo, pullFrom and a remote deleteBranch name a remote: it must be configured.
+for (const [name, args] of Object.entries(SIMPLE)) {
+  ops[name] = async (cwd, body) => { if (body.remote) await remote(cwd, body.remote); await git(cwd, args(body)); return {}; };
+}
 
 // Global settings in <dir>/settings.json, shared by every repo and window. These ops take no repo.
 const GLOBAL_OPS = ['settingsGet', 'settingsSet'];
@@ -261,6 +270,7 @@ const featureCtx = (cwd) => ({
   git: (args, opts = {}) => git(cwd, args, { ...opts, env: { ...ENV, ...opts.env } }),
   exec: (cmd, args, opts = {}) => exec(cmd, cwd, args, { ...opts, env: { ...ENV, ...opts.env } }),
   worktreeDiff: (p) => worktreeDiff(cwd, relPath(p)),
+  remote: (r) => remote(cwd, r),
 });
 
 const exists = (f) => access(f).then(() => true, () => false);
