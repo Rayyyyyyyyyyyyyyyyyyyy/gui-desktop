@@ -2,12 +2,13 @@
 import { $, esc, kindClass, state, api, run, refresh, onRefresh, app, pick, plainClick, bindKey, menuKey } from './core.js';
 import { openMenuById, dialog, showTab } from './components.js';
 import { renderDiffPane } from './diff.js';
+import { resetFile, setHunk, setLine, prune, hunkState, commitHunks } from './diffmodel.js';
 
 function fileState(path) {
   const s = state.sel.get(path);
   if (!s?.on) return 'off';
   const d = state.diffs.get(path);
-  return s.excluded.size && (!d || d.hunks.some((h) => s.excluded.has(h))) ? 'partial' : 'on';
+  return (s.excluded.size || s.lines.size) && (!d || d.hunks.some((h) => hunkState(s, h) !== 'on')) ? 'partial' : 'on';
 }
 
 const box = (st, label) => `<input type="checkbox" data-state="${st}" ${st === 'on' ? 'checked' : ''} aria-label="${esc(label)}">`;
@@ -46,7 +47,7 @@ $('changeTree').addEventListener('click', run(async (e) => {
   if (!row) return;
   if (e.target.matches('input')) {
     const on = e.target.dataset.state !== 'on'; // indeterminate -> checked, like IntelliJ
-    for (const p of row.dataset.group ? groupFiles(row.dataset.group).map((c) => c.path) : [row.dataset.path]) Object.assign(state.sel.get(p), { on, excluded: new Set() });
+    for (const p of row.dataset.group ? groupFiles(row.dataset.group).map((c) => c.path) : [row.dataset.path]) resetFile(state.sel.get(p), on);
     renderChanges();
     if (state.current?.source === 'local') renderDiffPane();
   } else if (row.dataset.path) {
@@ -78,29 +79,26 @@ export async function showLocalDiff(path) {
   const diff = await api('diff', { path });
   state.diffs.set(path, diff);
   const s = state.sel.get(path);
-  if (s) {
-    for (const h of s.excluded) if (!diff.hunks.includes(h)) s.excluded.delete(h);
-    if (diff.hunks.length && diff.hunks.every((h) => s.excluded.has(h))) Object.assign(s, { on: false, excluded: new Set() });
-  }
+  if (s) prune(s, diff.hunks);
   state.current = { source: 'local', path, diff };
   renderChanges();
   renderDiffPane();
 }
 
-// The hunk checkboxes in the diff pane edit the commit selection.
+// The hunk and line checkboxes in the diff pane edit the commit selection.
 $('diffBody').addEventListener('change', (e) => {
-  const tr = e.target.closest('tr.hunk');
-  if (!tr || state.current?.source !== 'local') return;
-  const { path, diff } = state.current, s = state.sel.get(path), h = diff.hunks[tr.dataset.hunk];
-  if (!checkable(state.changes.find((c) => c.path === path))) { renderDiffPane(); return; }
-  if (e.target.checked) {
-    if (!s.on) Object.assign(s, { on: true, excluded: new Set(diff.hunks) });
-    s.excluded.delete(h);
-  } else {
-    s.excluded.add(h);
-    if (diff.hunks.every((x) => s.excluded.has(x))) Object.assign(s, { on: false, excluded: new Set() });
+  const i = e.target.closest('tr.hunk')?.dataset.hunk ?? e.target.dataset.hunk;
+  if (i === undefined || state.current?.source !== 'local') return;
+  const { path, diff } = state.current, s = state.sel.get(path), h = diff.hunks[i];
+  if (checkable(state.changes.find((c) => c.path === path))) {
+    // Checking a box of an unchecked file includes just that hunk or line.
+    if (e.target.checked && !s.on) { resetFile(s, true); for (const x of diff.hunks) setHunk(s, x, false); }
+    if (e.target.dataset.line) setLine(s, h, Number(e.target.dataset.line), e.target.checked);
+    else setHunk(s, h, e.target.checked);
+    prune(s, diff.hunks);
+    renderChanges();
   }
-  renderChanges();
+  renderDiffPane();
 });
 
 async function push() {
@@ -115,10 +113,9 @@ export async function commit(andPush) {
   for (const c of state.changes.filter(checkable)) {
     const s = state.sel.get(c.path);
     if (!s.on) continue;
-    if (!s.excluded.size) { files.push({ path: c.path }); continue; }
-    const { hunks: all } = await api('diff', { path: c.path });
-    const hunks = all.filter((h) => !s.excluded.has(h));
-    if (hunks.length === all.length) files.push({ path: c.path });
+    // The diff the choices were made on, so the server's stale check sees an edit made since.
+    const hunks = s.excluded.size || s.lines.size ? commitHunks(s, (state.diffs.get(c.path) ?? await api('diff', { path: c.path })).hunks) : null;
+    if (!hunks) files.push({ path: c.path });
     else if (hunks.length) files.push({ path: c.path, hunks });
   }
   await api('commit', { message, amend, files });
@@ -150,7 +147,7 @@ onRefresh(async () => {
   const present = new Set(state.changes.map((c) => c.path));
   for (const p of state.sel.keys()) if (!present.has(p)) state.sel.delete(p);
   for (const p of state.selectedFiles) if (!present.has(p)) state.selectedFiles.delete(p);
-  for (const c of state.changes) if (!state.sel.has(c.path)) state.sel.set(c.path, { on: c.kind !== '?' && checkable(c), excluded: new Set() });
+  for (const c of state.changes) if (!state.sel.has(c.path)) state.sel.set(c.path, resetFile({}, c.kind !== '?' && checkable(c)));
   state.diffs.clear();
   renderChanges();
   if (state.current?.source === 'local') {
@@ -191,7 +188,7 @@ Object.assign(app, {
   showDiff: showLocalDiff,
   include: (paths) => { for (const p of paths) state.sel.get(p).on = true; },
   commitOnly(paths) {
-    for (const [p, s] of state.sel) Object.assign(s, { on: paths.includes(p), excluded: new Set() });
+    for (const [p, s] of state.sel) resetFile(s, paths.includes(p));
     renderChanges();
     if (state.current?.source === 'local') renderDiffPane();
     focusMessage();

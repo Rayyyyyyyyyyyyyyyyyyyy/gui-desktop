@@ -28,6 +28,43 @@ export function rows(hunk) {
   return out;
 }
 
+// The body indexes of the hunk's '+' and '-' lines: the line indexes a commit selection may name.
+export const changedIdx = (hunk) => rows(hunk).filter((r) => r.kind !== 'ctx').map((r) => r.idx);
+
+// Commit selection of one file (a state.sel entry): { on, excluded: Set<hunk>, lines: Map<hunk, Set<idx>> }.
+// excluded = hunks left out whole; lines = the excluded line indexes of partly included hunks. Only these helpers write them.
+// Invariant: a hunk is in at most one of the two; a lines set is never empty and never holds every changed line.
+export const resetFile = (s, on) => Object.assign(s, { on, excluded: new Set(), lines: new Map() });
+
+export function setHunk(s, hunk, on) {
+  s.lines.delete(hunk);
+  if (on) s.excluded.delete(hunk); else s.excluded.add(hunk);
+}
+
+export function setLine(s, hunk, idx, on) {
+  const all = changedIdx(hunk), out = new Set(s.excluded.has(hunk) ? all : s.lines.get(hunk));
+  if (on) out.delete(idx); else out.add(idx);
+  s.lines.delete(hunk);
+  if (all.every((i) => out.has(i))) s.excluded.add(hunk);
+  else { s.excluded.delete(hunk); if (out.size) s.lines.set(hunk, out); }
+}
+
+// Drops choices for hunks no longer in the diff; a file with every hunk excluded becomes unchecked.
+export function prune(s, hunks) {
+  for (const h of s.excluded) if (!hunks.includes(h)) s.excluded.delete(h);
+  for (const h of s.lines.keys()) if (!hunks.includes(h)) s.lines.delete(h);
+  if (hunks.length && hunks.every((h) => s.excluded.has(h))) resetFile(s, false);
+}
+
+export const hunkState = (s, hunk) => (!s.on || s.excluded.has(hunk) ? 'off' : s.lines.has(hunk) ? 'partial' : 'on');
+
+// The commit op's hunks for this file: null for the whole file, else hunk texts and { hunk, lines: included indexes }.
+export function commitHunks(s, hunks) {
+  if (hunks.every((h) => hunkState(s, h) === 'on')) return null;
+  return hunks.filter((h) => hunkState(s, h) !== 'off')
+    .map((h) => (s.lines.has(h) ? { hunk: h, lines: changedIdx(h).filter((i) => !s.lines.get(h).has(i)) } : h));
+}
+
 // Side-by-side lines [left, right]: a context row on both sides; a run of 'del' rows paired with the run of 'add' rows that follows it.
 export function pairs(rs) {
   const out = [];

@@ -82,7 +82,7 @@ Rules:
 |---|---|
 | `repo` | Absolute repo path from the URL |
 | `state.changes` | `Change[]`: `{ path, kind: 'M' \| 'A' \| 'D' \| 'U' \| '?' }`. `U` is an unmerged (conflicted) file. It gets no hunk checkboxes |
-| `state.sel` | `Map<path, { on, excluded: Set<hunk> }>`: commit checkboxes and excluded hunks. Files in a `checkable: false` group stay `on: false` and are never committed |
+| `state.sel` | `Map<path, { on, excluded: Set<hunk>, lines: Map<hunk, Set<idx>> }>`: commit checkboxes, hunks excluded whole, and the excluded line indexes (body lines after `@@`, from 0) of partly included hunks. Read it with `hunkState` and change it only with the helpers in `public/diffmodel.js` (`resetFile`, `setHunk`, `setLine`, `prune`). Files in a `checkable: false` group stay `on: false` and are never committed |
 | `state.current` | What the diff pane shows: `{ source: 'local' \| 'browser', path, label?, diff }`, or null |
 | `state.commits` | The loaded log, at most 1000: `{ hash, parents, author, email, time, refs: string[], subject }[]` |
 | `state.logRef` | Branch filter of the log, null for all |
@@ -174,7 +174,7 @@ Core bindings: global `Escape`, `F7`, `Shift+F7`, `Meta+KeyK`, `Shift+Meta+KeyK`
 
 | Member | What it does |
 |---|---|
-| `renderDiff(el, diff, { checked? })` | Renders `{ hunks, binary }` side by side into `el`. With `checked(hunk) => bool`, each hunk header gets a checkbox |
+| `renderDiff(el, diff, { checked?, lineChecked? })` | Renders `{ hunks, binary }` into `el` with the diff toolbar's view. With `checked(hunk) => bool \| 'partial'`, each hunk header gets a checkbox (`'partial'` = indeterminate). With `lineChecked(hunk, idx) => bool`, each removed and added line gets a checkbox `Include removed line <n>` / `Include added line <n>` with `data-hunk` and `data-line=<idx>` |
 | `showChanges({ title, files, diffFor, commit? })` | Opens a closable `title` tab in the Git window that lists `files` (`{ path, kind }[]`). Clicking a file shows `await diffFor(file)` in the diff pane, titled `path · title`. Right-click opens the `changesBrowser` menu with `ctx.commit = commit` |
 
 **Core actions**
