@@ -75,8 +75,13 @@ for (const [combo, keys] of [['Meta+KeyD', '⌘D'], ['Meta+ArrowDown', '⌘↓']
   bindKey('changes', combo, () => { const files = selectedFiles(); if (files.length) return menuKey('change', keys, { files }); });
 }
 
+// The newest request wins: a refresh started before a click must not repaint the older file over it.
+let latest = 0, wanted = null;
 export async function showLocalDiff(path) {
-  const diff = await api('diff', { path });
+  const mine = ++latest;
+  wanted = path;
+  const diff = await api('diff', { path }).finally(() => { if (mine === latest) wanted = null; });
+  if (mine !== latest) return;
   state.diffs.set(path, diff);
   const s = state.sel.get(path);
   if (s) prune(s, diff.hunks);
@@ -150,8 +155,9 @@ onRefresh(async () => {
   for (const c of state.changes) if (!state.sel.has(c.path)) state.sel.set(c.path, resetFile({}, c.kind !== '?' && checkable(c)));
   state.diffs.clear();
   renderChanges();
-  if (state.current?.source === 'local') {
-    if (present.has(state.current.path)) await showLocalDiff(state.current.path);
+  if (wanted || state.current?.source === 'local') {
+    const path = wanted ?? state.current.path;
+    if (present.has(path)) await showLocalDiff(path);
     else { state.current = null; renderDiffPane(); }
   }
 });
