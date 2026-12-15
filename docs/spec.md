@@ -4,10 +4,11 @@ Goal: a personal Git GUI that replaces SourceTree, with IntelliJ (WebStorm 2024.
 
 ## Stack (decided, do not change)
 
-- Electron 45 (`main.js`, ESM, `"type":"module"`). No framework, no bundler, no build step. No new dependencies beyond `electron` and `playwright` (already installed).
-- `server.js`: Node `http` server bound to `127.0.0.1`, random port. It runs the system `git` via `execFile` with an args array. It is importable as `start({ token }) → { url, close }` and runnable standalone (`node server.js`, prints the URL) so tests need no Electron.
-- `public/`: `index.html`, `app.js` (ES module), `style.css`, plus `graph.js`, shared by browser and tests.
-- `git.js`: pure parsers and patch builder. No I/O in parsers.
+- Electron 45 (`main.ts`, ESM, `"type":"module"`). No framework, no bundler, no build step. Dev dependencies: `electron`, `playwright` and `typescript`; no runtime dependencies.
+- TypeScript, strict (`tsconfig.json`), erasable syntax only. Electron's Node 24 runs the `.ts` files directly, `server.ts` strips types before it serves a module to the page, and `tsc --noEmit` only checks. Rules for typing code: `docs/ts-migration.md`.
+- `server.ts`: Node `http` server bound to `127.0.0.1`, random port. It runs the system `git` via `execFile` with an args array. It is importable as `start({ token }) → { url, close }` and runnable standalone (`node server.ts`, prints the URL) so tests need no Electron.
+- `public/`: `index.html`, `app.ts` (ES module), `style.css`, plus `graph.ts`, shared by browser and tests.
+- `git.ts`: pure parsers and patch builder. No I/O in parsers.
 
 ## Security boundary (server)
 
@@ -32,7 +33,7 @@ Goal: a personal Git GUI that replaces SourceTree, with IntelliJ (WebStorm 2024.
 - `POST commit {repo, message, amend, files:[{path, hunks?: (string | {hunk, lines: number[]})[]}]}`. `hunks` is absent for a whole file. A `{hunk, lines}` item commits only the listed changed lines of that hunk (body indexes after `@@`; diff-line-selection). The server:
   1. `git reset -q` resets the index to HEAD. Verified on an unborn repo too.
   2. Whole files: `git add -A -- paths`.
-  3. Partial files: re-diff, keep the hunks whose text is in `hunks`, cut line-selected hunks down with `selectLines` (git.js), then `git apply --cached`. A line index that is not a changed line of its hunk is rejected. If any sent hunk is missing, error "file changed, refresh".
+  3. Partial files: re-diff, keep the hunks whose text is in `hunks`, cut line-selected hunks down with `selectLines` (git.ts), then `git apply --cached`. A line index that is not a changed line of its hunk is rejected. If any sent hunk is missing, error "file changed, refresh".
   4. `git commit -m message [--amend]`. An empty selection is allowed only with amend, or to finish a resolved merge (conflict-list).
 - Documented trade-off: index content staged from a terminal is replaced by the selection. This matches IntelliJ.
 - Amend checkbox prefills the message from `git log -1 --format=%B`.
@@ -44,7 +45,7 @@ Goal: a personal Git GUI that replaces SourceTree, with IntelliJ (WebStorm 2024.
 - fetch `git fetch --all --prune`. Update (pull): `git pull` (respects user config, shows stderr on failure). Push: `git push`; with no upstream, `git push -u <first remote> HEAD`.
 - Commit details: `git show -s --format=...` plus `git diff-tree -r -z --name-status --no-renames <parent0> <hash>` (root commit: `--root <hash>`). File diff in commit: `git diff --no-renames <parent0> <hash> -- path`.
 
-## Graph (`public/graph.js`, pure)
+## Graph (`public/graph.ts`, pure)
 
 `layout(commits) → rows[{ col, edges: [x1,y1,x2,y2][] }]`, y ∈ {0, .5, 1} within the row. Lane algorithm:
 
@@ -64,7 +65,7 @@ The renderer draws a small inline SVG per row. Color by lane index.
 - ⌥⌘Z rollback of the checked files. ⌘R and window focus refresh status, branches, and log.
 - Repo comes from the URL query `?repo=<abs path>&token=...`. With no repo, show "⌘O to open a repository".
 
-## Electron shell (`main.js`)
+## Electron shell (`main.ts`)
 
 - One window per repo (like IntelliJ projects). Custom menu: App (about, quit), File (Open… ⌘O via `dialog.showOpenDialog` directory, Open Recent submenu, Close Window ⌘W), Edit (`role: 'editMenu'`), View (toggle devtools ⌥⌘I). Do not include the default reload on ⌘R.
 - Recent repos: `recent.json` in `app.getPath('userData')`, max 10. On launch, reopen the last repo, or an empty window.
@@ -72,15 +73,15 @@ The renderer draws a small inline SVG per row. Color by lane index.
 
 ## Tests (must pass, `npm test` and `npm run e2e`)
 
-- `test/unit.test.js` (node:test): status parser, log parser, diff split and patch build, and graph layout on a merge history (asserts cols and that a merge row has 2 bottom edges).
-- `test/api.test.js`: start the server on a temp repo (`fs.mkdtemp` under `os.tmpdir()`, `git -c user.name -c user.email`, or `GIT_AUTHOR_*`/`GIT_COMMITTER_*` env). Assert: 403 without token; commit with one of two hunks → `git show HEAD` holds only that hunk and the worktree keeps the other; commit an untracked file in an unborn repo; amend; rollback; checkout new branch.
-- `test/e2e.test.js` (playwright lib, headless chromium, localhost only): open `?repo=` on a temp repo, uncheck one hunk, type a message, ⌘↩, then assert the top log row shows the message and `git show HEAD` matches. Write ≤5 screenshots (width 1280) of fixed states to `test-results/` (gitignored): changes+diff, log with a merge graph, branch popup.
+- `test/unit.test.ts` (node:test): status parser, log parser, diff split and patch build, and graph layout on a merge history (asserts cols and that a merge row has 2 bottom edges).
+- `test/api.test.ts`: start the server on a temp repo (`fs.mkdtemp` under `os.tmpdir()`, `git -c user.name -c user.email`, or `GIT_AUTHOR_*`/`GIT_COMMITTER_*` env). Assert: 403 without token; commit with one of two hunks → `git show HEAD` holds only that hunk and the worktree keeps the other; commit an untracked file in an unborn repo; amend; rollback; checkout new branch.
+- `test/e2e.test.ts` (playwright lib, headless chromium, localhost only): open `?repo=` on a temp repo, uncheck one hunk, type a message, ⌘↩, then assert the top log row shows the message and `git show HEAD` matches. Write ≤5 screenshots (width 1280) of fixed states to `test-results/` (gitignored): changes+diff, log with a merge graph, branch popup.
 - If Playwright needs a browser: cached chromium builds exist in `~/Library/Caches/ms-playwright`. If its version doesn't match, run `npx playwright install chromium`.
 
 ## Environment notes
 
 - Electron binary: already downloaded. If it is missing, run `electron_config_cache=$TMPDIR/electron-cache node node_modules/electron/install.js` (`~/Library/Caches/electron` is not writable).
-- Do not launch the Electron GUI or any non-headless browser. Do not use Claude in Chrome or computer-use. Verify `main.js` with `node --check main.js` plus a headless smoke test only if it can run without a window.
+- Do not launch the Electron GUI or any non-headless browser. Do not use Claude in Chrome or computer-use. Verify `main.ts` with `node --check main.ts` plus a headless smoke test only if it can run without a window.
 
 ## Out of scope v1
 
@@ -105,9 +106,9 @@ Source of truth: the action groups that ship in the user's WebStorm (`ChangesVie
 
 ### Data shape (Model the Domain)
 
-- `public/menu.js` (pure, ES module): `MENUS = { change: Item[], commit: Item[], branch: Item[] }`. An item is either `'-'` or `{ label: (ctx) => string | string, keys?, visible?: (ctx) => bool, enabled?: (ctx) => bool, items?: (ctx) => Item[], run?: (ctx) => Promise }`. `resolve(items, ctx)` returns the visible items with labels evaluated and separators collapsed (no leading, trailing or double). Unit-test `resolve`.
+- `public/menu.ts` (pure, ES module): `MENUS = { change: Item[], commit: Item[], branch: Item[] }`. An item is either `'-'` or `{ label: (ctx) => string | string, keys?, visible?: (ctx) => bool, enabled?: (ctx) => bool, items?: (ctx) => Item[], run?: (ctx) => Promise }`. `resolve(items, ctx)` returns the visible items with labels evaluated and separators collapsed (no leading, trailing or double). Unit-test `resolve`.
 - ctx is built at right-click time: `{ files: Change[], commit, branch, current (branch name), headHash, branches, upstream, remotes }`.
-- One HTML menu component in `app.js`: styled like WebStorm's dark popup, shortcut text right-aligned, submenus open on hover or →, keys ↑ ↓ ↩ ← Esc, clamped to the viewport, closed on outside click or blur.
+- One HTML menu component in `app.ts`: styled like WebStorm's dark popup, shortcut text right-aligned, submenus open on hover or →, keys ↑ ↓ ↩ ← Esc, clamped to the viewport, closed on outside click or blur.
 - One dialog component (Electron has no `prompt()`): `dialog({ title, fields: [{ name, type: 'text'|'checkbox'|'radio', label, options?, value }], ok })` → Promise of values or null. ↩ submits and Esc cancels. All text input goes through this. Destructive actions use it as the confirm.
 
 ### Changes menu (right-click a file → that file; right-click a group header → every file in the group)
@@ -153,7 +154,7 @@ Commit-model fix that Add to VCS needs: before step-1 `git reset`, record the pa
 | — | — |
 | Go to Child Commit ← / Go to Parent Commit → | Select the row. ← and → also work in the log table |
 | — | — |
-| Open on GitHub | Visible when a remote URL is github.com (https or ssh): open `https://github.com/<owner>/<repo>/commit/<hash>` through `window.open` (main.js already routes it to the system browser) |
+| Open on GitHub | Visible when a remote URL is github.com (https or ssh): open `https://github.com/<owner>/<repo>/commit/<hash>` through `window.open` (main.ts already routes it to the system browser) |
 
 Dropped: Create Patch, Show Repository at Revision, Compare Versions, Compare with Local, Fixup, Squash Into, Drop Commits, Squash Commits, Interactively Rebase from Here (rebase UI is out of scope).
 
@@ -189,4 +190,4 @@ Add the git commands above to the `ops` table. Keep validation at the boundary: 
 - api: one test per new op family (reset modes, revert, undo, reword-only-message, new branch/tag, rename, delete, merge, cherry-pick, add -N survives commit, gitignore append, trash moves the file off disk).
 - e2e: right-click a file shows the Changes labels in order. Right-click a commit shows the commit labels in order. New Branch… from a commit through the dialog makes the branch. Add 2 screenshots (changes menu, commit menu with the Checkout submenu open), 5 total.
 
-Process: commits in this order: menu.js+dialog/menu components → server ops+api tests → wire the three menus → e2e. Report under 30 lines.
+Process: commits in this order: menu.ts+dialog/menu components → server ops+api tests → wire the three menus → e2e. Report under 30 lines.
