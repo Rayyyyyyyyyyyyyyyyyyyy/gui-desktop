@@ -10,9 +10,9 @@
 
 ## 3. Feature client
 
-- [ ] 3.1 `features/diff-chunk-revert/client.js`: `install(app)` assigns `app.revertChunk`, which calls `chunkRevert` with no confirm, refreshes, and shows the Undo banner with a 10 s timer. Undo calls `chunkRevertUndo`, removes the banner and refreshes, also on failure
-- [ ] 3.2 `features/diff-chunk-revert/style.css`: `.chunk-revert` as a small borderless button in `--accent`
-- [ ] 3.3 Commit
+- [x] 3.1 `features/diff-chunk-revert/client.js`: `install(app)` assigns `app.revertChunk`, which calls `chunkRevert` with no confirm, refreshes, and shows the Undo banner with a 10 s timer. Undo calls `chunkRevertUndo`, removes the banner and refreshes, also on failure
+- [x] 3.2 `features/diff-chunk-revert/style.css`: `.chunk-revert` as a small borderless button in `--accent`
+- [x] 3.3 Commit
 
 ## 4. Verification
 
