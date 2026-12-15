@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { todo, validate, messages, rewritten, linearRange, draft } from '../ui/plan.ts';
+import type { Action, Row } from '../ui/plan.ts';
 
 const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40);
-const row = (action, hash, message = hash[0]) => ({ action, hash, message });
-const plan = (...rows) => ({ base: 'f'.repeat(40), rows });
+const row = (action: Action, hash: string, message = hash[0]): Row => ({ action, hash, message });
+const plan = (...rows: Row[]) => ({ base: 'f'.repeat(40), rows });
 
 test('todo: one line per row in order, full hashes', () => {
   assert.equal(todo(plan(row('pick', A), row('reword', B), row('drop', C))), `pick ${A}\nreword ${B}\ndrop ${C}\n`);
@@ -37,8 +38,8 @@ test('linearRange: single-parent chain from HEAD, null across a merge, a missing
   const log = [
     { hash: 'h3', parents: ['h2'] }, { hash: 'h2', parents: ['h1'] }, { hash: 'h1', parents: ['h0'] }, { hash: 'h0', parents: [] },
   ];
-  assert.deepEqual(linearRange(log, 'h3', 'h2').map((c) => c.hash), ['h3', 'h2']);
-  assert.deepEqual(linearRange(log, 'h3', 'h3').map((c) => c.hash), ['h3']);
+  assert.deepEqual(linearRange(log, 'h3', 'h2')!.map((c) => c.hash), ['h3', 'h2']);
+  assert.deepEqual(linearRange(log, 'h3', 'h3')!.map((c) => c.hash), ['h3']); // a linear chain is never null
   assert.equal(linearRange(log, 'h3', 'h0'), null); // root
   assert.equal(linearRange(log, 'h3', 'x'), null); // not on the chain
   assert.equal(linearRange([{ hash: 'm', parents: ['h2', 's'] }, ...log.slice(1)], 'm', 'h1'), null); // merge

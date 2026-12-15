@@ -4,16 +4,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const temp = (p) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), p)));
-const commit = (repo, msg, file = msg, text = `${msg}\n`) => { fs.writeFileSync(path.join(repo, file), text); git(repo, 'add', '.'); git(repo, 'commit', '-q', '-m', msg); };
-const rev = (repo, r = 'HEAD') => git(repo, 'rev-parse', r).trim();
-const subjects = (repo, n) => git(repo, 'log', '--format=%s', `-${n}`).trim().split('\n');
-const exists = (repo, name) => fs.existsSync(path.join(repo, '.git', name));
+const temp = (p: string) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), p)));
+const commit = (repo: string, msg: string, file = msg, text = `${msg}\n`) => { fs.writeFileSync(path.join(repo, file), text); git(repo, 'add', '.'); git(repo, 'commit', '-q', '-m', msg); };
+const rev = (repo: string, r = 'HEAD') => git(repo, 'rev-parse', r).trim();
+const subjects = (repo: string, n: number) => git(repo, 'log', '--format=%s', `-${n}`).trim().split('\n');
+const exists = (repo: string, name: string) => fs.existsSync(path.join(repo, '.git', name));
 const ok = { status: 200, body: {} };
 
 // A local bare remote and a clone of it whose main tracks origin/main at commit `base` (f = 1). Nothing talks to a real remote.
@@ -24,7 +25,7 @@ function cloned() {
   const clone = () => { const dir = temp('gui-clone-'); git(dir, 'clone', '-q', remote, '.'); return dir; };
   const repo = clone();
   // pushes a commit to origin/main from another clone
-  const upstream = (msg, file, text) => { const other = clone(); commit(other, msg, file, text); git(other, 'push', '-q'); };
+  const upstream = (msg: string, file?: string, text?: string) => { const other = clone(); commit(other, msg, file, text); git(other, 'push', '-q'); };
   return { repo, upstream };
 }
 
@@ -39,7 +40,7 @@ test('dialogPull: --ff-only fast-forwards, refuses diverged branches, --rebase r
   upstream('R');
   commit(repo, 'L');
   const head = rev(repo);
-  const res = await callOp('dialogPull', { repo, remote: 'origin', branch: 'main', mode: 'ff-only' });
+  const res = await callOp<{ error: string }>('dialogPull', { repo, remote: 'origin', branch: 'main', mode: 'ff-only' });
   assert.equal(res.status, 400);
   assert.match(res.body.error, /fatal: Not possible to fast-forward, aborting\./);
   assert.equal(rev(repo), head);
@@ -51,7 +52,7 @@ test('dialogPull: --ff-only fast-forwards, refuses diverged branches, --rebase r
   ({ repo, upstream } = cloned());
   upstream('R', 'f', '2\n');
   commit(repo, 'L', 'f', '3\n');
-  const conflict = await callOp('dialogPull', { repo, remote: 'origin', branch: 'main' });
+  const conflict = await callOp<{ error: string }>('dialogPull', { repo, remote: 'origin', branch: 'main' });
   assert.equal(conflict.status, 400);
   assert.match(conflict.body.error, /CONFLICT \(content\): Merge conflict in f/);
   assert.ok(exists(repo, 'MERGE_HEAD'));
@@ -68,7 +69,7 @@ test('dialogPull validates mode, branch and remote before fetching', async () =>
   assert.equal(rev(repo, 'origin/main'), before);
 });
 
-function sided(sideText = 's\n', mainText) {
+function sided(sideText = 's\n', mainText?: string) {
   return tempRepo(({ git: g, write }) => {
     write('f', '1\n'); g('add', '.'); g('commit', '-q', '-m', 'base');
     g('switch', '-q', '-c', 'side'); write('f', sideText); g('commit', '-q', '-am', 'side work');
@@ -91,13 +92,13 @@ test('dialogMerge: --no-ff with a message, --squash, conflict, unknown branch, v
   assert.ok(!exists(repo, 'MERGE_HEAD'));
 
   repo = sided('s\n', 'm\n');
-  const conflict = await callOp('dialogMerge', { repo, name: 'side' });
+  const conflict = await callOp<{ error: string }>('dialogMerge', { repo, name: 'side' });
   assert.equal(conflict.status, 400);
   assert.match(conflict.body.error, /CONFLICT \(content\): Merge conflict in f/);
   assert.ok(exists(repo, 'MERGE_HEAD'));
 
   repo = sided();
-  const nope = await callOp('dialogMerge', { repo, name: 'nope' });
+  const nope = await callOp<{ error: string }>('dialogMerge', { repo, name: 'nope' });
   assert.equal(nope.status, 400);
   assert.match(nope.body.error, /merge: nope - not something we can merge/);
   assert.deepEqual(await callOp('dialogMerge', { repo, name: '--orphan' }), { status: 400, body: { error: 'invalid ref: --orphan' } });

@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drop, squash, reword } from '../ui/presets.ts';
+import type { Initial, Plan } from '../../rebase-engine/ui/plan.ts';
 
 const [A, B, C, D] = ['a', 'b', 'c', 'd'].map((x) => x.repeat(40));
-const plan = { base: 'f'.repeat(40), rows: [A, B, C, D].map((hash) => ({ action: 'pick', hash, message: hash[0] })), pushed: [], moved: false };
-const shape = (p) => p.rows.map((r) => [r.action, r.hash[0], r.message]);
+const plan: Initial = { base: 'f'.repeat(40), rows: [A, B, C, D].map((hash) => ({ action: 'pick', hash, message: hash[0] })), pushed: [], moved: false };
+const shape = (p: Plan) => p.rows.map((r) => [r.action, r.hash[0], r.message]);
 
 test('drop marks the selected rows', () => {
   assert.deepEqual(shape(drop(plan, [B, C])), [['pick', 'a', 'a'], ['drop', 'b', 'b'], ['drop', 'c', 'c'], ['pick', 'd', 'd']]);

@@ -1,18 +1,20 @@
 // The Rebasing Commits dialog. It lists rows newest on top; the plan keeps git's todo order (oldest first).
 import { draft, short, validate } from './plan.ts';
 import { runPlan } from './run.ts';
+import type { Action, Initial, Row } from './plan.ts';
+import type { App } from '../../../public/core.ts';
 
-const LABELS = { pick: 'Pick', edit: 'Edit', reword: 'Reword', squash: 'Squash', fixup: 'Fixup', drop: 'Drop' };
-const TOOLBAR = [['pick', 'Pick'], ['edit', 'Stop to Edit'], ['reword', 'Reword'], ['squash', 'Squash'], ['fixup', 'Fixup'], ['drop', 'Drop']];
+const LABELS: Record<Action, string> = { pick: 'Pick', edit: 'Edit', reword: 'Reword', squash: 'Squash', fixup: 'Fixup', drop: 'Drop' };
+const TOOLBAR: [Action, string][] = [['pick', 'Pick'], ['edit', 'Stop to Edit'], ['reword', 'Reword'], ['squash', 'Squash'], ['fixup', 'Fixup'], ['drop', 'Drop']];
 
 // target: { hash } or { onto }. preset(rows) may change the fresh rows before the dialog shows them.
-export async function openRebaseDialog(app, target, preset) {
-  const initial = await app.api('rebasePlan', target);
+export async function openRebaseDialog(app: App, target: { hash: string } | { onto: string }, preset?: (rows: Row[]) => unknown) {
+  const initial = await app.api<Initial>('rebasePlan', target);
   const fresh = () => initial.rows.map((r) => ({ ...r }));
   let rows = fresh();
   preset?.(rows);
-  let sel = new Set([rows.at(-1).hash]);
-  let editing = null; // { hash, text, prev: { action, message } }
+  let sel = new Set([rows.at(-1)!.hash]); // rebasePlan fails on an empty range
+  let editing: { hash: string; text: string; prev: { action: Action; message: string } } | null = null;
 
   const overlay = document.createElement('div');
   overlay.className = 'modal';
@@ -22,11 +24,11 @@ export async function openRebaseDialog(app, target, preset) {
     <div class="rebase-error" hidden></div>
     <div class="buttons"><button type="button" data-reset>Reset</button><button type="button" data-cancel>Cancel</button><button type="button" class="primary" data-start>Start Rebasing</button></div></div>`;
   document.body.append(overlay);
-  const $ = (s) => overlay.querySelector(s);
+  const $ = (s: string) => overlay.querySelector<HTMLElement>(s)!;
   const list = $('.rebase-list');
-  const index = (h) => rows.findIndex((r) => r.hash === h);
+  const index = (h: string) => rows.findIndex((r) => r.hash === h);
   const close = () => overlay.remove();
-  const showError = (msg) => Object.assign($('.rebase-error'), { textContent: msg, hidden: !msg });
+  const showError = (msg: string) => Object.assign($('.rebase-error'), { textContent: msg, hidden: !msg });
 
   function render() {
     const ta = list.querySelector('textarea');
@@ -36,35 +38,35 @@ export async function openRebaseDialog(app, target, preset) {
       (editing?.hash === r.hash ? `<div class="rebase-editor"><textarea rows="5" spellcheck="false" aria-label="Commit message">${app.esc(editing.text)}</textarea><div class="dim">⌘↩ to apply, Esc to cancel</div></div>` : '')).reverse().join('');
     const keep = rows.findIndex((r) => r.action !== 'drop');
     const picked = [...sel].map(index);
-    for (const b of overlay.querySelectorAll('[data-action]')) {
+    for (const b of overlay.querySelectorAll<HTMLButtonElement>('[data-action]')) {
       b.disabled = !picked.length || ((b.dataset.action === 'squash' || b.dataset.action === 'fixup') && picked.some((i) => i <= keep));
     }
     const editor = list.querySelector('textarea');
     if (editor) { editor.focus(); editor.setSelectionRange(editor.value.length, editor.value.length); }
   }
 
-  function setAction(action) {
+  function setAction(action: Action) {
     const picked = rows.filter((r) => sel.has(r.hash));
     if (editing) applyEdit();
-    const prev = { action: picked.at(-1).action, message: picked.at(-1).message };
+    const prev = { action: picked.at(-1)!.action, message: picked.at(-1)!.message }; // the toolbar is disabled with no selection
     for (const r of picked) r.action = action;
     if (action === 'reword' || action === 'squash') {
-      const r = picked.at(-1);
+      const r = picked.at(-1)!;
       editing = { hash: r.hash, prev, text: action === 'squash' ? draft(rows, index(r.hash)) : r.message };
     }
     render();
   }
   function applyEdit() {
     const ta = list.querySelector('textarea');
-    rows[index(editing.hash)].message = ta ? ta.value : editing.text;
+    rows[index(editing!.hash)].message = ta ? ta.value : editing!.text; // callers check editing, or its textarea is open
     editing = null;
   }
   function cancelEdit() {
-    Object.assign(rows[index(editing.hash)], editing.prev);
+    Object.assign(rows[index(editing!.hash)], editing!.prev); // its textarea is open
     editing = null;
   }
   // dir +1 moves the selected rows up the list (newer), -1 down.
-  function move(dir) {
+  function move(dir: number) {
     const order = rows.map((r, i) => i).filter((i) => sel.has(rows[i].hash));
     for (const i of dir > 0 ? order.reverse() : order) {
       const j = i + dir;
@@ -74,8 +76,8 @@ export async function openRebaseDialog(app, target, preset) {
   }
 
   overlay.addEventListener('click', app.run(async (e) => {
-    const b = e.target.closest('button');
-    if (b?.dataset.action) return setAction(b.dataset.action);
+    const b = (e.target as Element).closest('button');
+    if (b?.dataset.action) return setAction(b.dataset.action as Action); // TOOLBAR wrote data-action
     if (b?.hasAttribute('data-cancel')) return close();
     if (b?.hasAttribute('data-reset')) { rows = fresh(); editing = null; showError(''); return render(); }
     if (b?.hasAttribute('data-start')) {
@@ -89,10 +91,11 @@ export async function openRebaseDialog(app, target, preset) {
       if (result) close();
       return;
     }
-    const row = e.target.closest('.rebase-row');
+    const row = (e.target as Element).closest<HTMLElement>('.rebase-row');
     if (!row) return;
-    if (e.metaKey || e.shiftKey) sel.has(row.dataset.hash) ? sel.delete(row.dataset.hash) : sel.add(row.dataset.hash);
-    else sel = new Set([row.dataset.hash]);
+    const hash = row.dataset.hash!;
+    if (e.metaKey || e.shiftKey) sel.has(hash) ? sel.delete(hash) : sel.add(hash);
+    else sel = new Set([hash]);
     render();
     list.focus();
   }));
@@ -101,7 +104,7 @@ export async function openRebaseDialog(app, target, preset) {
   overlay.addEventListener('keydown', (e) => {
     e.stopPropagation(); // app shortcuts stay out of the dialog
     const meta = e.key === 'Enter' && e.metaKey, arrow = e.key === 'ArrowUp' || e.key === 'ArrowDown';
-    if (e.target.tagName === 'TEXTAREA') {
+    if ((e.target as Element).tagName === 'TEXTAREA') {
       if (!meta && e.key !== 'Escape') return;
       e.preventDefault();
       if (meta) applyEdit(); else cancelEdit();
@@ -119,12 +122,12 @@ export async function openRebaseDialog(app, target, preset) {
     }
   });
 
-  let dragged = null;
-  list.addEventListener('dragstart', (e) => { dragged = e.target.closest('.rebase-row')?.dataset.hash; });
+  let dragged: string | null | undefined = null;
+  list.addEventListener('dragstart', (e) => { dragged = (e.target as Element).closest<HTMLElement>('.rebase-row')?.dataset.hash; });
   list.addEventListener('dragover', (e) => e.preventDefault());
   list.addEventListener('drop', (e) => {
     e.preventDefault();
-    const over = e.target.closest('.rebase-row')?.dataset.hash;
+    const over = (e.target as Element).closest<HTMLElement>('.rebase-row')?.dataset.hash;
     if (!dragged || !over || over === dragged) return;
     const to = index(over);
     rows.splice(to, 0, ...rows.splice(index(dragged), 1));

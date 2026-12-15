@@ -3,23 +3,25 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
+import type { Browser, Page } from 'playwright';
+import type { RunningServer } from '../../../server.ts';
 
-let srv, browser;
+let srv: RunningServer, browser: Browser;
 before(async () => { srv = await startServer(); browser = await chromium.launch(); });
 after(async () => { await browser.close(); await srv.close(); });
 
-async function page(repo) {
+async function page(repo: string) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await openApp(p, repo);
   await p.locator('#logTable tr').first().waitFor();
   return p;
 }
-async function gitMenu(p, label) {
+async function gitMenu(p: Page, label: string) {
   await p.click('#gitMenuBtn');
   await p.locator('.ctxmenu .mi', { hasText: label }).click();
 }
 // The subject cell starts with the row's ref labels.
-const topSubject = (p) => p.textContent('#logTable tr td.subject');
+const topSubject = (p: Page) => p.textContent('#logTable tr td.subject');
 
 // main: base, then side: side work (1 commit ahead).
 const sided = () => tempRepo(({ git: g, write }) => {
@@ -32,8 +34,8 @@ test('Git menu order, Merge… --no-ff with a message, then Reset HEAD… Hard t
   const repo = sided();
   const p = await page(repo);
   await p.click('#gitMenuBtn');
-  const rows = await p.locator('.ctxmenu').last().evaluate((m) => [...m.children].map((r) => (r.classList.contains('sep') ? '-' : r.firstChild.textContent)));
-  const after = (label) => rows[rows.indexOf(label) + 1];
+  const rows = await p.locator('.ctxmenu').last().evaluate((m) => [...m.children].map((r) => (r.classList.contains('sep') ? '-' : r.firstChild!.textContent)));
+  const after = (label: string) => rows[rows.indexOf(label) + 1];
   assert.equal(after('Update Project'), 'Pull…');
   assert.deepEqual(rows.slice(rows.indexOf('Fetch') + 1, rows.indexOf('Fetch') + 4), ['-', 'Merge…', 'Rebase…']);
   // stash installs later and also anchors after New Tag…, so its group lands between.
@@ -50,7 +52,7 @@ test('Git menu order, Merge… --no-ff with a message, then Reset HEAD… Hard t
   await p.screenshot({ path: 'test-results/merge-dialog.png' });
   await merge.locator('button.primary').click();
   await p.locator('#logTable tr td.subject', { hasText: 'Merge side' }).first().waitFor();
-  assert.match(await topSubject(p), /Merge side$/);
+  assert.match((await topSubject(p))!, /Merge side$/);
   assert.equal(git(repo, 'log', '-1', '--format=%P').trim().split(' ').length, 2);
 
   // The log shows every branch; without `side` the pre-merge commit is the newest one left after the reset.
@@ -68,7 +70,7 @@ test('Git menu order, Merge… --no-ff with a message, then Reset HEAD… Hard t
   assert.equal(await confirm.locator('.msg').textContent(), 'Local changes will be lost.');
   await confirm.locator('button.primary', { hasText: 'Reset' }).click();
   await p.locator('#logTable tr td.subject', { hasText: 'Merge side' }).waitFor({ state: 'detached' });
-  assert.match(await topSubject(p), /base$/);
+  assert.match((await topSubject(p))!, /base$/);
   assert.equal(fs.readFileSync(`${repo}/a.txt`, 'utf8'), 'a\n');
   await p.close();
 });
@@ -106,7 +108,7 @@ test('Rebase… --interactive checks out the source branch and opens the rebase 
   await dialog.locator('input[name=interactive]').check();
   await dialog.locator('button.primary', { hasText: 'Rebase' }).click();
   await p.locator('.rebase-dialog .title', { hasText: 'Rebasing Commits' }).waitFor();
-  assert.match(await p.textContent('.rebase-dialog'), /f1/);
+  assert.match((await p.textContent('.rebase-dialog'))!, /f1/);
   assert.equal(git(repo, 'branch', '--show-current').trim(), 'feat');
   await p.close();
 });
