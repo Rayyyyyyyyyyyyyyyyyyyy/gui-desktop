@@ -1,7 +1,7 @@
 ## 1. Core commit during a merge
 
-- [ ] 1.1 API test first in `features/conflict-list/test/commit-merge.test.js`: a resolved merge commits with two parents; unresolved, hunks, amend and a resolved cherry-pick are refused with the spec's messages, and `MERGE_HEAD` survives each refusal
-- [ ] 1.2 `server.js` `commit`: the merge path of Decision 3. The existing `test/api.test.js` passes unchanged; commit
+- [x] 1.1 API test first in `features/conflict-list/test/commit-merge.test.js`: a resolved merge commits with two parents; unresolved, hunks, amend and a resolved cherry-pick are refused with the spec's messages, and `MERGE_HEAD` survives each refusal
+- [x] 1.2 `server.js` `commit`: the merge path of Decision 3. The existing `test/api.test.js` passes unchanged; commit
 
 ## 2. Server ops
 
