@@ -1,0 +1,11 @@
+.annotate { border-collapse: collapse; font: 12px/18px ui-monospace, Menlo, monospace; }
+.annotate td { padding: 0 6px; white-space: pre; vertical-align: top; }
+.annotate-gutter { cursor: default; }
+.annotate-gutter[data-hash] { cursor: pointer; }
+.annotate-gutter[data-hash]:hover .annotate-hash { text-decoration: underline; }
+.annotate-num { color: var(--dim); text-align: right; border-right: 1px solid var(--line); }
+.annotate-line[data-age="0"] .annotate-gutter { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.annotate-line[data-age="1"] .annotate-gutter { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.annotate-line[data-age="2"] .annotate-gutter { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.annotate-line[data-age="3"] .annotate-gutter { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.annotate-line[data-age="4"] .annotate-gutter { background: color-mix(in srgb, var(--accent) 6%, transparent); }

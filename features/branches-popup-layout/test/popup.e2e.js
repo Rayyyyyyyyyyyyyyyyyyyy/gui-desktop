@@ -12,6 +12,7 @@ function specRepo() {
     write('a.txt', '1\n'); g('add', '.'); g('commit', '-q', '-m', 'one'); g('tag', 'v1');
     write('a.txt', '2\n'); g('commit', '-qam', 'two');
     g('branch', 'dev'); g('branch', 'feature/a'); g('branch', 'feature/b');
+    write('.git/gui-desktop.json', '{"favorites":[]}'); // no favorites, so main is not pinned first (branch-favorites-tracking)
     g('remote', 'add', 'origin', 'https://example.invalid/r.git');
     g('update-ref', 'refs/remotes/origin/main', 'HEAD');
     g('checkout', '-q', 'dev'); g('checkout', '-q', 'main');
