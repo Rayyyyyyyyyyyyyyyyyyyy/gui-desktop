@@ -81,8 +81,8 @@ Rules:
 | Member | Shape |
 |---|---|
 | `repo` | Absolute repo path from the URL |
-| `state.changes` | `Change[]`: `{ path, kind: 'M' \| 'A' \| 'D' \| '?' }` |
-| `state.sel` | `Map<path, { on, excluded: Set<hunk> }>`: commit checkboxes and excluded hunks |
+| `state.changes` | `Change[]`: `{ path, kind: 'M' \| 'A' \| 'D' \| '?' }`. Unmerged (conflicted) files also show as `M` |
+| `state.sel` | `Map<path, { on, excluded: Set<hunk> }>`: commit checkboxes and excluded hunks. Files in a `checkable: false` group stay `on: false` and are never committed |
 | `state.current` | What the diff pane shows: `{ source: 'local' \| 'browser', path, label?, diff }`, or null |
 | `state.commits` | The loaded log, at most 1000: `{ hash, parents, author, email, time, refs: string[], subject }[]` |
 | `state.logRef` | Branch filter of the log, null for all |
@@ -104,15 +104,25 @@ Rules:
 | `showError(e)` | Shows `e.message` in the error bar |
 | `esc(s)` | HTML-escapes a string |
 
+**Settings and services**
+
+| Member | What it does |
+|---|---|
+| `settings.get(key)` | Resolves to the stored value, or undefined. Settings are global, as in WebStorm: shared by every repo and window, and kept across restarts in `settings.json` in the Electron userData folder. Keep per-repo data in `.git/gui-desktop.json` instead |
+| `settings.set(key, value)` | Stores a JSON value and resolves when it is on disk. `key` is a string of 1 to 100 characters, and the value is at most 64 KB as JSON; otherwise it rejects. Prefix keys with the feature (`diff.mode`) |
+| `provide(name, value)` | Registers a service another feature can call, such as a function. Providing a name twice throws `service <name> provided twice: <first> and <second>` |
+| `use(name)` | Returns the provided value, or undefined when no loaded feature provides it. Call it when the user acts, not in `install`: features install in name order, so the provider may not be installed yet |
+
 Core ops are listed in `server.js`, in `ops` and `SIMPLE`, with their body fields. Examples: `status`, `diff { path }`, `log { ref? }`, `branches`, `commitDetails { hash }`, `commitDiff { hash, path }`, `checkout { name, remote?, create? }`, `branch { name, start, checkout? }`, `tag { name, hash }`, `merge { name }`, `rebase { onto, branch? }`, `reset { hash, mode }`, `patch { paths }`.
 
 **Menus**
 
 | Member | What it does |
 |---|---|
-| `contribute(menuId, items, position?)` | Inserts items into a menu, like IntelliJ `add-to-group`. `position` is `{ anchor: 'first' \| 'last' \| 'before' \| 'after', relativeTo?: label }` and defaults to last. When `relativeTo` matches no item, the items go last and a warning prints |
+| `contribute(menuId, items, position?)` | Inserts items into a menu, like IntelliJ `add-to-group`. `position` is `{ anchor: 'first' \| 'last' \| 'before' \| 'after' \| 'replace', relativeTo?: label }` and defaults to last. `'replace'` puts the items in place of the core item `relativeTo`; a second replace of the same label throws at install, naming both features. When `relativeTo` matches no item, the items go last and a warning prints |
 | `resolve(items, ctx)` | Evaluates items for a ctx: drops hidden ones, evaluates labels, collapses separators |
 | `openMenu(resolvedItems, x, y)` | Opens a popup menu at viewport coordinates. Use it for your own lists' context menus |
+| `openMenuById(menuId, extra, x, y)` | Opens a core menu (table below) with every feature's contributions, for the ctx core builds plus `extra`. Use it when your own list shows the same things as a core list, such as commits or a commit's files. An unknown `menuId` throws |
 | `closeMenus()` | Closes every open menu |
 | `menuKey(menuId, keys, extra)` | Runs the enabled item of that menu whose `keys` equals `keys`, with `ctx` built from `extra`. Use it so a shortcut and its menu item stay one action |
 
@@ -127,7 +137,7 @@ An item is `'-'`, a function `(ctx) => Item[]` (an inline dynamic group), or:
 | `menuId` | Where | Extra ctx | Plain-string labels to anchor on |
 |---|---|---|---|
 | `main` | Toolbar **Git** button (`Git.MainMenu`) | none | Commit…, Push…, Update Project, Fetch, New Branch…, New Tag… |
-| `change` | Right-click in the Changes tree (`ChangesViewPopupMenu`) | `files`: the selected `Change[]`, or a whole group | Commit File…, Rollback…, Show Diff, Jump to Source, Delete, Add to VCS, Add to .gitignore, Copy as Patch to Clipboard, Refresh |
+| `change` | Right-click in the Changes tree (`ChangesViewPopupMenu`) | `files`: the selected `Change[]`, or a whole group. `group`: the id of the clicked row's group (`changes`, `unversioned`, or a feature group) | Commit File…, Rollback…, Show Diff, Jump to Source, Delete, Add to VCS, Add to .gitignore, Copy as Patch to Clipboard, Refresh |
 | `commit` | Right-click a log row (`Vcs.Log.ContextMenu`) | `commit`: the clicked log commit. `selectedCommits`: every selected log commit, in log order | Copy Revision Number, Cherry-Pick, Checkout, Reset Current Branch to Here…, Revert Commit, Undo Commit…, Edit Commit Message…, Push All up to Here…, New Branch…, New Tag…, Go to Child Commit, Go to Parent Commit, Open on GitHub |
 | `branch` | Branch popup row and log branch tree (`Git.Branch`) | `branch`: `{ name, remote, current, upstream, track }` | Checkout, Update, Push…, Rename…, Delete |
 | `changesBrowser` | Right-click files in commit details or a `showChanges` tab (`Vcs.Log.ChangesBrowser.Popup`) | `commit`: the `commitDetails` result `{ hash, parents, author, email, time, refs, body, files }`, or what `showChanges` was given. `files`: the selected `{ path, kind }[]`. `showFile(file)`: shows that file's diff | Show Diff |
@@ -148,13 +158,15 @@ run: async (ctx) => { try { await ctx.app.api('fooApply', { hash: ctx.commit.has
 | `showTab(window, id)` | Shows the tool window and activates the tab. Throws when the tab does not exist |
 | `closeTab(window, id)` | Removes the tab. When it was active, the first tab is shown. The × of a closable tab does the same |
 | `banner(id, html)` | Shows or replaces a strip under the toolbar and returns it, so you can wire its buttons. `html` null removes it. The html is trusted, so `esc` repo data |
+| `addChangesGroup({ id, title, order?, match, checkable? })` | Adds a group to the Changes tree, `order: 'first'` above the core groups or `'last'` (default) below them. `match(change) => bool` claims a file: it then shows only in this group, not in Changes or Unversioned Files. With `checkable: false` the group and its files have no checkbox and are never committed. Call it in `install`. A duplicate id throws |
+| `addMessageAction({ id, title, icon, run })` | Adds an icon button to the toolbar above the commit message box (WebStorm `Vcs.MessageActionGroup`). `title` is the tooltip; clicking calls `run()`, wrapped like `run`. Adding an id again replaces that button |
 | `dialog({ title, message?, fields?, ok? })` | Modal form. `fields: [{ name, type: 'text' \| 'textarea' \| 'checkbox' \| 'radio', label?, options?: [{ value, label, hint }], value }]`. Resolves to `{ [name]: value }`, or null on Cancel or Esc. ↩ submits, and ⌘↩ submits from a textarea. Use it as the confirm for destructive actions |
 
 Create a closable tab when it is opened, not in `install`: closing removes it, so it must be added again before `showTab`.
 
 **Keys**
 
-`bindKey(scope, combo, fn)` binds a shortcut. `scope` is `'changes'` (focus in the Changes tree), `'log'` (focus in the log) or `'global'`. A scoped binding wins over a global one. `combo` is modifiers plus a `KeyboardEvent.code`, joined with `+`: `Meta` ⌘, `Alt` ⌥, `Shift` ⇧, `Ctrl` ⌃; codes such as `KeyD`, `Digit1`, `ArrowDown`, `Backspace`, `Enter`, `F7`. Modifier order does not matter. `fn(event)` is wrapped like `run`. Binding the same scope and combo again replaces the earlier binding, and features install after core, so a feature can take over a core key.
+`bindKey(scope, combo, fn)` binds a shortcut. `scope` is `'changes'` (focus in the Changes tree), `'log'` (focus in the log), `'message'` (focus in the commit message box) or `'global'`. A scoped binding wins over a global one. `combo` is modifiers plus a `KeyboardEvent.code`, joined with `+`: `Meta` ⌘, `Alt` ⌥, `Shift` ⇧, `Ctrl` ⌃; codes such as `KeyD`, `Digit1`, `ArrowDown`, `Backspace`, `Enter`, `F7`. Modifier order does not matter. `fn(event)` is wrapped like `run`. Binding the same scope and combo again replaces the earlier binding, and features install after core, so a feature can take over a core key.
 
 Core bindings: global `Escape`, `F7`, `Shift+F7`, `Meta+KeyK`, `Shift+Meta+KeyK`, `Meta+KeyT`, `Meta+KeyR`, `Alt+Meta+KeyZ`, `Meta+Digit0`, `Meta+Digit9`. In `changes`: `Meta+KeyD`, `Meta+ArrowDown`, `Backspace`, `Alt+Meta+KeyA`. In `log`: `ArrowLeft`, `ArrowRight`. ⌘↩ in the commit message box is bound on that element. An open menu or dialog takes all keys first.
 
@@ -175,6 +187,8 @@ Core bindings: global `Escape`, `F7`, `Shift+F7`, `Meta+KeyK`, `Shift+Meta+KeyK`
 | `showDiff(path)` | Shows the local diff of a changed file |
 | `include(paths)`, `commitOnly(paths)` | Checks these files / makes them the only checked files and focuses the message |
 | `focusMessage()` | Shows the Commit tab and focuses the message box |
+| `getMessage()`, `setMessage(text)` | Reads the commit message box; replaces its text and puts the caret at the end |
+| `openRepo(path)` | Opens the repo at absolute `path` in this window, the way Clone does. Open Recent and window reuse follow it |
 | `push()` | Pushes and refreshes. The toolbar Push, ⌘⇧K, Git ▸ Push… and Commit and Push all call `app.push()`, so a feature can replace it by assignment (`app.push = openPushDialog`) |
 | `copy(text)`, `open(url)` | Clipboard write; open an external URL |
 
@@ -186,7 +200,7 @@ Core bindings: global `Escape`, `F7`, `Shift+F7`, `Meta+KeyK`, `Shift+Meta+KeyK`
 |---|---|
 | `tempRepo(setup?)` | New repo on `main` in a temp dir. Returns its real path. `setup({ dir, git(...args), write(file, text) })` runs first; `write` creates parent dirs |
 | `git(repo, ...args)` | Runs git synchronously and returns stdout |
-| `startServer(opts?)` | `start(opts)`. By default it loads the real `features/`. `{ featuresDir }` points it elsewhere, and `{ token }` fixes the token |
+| `startServer(opts?)` | `start(opts)`. By default it loads the real `features/`. `{ featuresDir }` points it elsewhere, `{ token }` fixes the token, and `{ stateDir }` is where `settings.json` lives (default: a fresh temp path per server) |
 | `openApp(page, repo, srv?)` | Opens the app for `repo` in a Playwright page, on the server started last |
 | `callOp(op, body, srv?)` | POSTs an op with the right token. Resolves to `{ status, body }` |
 
