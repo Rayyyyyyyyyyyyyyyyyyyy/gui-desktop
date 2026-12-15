@@ -22,6 +22,11 @@ test('an excluded - line with no newline stays context with its marker', () => {
   assert.equal(selectLines(hunk, new Set()), '@@ -1,2 +1,2 @@\n a\n b\n\\ No newline at end of file\n');
 });
 
+test('an excluded - line with no newline is re-added with a newline when added lines follow it', () => {
+  const hunk = '@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n';
+  assert.equal(selectLines(hunk, new Set([3])), '@@ -1,2 +1,3 @@\n a\n-b\n\\ No newline at end of file\n+b\n+c\n');
+});
+
 test('git apply --cached --check accepts two partial hunks of one file', () => {
   const forty = (extra = {}) => Array.from({ length: 40 }, (_, i) => [`l${i + 1}`, ...(extra[i + 1] ?? [])]).flat().join('\n') + '\n';
   const repo = tempRepo(({ git: g, write }) => {

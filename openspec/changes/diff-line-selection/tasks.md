@@ -6,8 +6,8 @@
 
 ## 2. Server commit op
 
-- [ ] 2.1 `server.js` `commit`: accept `{ hunk, lines }` items, validate them (`invalid line selection: <path>`), keep the stale check, and build the patch with `selectLines` in diff order
-- [ ] 2.2 `npm test` passes, including the existing hunk-subset and stale-hunk API tests unchanged; commit
+- [x] 2.1 `server.js` `commit`: accept `{ hunk, lines }` items, validate them (`invalid line selection: <path>`), keep the stale check, and build the patch with `selectLines` in diff order
+- [x] 2.2 `npm test` passes, including the existing hunk-subset and stale-hunk API tests unchanged; commit
 
 ## 3. Selection model
 

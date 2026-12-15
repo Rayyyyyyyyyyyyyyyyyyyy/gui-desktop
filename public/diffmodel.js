@@ -28,6 +28,9 @@ export function rows(hunk) {
   return out;
 }
 
+// The body indexes of the hunk's '+' and '-' lines: the line indexes a commit selection may name.
+export const changedIdx = (hunk) => rows(hunk).filter((r) => r.kind !== 'ctx').map((r) => r.idx);
+
 // Side-by-side lines [left, right]: a context row on both sides; a run of 'del' rows paired with the run of 'add' rows that follows it.
 export function pairs(rs) {
   const out = [];

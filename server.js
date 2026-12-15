@@ -6,7 +6,8 @@ import { readFile, writeFile, access, readdir, mkdir, rename } from 'node:fs/pro
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseStatus, parseLog, parseBranches, parseNameStatus, splitDiff, buildPatch, LOG_FORMAT, BRANCH_FORMAT } from './git.js';
+import { changedIdx } from './public/diffmodel.js';
+import { parseStatus, parseLog, parseBranches, parseNameStatus, splitDiff, buildPatch, selectLines, LOG_FORMAT, BRANCH_FORMAT } from './git.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -100,6 +101,15 @@ const ops = {
     const whole = paths(files.filter((f) => !f.hunks).map((f) => f.path));
     const partial = files.filter((f) => f.hunks);
     paths(partial.map((f) => f.path));
+    // hunks items: a hunk text sent whole, or { hunk, lines } with the included body indexes of its +/- lines.
+    const picks = new Map(partial.map((f) => {
+      if (!Array.isArray(f.hunks)) fail(`${f.path}: file changed, refresh`);
+      return [f, new Map(f.hunks.map((h) => {
+        if (typeof h === 'string') return [h, null];
+        const valid = typeof h?.hunk === 'string' && Array.isArray(h.lines) && h.lines.length && h.lines.every((i) => Number.isInteger(i) && changedIdx(h.hunk).includes(i));
+        return valid ? [h.hunk, new Set(h.lines)] : fail(`invalid line selection: ${f.path}`);
+      }))];
+    }));
     // The reset below would drop MERGE_HEAD and conflict stages, so a merge commit would lose its second parent.
     const states = (await git(cwd, ['rev-parse', ...IN_PROGRESS.flatMap((n) => ['--git-path', n])])).trim().split('\n');
     const exists = await Promise.all(states.map((s) => access(path.resolve(cwd, s)).then(() => true, () => false)));
@@ -122,8 +132,10 @@ const ops = {
     if (whole.length) await git(cwd, ['add', '-A', '--', ...whole]);
     for (const f of partial) {
       const d = await worktreeDiff(cwd, f.path);
-      if (!Array.isArray(f.hunks) || f.hunks.some((h) => !d.hunks.includes(h))) fail(`${f.path}: file changed, refresh`);
-      await git(cwd, ['apply', '--cached', '-'], { input: buildPatch(d.header, d.hunks.filter((h) => f.hunks.includes(h))) });
+      const pick = picks.get(f);
+      if ([...pick.keys()].some((h) => !d.hunks.includes(h))) fail(`${f.path}: file changed, refresh`);
+      const chosen = d.hunks.filter((h) => pick.has(h)).map((h) => (pick.get(h) ? selectLines(h, pick.get(h)) : h));
+      await git(cwd, ['apply', '--cached', '-'], { input: buildPatch(d.header, chosen) });
     }
     if (intents.length) await git(cwd, ['add', '-N', '--', ...intents]);
     await git(cwd, ['commit', '-q', '-m', msg, ...(amend ? ['--amend'] : [])]);
