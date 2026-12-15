@@ -1,8 +1,8 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/repo-at-revision/server.js`: export the pure `parseTree(out)` and `ops.repoAtRevisionTree` (`ls-tree -r -z`) with `ctx.hash`
-- [ ] 1.2 `ops.repoAtRevisionFile` (`cat-file blob <hash>:<path>`) with `ctx.hash`/`ctx.relPath` and the NUL check on the first 8000 characters
-- [ ] 1.3 Unit test `parseTree` on a fixed output with a blob in a folder and a submodule (`160000 commit`); commit
+- [x] 1.1 `features/repo-at-revision/server.js`: export the pure `parseTree(out)` and `ops.repoAtRevisionTree` (`ls-tree -r -z`) with `ctx.hash`
+- [x] 1.2 `ops.repoAtRevisionFile` (`cat-file blob <hash>:<path>`) with `ctx.hash`/`ctx.relPath` and the NUL check on the first 8000 characters
+- [x] 1.3 Unit test `parseTree` on a fixed output with a blob in a folder and a submodule (`160000 commit`); commit
 
 ## 2. Client
 
