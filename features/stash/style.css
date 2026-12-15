@@ -1,0 +1,6 @@
+.stash-list { outline: none; padding: 2px 0; }
+.stash-row { padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.stash-row:hover { background: #2B2D30; }
+.stash-row.selected { background: #323232; }
+.stash-list:focus .stash-row.selected { background: #2F65CA; color: #FFFFFF; }
+.stash-list:focus .stash-row.selected .dim { color: inherit; }

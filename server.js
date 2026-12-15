@@ -24,6 +24,8 @@ function exec(cmd, cwd, args, { ok = [0], input, env = ENV } = {}) {
       // A conflicting merge prints CONFLICT lines to stdout and nothing to stderr.
       else reject(new GitError(stderr.trim() || stdout.trim() || err.message));
     });
+    // git may exit before reading stdin (EPIPE); its exit code already reports any real failure.
+    p.stdin.on('error', () => {});
     p.stdin.end(input ?? '');
   });
 }
