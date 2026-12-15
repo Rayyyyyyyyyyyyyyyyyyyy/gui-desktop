@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 import { mergeConflict, cherryPickConflict } from './repos.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const mergeHead = (repo) => fs.existsSync(path.join(repo, '.git', 'MERGE_HEAD'));
+const mergeHead = (repo: string) => fs.existsSync(path.join(repo, '.git', 'MERGE_HEAD'));
 const IN_PROGRESS = { status: 400, body: { error: 'merge/rebase in progress: finish it in the terminal' } };
 
 test('commit finishes a resolved merge with two parents', async () => {

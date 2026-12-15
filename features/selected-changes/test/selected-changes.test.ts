@@ -3,28 +3,31 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RepoSetup } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
+import type { App } from '../../../public/core.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const read = (repo, f) => fs.readFileSync(path.join(repo, f), 'utf8');
-const head = (repo) => git(repo, 'rev-parse', 'HEAD').trim();
+const read = (repo: string, f: string) => fs.readFileSync(path.join(repo, f), 'utf8');
+const head = (repo: string) => git(repo, 'rev-parse', 'HEAD').trim();
 // Applies and checks that no commit was created.
-async function apply(repo, body) {
+async function apply(repo: string, body: Record<string, unknown>) {
   const before = head(repo);
-  const r = await callOp('selectedChangesApply', { repo, ...body });
+  const r = await callOp<{ error: string }>('selectedChangesApply', { repo, ...body });
   assert.equal(head(repo), before, 'no commit created');
   return r;
 }
-const ok = async (repo, body) => {
+const ok = async (repo: string, body: Record<string, unknown>) => {
   const r = await apply(repo, body);
   assert.equal(r.status, 200, JSON.stringify(r.body));
 };
 const LINES = '1\n2\n3\n4\n5\n';
 
 // main: a, b, c at "1..5". side: commit C changes all three and adds new.txt.
-const sideRepo = (local) => tempRepo(({ git: g, write }) => {
+const sideRepo = (local?: (write: RepoSetup['write']) => unknown) => tempRepo(({ git: g, write }) => {
   for (const f of ['a.txt', 'b.txt', 'c.txt']) write(f, LINES);
   g('add', '.'); g('commit', '-q', '-m', 'init');
   g('switch', '-q', '-c', 'side');
@@ -95,7 +98,7 @@ test('revert conflicting with a later commit leaves UU', async () => {
 test('input validation and an empty diff', async () => {
   const repo = sideRepo();
   const c = git(repo, 'rev-parse', 'side').trim();
-  const err = async (body, error) => assert.deepEqual(await apply(repo, { hash: c, paths: ['a.txt'], reverse: false, ...body }), { status: 400, body: { error } });
+  const err = async (body: Record<string, unknown>, error: string) => assert.deepEqual(await apply(repo, { hash: c, paths: ['a.txt'], reverse: false, ...body }), { status: 400, body: { error } });
   await err({ hash: 'zz' }, 'invalid hash: zz');
   await err({ paths: [] }, 'no files selected');
   await err({ paths: 'a.txt' }, 'paths must be an array');
@@ -107,8 +110,9 @@ test('input validation and an empty diff', async () => {
 
 test('menu items hide without a commit hash and parents', async () => {
   const { install } = await import('../client.ts');
-  let items;
-  install({ contribute: (menu, it) => { if (menu === 'changesBrowser') items = it.filter((i) => i !== '-'); } });
+  let items: { label: string; visible(ctx: unknown): boolean }[] = [];
+  // A stub app with only the contribute install() calls; its items, '-' aside, are specs with a label and visible().
+  install({ contribute: (menu: string, it: unknown[]) => { if (menu === 'changesBrowser') items = it.filter((i) => i !== '-') as typeof items; } } as unknown as App);
   assert.deepEqual(items.map((i) => i.label), ['Revert Selected Changes', 'Cherry-Pick Selected Changes']);
   for (const i of items) {
     assert.equal(i.visible({ files: [] }), false);

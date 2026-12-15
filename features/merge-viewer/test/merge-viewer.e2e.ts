@@ -14,7 +14,7 @@ test('merge viewer: Cancel leaves the file, then resolve chunk by chunk and Appl
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     // conflict-list enables Merge… from its conflictList result, which lands after the tree renders.
     const listed = page.waitForResponse((r) => r.url().endsWith('/api/conflictList'));
@@ -34,7 +34,7 @@ test('merge viewer: Cancel leaves the file, then resolve chunk by chunk and Appl
     assert.equal(await viewer.locator('.title').textContent(), 'Merge Revisions for f.txt');
     assert.deepEqual(await viewer.locator('.merge-head').allTextContents(), ['Your version', '', 'Result', '', 'Their version']);
     assert.equal(await status(), '2 changes. 1 conflict.');
-    assert.equal(await viewer.locator('textarea').evaluateAll((ts) => ts.map((t) => t.value).join('')), LINES); // starts as base
+    assert.equal(await viewer.locator('textarea').evaluateAll((ts) => ts.map((t) => (t as HTMLTextAreaElement).value).join('')), LINES); // starts as base
 
     // Cancel after applying a chunk asks first and leaves the conflict as git wrote it.
     await viewer.locator('button[data-side="yours"]', { hasText: '»' }).first().click();

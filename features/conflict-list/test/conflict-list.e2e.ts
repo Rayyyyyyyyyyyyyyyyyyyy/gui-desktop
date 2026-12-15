@@ -8,7 +8,7 @@ import { mergeConflict } from './repos.ts';
 
 const SHOTS = path.join(import.meta.dirname, '../../../test-results');
 
-const expectEnabled = async (probe) => {
+const expectEnabled = async (probe: () => Promise<unknown>) => {
   for (let i = 0; i < 50; i++) { if (await probe()) return; await new Promise((r) => setTimeout(r, 100)); }
   assert.fail('Merge… never became enabled');
 };
@@ -19,17 +19,17 @@ test('conflict list: group, Changes menu, Resolve Conflicts dialog, merge commit
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const file = (p) => `#changeTree .file[data-path="${p}"]`;
+    const file = (p: string) => `#changeTree .file[data-path="${p}"]`;
     const group = '#changeTree .group[data-group="conflicts"]';
     const menuLabels = () => page.locator('.ctxmenu .mi > span:first-child').allTextContents();
-    const gitMenu = async (label) => { await page.click('#gitMenuBtn'); await page.locator('.ctxmenu .mi', { hasText: label }).click(); };
+    const gitMenu = async (label: string) => { await page.click('#gitMenuBtn'); await page.locator('.ctxmenu .mi', { hasText: label }).click(); };
     await page.locator(file('f.txt')).waitFor();
 
     // Merge Conflicts comes first with both files and no checkboxes; Changes lists neither.
-    assert.match(await page.locator('#changeTree .group').first().textContent(), /^Merge Conflicts 2 files/);
+    assert.match((await page.locator('#changeTree .group').first().textContent())!, /^Merge Conflicts 2 files/);
     assert.equal(await page.locator(`${group} input`).count(), 0);
     assert.equal(await page.locator(file('f.txt')).count(), 1); // not repeated under Changes
     assert.equal(await page.locator(`${file('f.txt')} input`).count(), 0);

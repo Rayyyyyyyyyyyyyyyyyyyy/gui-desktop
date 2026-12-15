@@ -1,11 +1,13 @@
 // Selected changes: apply or reverse-apply some files of one commit to the working tree, without committing.
+import type { FeatureCtx, Ops } from '../../server.ts';
+
 const OPTS = ['--no-color', '--no-ext-diff', '--no-renames', '--binary', '--src-prefix=a/', '--dst-prefix=b/'];
 
-export const ops = {
-  async selectedChangesApply(ctx, { hash, paths, reverse }) {
-    ctx.hash(hash);
-    if (Array.isArray(paths) && !paths.length) ctx.fail('no files selected');
-    ctx.paths(paths);
+export const ops: Ops = {
+  async selectedChangesApply(ctx: FeatureCtx, { hash: rawHash, paths: rawPaths, reverse }) {
+    const hash = ctx.hash(rawHash);
+    if (Array.isArray(rawPaths) && !rawPaths.length) ctx.fail('no files selected');
+    const paths = ctx.paths(rawPaths);
     if (typeof reverse !== 'boolean') ctx.fail('reverse must be a boolean');
 
     // A merge commit diffs against its first parent, as the changes browser shows it.

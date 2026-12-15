@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { tokenize } from '../ui/tokenize.ts';
 
 // [text, cls] of each token of one line.
-const toks = (path, text) => tokenize(path, [text])[0].map((r) => [text.slice(r.start, r.end), r.cls]);
-const has = (path, text, expected) => {
+const toks = (path: string, text: string) => tokenize(path, [text])[0].map((r) => [text.slice(r.start, r.end), r.cls]);
+const has = (path: string, text: string, expected: string[][]) => {
   const got = toks(path, text);
   for (const t of expected) assert.ok(got.some(([s, c]) => s === t[0] && c === t[1]), `${path}: ${t} not in ${JSON.stringify(got)}`);
 };

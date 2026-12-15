@@ -1,13 +1,17 @@
 // Pure syntax tokenizer for the diff viewer: one rule table per grammar, sticky regexes, no DOM.
 // A grammar is { rules, states }: rules run in the plain state; a rule with push enters states[push] until a rule with pop.
+import type { TextRange } from '../../../public/diffmodel.ts';
+
+interface Rule { re: RegExp; cls?: string; push?: string; pop?: boolean }
+interface Grammar { rules: Rule[]; states: Record<string, Rule[]> }
 
 const MAX_LINE = 2000; // shortcut: longer lines (minified files) get no colours; raise the cap if they matter.
 
-const kw = (words) => ({ re: new RegExp(`\\b(?:${words.trim().split(/\s+/).join('|')})\\b`, 'y'), cls: 'tk-keyword' });
-const str = (q) => ({ re: new RegExp(`${q}(?:[^${q}\\\\]|\\\\.)*${q}?`, 'y'), cls: 'tk-string' });
-const line = (open) => ({ re: new RegExp(`${open}.*`, 'y'), cls: 'tk-comment' });
+const kw = (words: string): Rule => ({ re: new RegExp(`\\b(?:${words.trim().split(/\s+/).join('|')})\\b`, 'y'), cls: 'tk-keyword' });
+const str = (q: string): Rule => ({ re: new RegExp(`${q}(?:[^${q}\\\\]|\\\\.)*${q}?`, 'y'), cls: 'tk-string' });
+const line = (open: string): Rule => ({ re: new RegExp(`${open}.*`, 'y'), cls: 'tk-comment' });
 // A multi-line state: the closing match pops, otherwise the rest of the line stays in the state.
-const until = (close, cls) => [{ re: new RegExp(`.*?${close}`, 'y'), cls, pop: true }, { re: /.+/y, cls }];
+const until = (close: string, cls: string): Rule[] => [{ re: new RegExp(`.*?${close}`, 'y'), cls, pop: true }, { re: /.+/y, cls }];
 
 const NUM = { re: /(?:0x[\da-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)[a-z%]*/iy, cls: 'tk-number' };
 const OP = { re: /[{}()[\];,.:=+\-*%<>!&|^~?]+|\//y, cls: 'tk-op' };
@@ -17,12 +21,12 @@ const WS = { re: /\s+/y };
 const BLOCK = { re: /\/\*/y, cls: 'tk-comment', push: 'block-comment' };
 const BLOCK_STATE = { 'block-comment': until('\\*/', 'tk-comment') };
 
-const cLike = (words, extra = []) => ({
+const cLike = (words: string, extra: Rule[] = []): Grammar => ({
   rules: [BLOCK, line('//'), ...extra, str('"'), str("'"), NUM, kw(words), TYPE, IDENT, OP, WS],
   states: BLOCK_STATE,
 });
 
-const GRAMMARS = {
+const GRAMMARS: Record<string, Grammar> = {
   js: {
     rules: [BLOCK, line('//'), { re: /`/y, cls: 'tk-string', push: 'template' }, str("'"), str('"'), NUM,
       kw(`break case catch class const continue debugger default delete do else export extends finally for function if import in
@@ -74,18 +78,18 @@ const GRAMMARS = {
   },
 };
 
-const EXT = {
+const EXT: Record<string, string> = {
   js: 'js', mjs: 'js', cjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', mts: 'js', cts: 'js', json: 'json', css: 'css', html: 'html',
   htm: 'html', md: 'md', markdown: 'md', py: 'py', go: 'go', java: 'java', kt: 'kt', kts: 'kt', sh: 'sh', bash: 'sh', zsh: 'sh',
 };
 
 // Range[][] ({ start, end, cls }) for one block of consecutive lines of path, starting in the plain state.
-export function tokenize(path, lines) {
+export function tokenize(path: string, lines: string[]): TextRange[][] {
   const g = GRAMMARS[EXT[path.slice(path.lastIndexOf('.') + 1).toLowerCase()]];
   if (!g) return lines.map(() => []);
-  let state = null;
+  let state: string | null = null;
   return lines.map((text) => {
-    const out = [];
+    const out: TextRange[] = [];
     if (text.length > MAX_LINE) return out;
     for (let i = 0; i < text.length;) {
       const rule = (state ? g.states[state] : g.rules).find((r) => { r.re.lastIndex = i; return r.re.test(text) && r.re.lastIndex > i; });
