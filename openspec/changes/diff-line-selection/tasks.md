@@ -11,10 +11,10 @@
 
 ## 3. Selection model
 
-- [ ] 3.1 `public/diffmodel.js`: `changedIdx`, `setLine`, `setHunk`, `resetFile`, `prune`, `hunkState`, `commitHunks`
-- [ ] 3.2 `features/diff-line-selection/test/selection.test.js`: the invariant holds after every helper (no hunk in both fields, no empty or full `lines` set); excluding all lines moves the hunk to `excluded`; `commitHunks` returns null for a fully included file and the `{ hunk, lines }` form for a partial hunk
-- [ ] 3.3 `public/changes.js`: grep `excluded` in `public/` and `features/` and route every write through the helpers (Changes tree click, hunk listener, `showLocalDiff` pruning, refresh hook, `app.commitOnly`); `fileState` uses `hunkState`; `commit()` sends `commitHunks`
-- [ ] 3.4 Commit
+- [x] 3.1 `public/diffmodel.js`: `changedIdx`, `setLine`, `setHunk`, `resetFile`, `prune`, `hunkState`, `commitHunks`
+- [x] 3.2 `features/diff-line-selection/test/selection.test.js`: the invariant holds after every helper (no hunk in both fields, no empty or full `lines` set); excluding all lines moves the hunk to `excluded`; `commitHunks` returns null for a fully included file and the `{ hunk, lines }` form for a partial hunk
+- [x] 3.3 `public/changes.js`: grep `excluded` in `public/` and `features/` and route every write through the helpers (Changes tree click, hunk listener, `showLocalDiff` pruning, refresh hook, `app.commitOnly`); `fileState` uses `hunkState`; `commit()` sends `commitHunks`
+- [x] 3.4 Commit
 
 ## 4. Viewer
 
