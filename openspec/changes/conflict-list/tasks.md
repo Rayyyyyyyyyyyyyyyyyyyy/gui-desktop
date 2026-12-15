@@ -5,9 +5,9 @@
 
 ## 2. Server ops
 
-- [ ] 2.1 `features/conflict-list/server.js`: `conflictList` with the rebase swap
-- [ ] 2.2 `conflictAccept` with the `side`, path and `not in conflict` checks, checkout+add or rm per path
-- [ ] 2.3 API tests for 2.1 and 2.2 pass; commit
+- [x] 2.1 `features/conflict-list/server.js`: `conflictList` with the rebase swap
+- [x] 2.2 `conflictAccept` with the `side`, path and `not in conflict` checks, checkout+add or rm per path
+- [x] 2.3 API tests for 2.1 and 2.2 pass; commit
 
 ## 3. Client
 
