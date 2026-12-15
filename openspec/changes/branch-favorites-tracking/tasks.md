@@ -6,8 +6,8 @@
 
 ## 2. Server ops
 
-- [ ] 2.1 `features/branch-favorites-tracking/server.js`: `branchFavoritesGet` and `branchFavoritesSet` per the ops table
-- [ ] 2.2 Commit
+- [x] 2.1 `features/branch-favorites-tracking/server.js`: `branchFavoritesGet` and `branchFavoritesSet` per the ops table
+- [x] 2.2 Commit
 
 ## 3. `public/branches.js`
 
