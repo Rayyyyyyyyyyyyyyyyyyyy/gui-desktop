@@ -14,7 +14,8 @@ export interface MenuExtras {
   main: Record<never, never>;
   change: { files: Change[]; group?: string };
   commit: { commit: Commit; selectedCommits: Commit[] };
-  branch: { branch: Branch & { tag?: boolean } }; // tag: a row of the popup's Tags section
+  branch: { branch: Branch };
+  tag: { tag: string };
   changesBrowser: { commit?: Pick<Commit, 'hash' | 'parents'>; files: Change[]; showFile(file: Change): unknown };
 }
 export type MenuId = keyof MenuExtras;
@@ -251,7 +252,10 @@ const main: MenuItem<MenuCtx<'main'>>[] = [
   { label: 'New Tag…', enabled: (ctx) => !!ctx.headHash, run: newTag((ctx) => ctx.headHash) },
 ];
 
-export const MENUS: { [M in MenuId]: MenuItem<MenuCtx<M>>[] } = { change, commit, branch, changesBrowser, main };
+// A tag row of the branches popup. Core puts Checkout and New Branch from '<tag>'… above these items (branches.ts tagMenu).
+const tag: MenuItem<MenuCtx<'tag'>>[] = [];
+
+export const MENUS: { [M in MenuId]: MenuItem<MenuCtx<M>>[] } = { change, commit, branch, changesBrowser, main, tag };
 
 // The feature being installed; app.ts sets it around each install(app). Replace and provide are install-time calls.
 export const installing = { name: 'core' };

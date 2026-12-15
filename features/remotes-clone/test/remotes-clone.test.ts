@@ -109,19 +109,20 @@ test('URL, name and directory validation answers 400 before git runs', async () 
   assert.equal(fs.existsSync(path.join(repo, 'x')) || fs.existsSync(path.join(tmp, 'x')), false);
 });
 
-test('the branch menu shows Push Tag ▸ Push to <remote> for a tag only', () => {
+test('the tag menu shows Push Tag ▸ Push to <remote>, and the branch menu does not', () => {
   // A stub app: contribute is real, every other member is a no-op.
   const stub = new Proxy({} as App, { get: (_, k) => (k === 'contribute' ? contribute : () => {}) });
   install(stub);
   const remotes = [{ name: 'origin', url: 'o' }, { name: 'backup', url: 'b' }];
-  // The branch menu reads only these ctx fields, and the Tags section adds tag to a branch.
-  const ctx = (branch: Partial<Branch> & { tag?: boolean }) => ({ branch, remotes, current: 'main', branches: [], commits: [] }) as unknown as MenuCtx<'branch'>;
+  // The menus read only these ctx fields.
+  const base = { remotes, current: 'main', branches: [], commits: [] };
   const labels = (items: Resolved[]) => items.map((i) => (i === '-' ? '-' : i.label));
-  const tagMenu = resolve(MENUS.branch, ctx({ name: 'v1', tag: true }));
-  const at = tagMenu.findIndex((i) => i !== '-' && i.label === 'Push Tag');
-  assert.deepEqual(labels(tagMenu.slice(at - 1, at + 2)), ['-', 'Push Tag', '-']);
-  assert.deepEqual(labels((tagMenu[at] as ResolvedItem).items!), ['Push to origin', 'Push to backup']); // tagMenu[at] is the Push Tag submenu
-  assert.equal(labels(resolve(MENUS.branch, ctx({ name: 'main', remote: false, current: true }))).includes('Push Tag'), false);
+  const tagMenu = resolve(MENUS.tag, { ...base, tag: 'v1' } as unknown as MenuCtx<'tag'>);
+  assert.deepEqual(labels(tagMenu), ['Push Tag']);
+  assert.deepEqual(labels((tagMenu[0] as ResolvedItem).items!), ['Push to origin', 'Push to backup']); // tagMenu[0] is the Push Tag submenu
+  assert.deepEqual(resolve(MENUS.tag, { ...base, remotes: [], tag: 'v1' } as unknown as MenuCtx<'tag'>), []);
+  const branchMenu = resolve(MENUS.branch, { ...base, branch: { name: 'main', remote: false, current: true } } as unknown as MenuCtx<'branch'>);
+  assert.equal(labels(branchMenu).includes('Push Tag'), false);
 });
 
 test('repoName takes the last URL segment minus .git', () => {

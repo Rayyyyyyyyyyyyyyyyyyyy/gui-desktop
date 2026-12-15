@@ -121,8 +121,8 @@ test('a tag row in the branches popup offers Push Tag ▸ Push to <remote>, whic
   await item('Push Tag').hover();
   await item('Push to origin').click();
   await page.waitForFunction(() => document.getElementById('branchPopup')!.hidden);
-  for (let i = 0; i < 50 && !git(bare, 'tag'); i++) await page.waitForTimeout(100);
-  assert.equal(git(bare, 'tag'), 'v1');
+  for (let i = 0; i < 50 && !git(bare, 'tag').trim(); i++) await page.waitForTimeout(100);
+  assert.equal(git(bare, 'tag').trim(), 'v1');
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -137,12 +137,14 @@ function toggle(i: number, open: boolean) {
   renderBranchPopup(true);
 }
 
-// A tag gets Checkout (detached, from the feature that provides checkoutRevision) and Git.Branch's New Branch from '<tag>'….
+// A tag gets Checkout (detached, from the feature that provides checkoutRevision), Git.Branch's New Branch from '<tag>'…, then MENUS.tag.
 function tagMenu(tag: string) {
   const fromTag = resolve(MENUS.branch, ctx({ branch: { name: tag, remote: false, current: false, upstream: '', track: '' } }))
     .find((it): it is ResolvedItem => it !== '-' && it.label === `New Branch from '${tag}'…`);
   // checkoutRevision was checked when the item was built; filter(Boolean) drops the missing items.
-  return [app.checkoutRevision && { label: 'Checkout', enabled: true, run: () => app.checkoutRevision!(tag) }, fromTag].filter(Boolean) as ResolvedItem[];
+  const own = [app.checkoutRevision && { label: 'Checkout', enabled: true, run: () => app.checkoutRevision!(tag) }, fromTag].filter(Boolean) as ResolvedItem[];
+  const more = resolve(MENUS.tag, ctx({ tag }));
+  return more.length ? [...own, '-' as const, ...more] : own;
 }
 
 // As in WebStorm, a branch or tag row opens its actions as a submenu beside it.
