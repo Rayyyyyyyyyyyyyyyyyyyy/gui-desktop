@@ -25,3 +25,4 @@ ts	phase	decision	why	evidence	result
 2026-12-15T02:29:56Z	patches	landed; patch paths relPath-checked both directions	'-	55461dc	npm test 193/193, e2e 34/34
 2026-12-15T02:31:36Z	core	right-click selects synchronously; dialog renders radio legend and textarea label; removed stash workaround	reported by patches, stash and pull-dialog agents	public/log.js, public/components.js	npm test 193/193, e2e 35/35; new e2e fails without the fix
 2026-12-15T02:34:52Z	selected-changes	landed; hash, paths, reverse validated; patch built server-side	'-	see land log	'-
+2026-12-15T02:35:42Z	annotate	fixed e2e race: waited for a row the unfiltered log already showed	failed once during selected-changes landing, 4 isolated runs passed	features/annotate/test/annotate.e2e.js	2/2 after fix
