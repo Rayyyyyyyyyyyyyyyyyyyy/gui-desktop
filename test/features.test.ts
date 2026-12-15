@@ -2,13 +2,14 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { git, tempRepo, startServer } from './helpers.ts';
+import type { RunningServer } from '../server.ts';
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer({ token: 'secret', featuresDir: path.join(FIXTURES, 'features') }); });
 after(() => srv.close());
 
-const post = (op, body, token = 'secret') => fetch(`${srv.url}/api/${op}`, { method: 'POST', headers: { 'x-token': token }, body: JSON.stringify(body) });
+const post = (op: string, body: unknown, token = 'secret') => fetch(`${srv.url}/api/${op}`, { method: 'POST', headers: { 'x-token': token }, body: JSON.stringify(body) });
 
 test('a feature op runs behind the token with ctx helpers and validators', async () => {
   const repo = tempRepo(({ write, git: g }) => { write('f.txt', 'x\n'); g('add', '.'); g('commit', '-q', '-m', 'init'); });
@@ -23,7 +24,7 @@ test('a feature op runs behind the token with ctx helpers and validators', async
 });
 
 test('serves the feature list and only client.ts, style.css and ui/**', async () => {
-  const get = (p) => fetch(`${srv.url}${p}`);
+  const get = (p: string) => fetch(`${srv.url}${p}`);
   assert.deepEqual(await (await get('/features.json')).json(), [
     { name: 'broken', client: '/features/broken/client.ts', css: null },
     { name: 'demo', client: '/features/demo/client.ts', css: '/features/demo/style.css' },

@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { tempRepo, startServer, openApp } from './helpers.ts';
+import type { RepoSetup } from './helpers.ts';
 
 const OUT = path.join(import.meta.dirname, '..', 'test-results');
-const lines = (edit = {}) => Array.from({ length: 30 }, (_, i) => edit[i] ?? `line ${i}`).join('\n') + '\n';
+const lines = (edit: Record<number, string> = {}) => Array.from({ length: 30 }, (_, i) => edit[i] ?? `line ${i}`).join('\n') + '\n';
 
 function makeRepo() {
-  let sh;
+  let sh!: RepoSetup['git']; // tempRepo runs setup before it returns
   const dir = tempRepo(({ git, write }) => {
     sh = git;
     write('f.txt', lines());
@@ -33,7 +34,7 @@ test('commit one hunk through the UI', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, dir);
     await page.click('#changeTree .file[data-path="f.txt"] span');
@@ -45,7 +46,7 @@ test('commit one hunk through the UI', async () => {
     await page.screenshot({ path: path.join(OUT, '1-changes-diff.png') });
 
     await hunkBoxes.nth(1).uncheck();
-    assert.equal(await page.$eval('#changeTree .file[data-path="f.txt"] input', (cb) => cb.indeterminate), true);
+    assert.equal(await page.$eval('#changeTree .file[data-path="f.txt"] input', (cb: HTMLInputElement) => cb.indeterminate), true);
     await page.fill('#message', 'Commit first hunk');
     await page.press('#message', 'Meta+Enter');
     await page.locator('#logTable tr:first-child td.subject', { hasText: 'Commit first hunk' }).waitFor();
@@ -57,7 +58,7 @@ test('commit one hunk through the UI', async () => {
     assert.match(sh('diff'), /\+SECOND/);
     assert.equal(sh('ls-files', 'new.txt'), '');
     // The only remaining hunk was excluded, so the file is now unchecked rather than partial.
-    await page.waitForFunction(() => { const cb = document.querySelector('#changeTree .file[data-path="f.txt"] input'); return cb && !cb.checked && !cb.indeterminate; });
+    await page.waitForFunction(() => { const cb = document.querySelector<HTMLInputElement>('#changeTree .file[data-path="f.txt"] input'); return cb && !cb.checked && !cb.indeterminate; });
 
     await page.click(`#logTable tr:has-text("Merge branch 'feature'") td.subject`);
     await page.locator('#details .file', { hasText: 'g.txt' }).click();
@@ -114,7 +115,8 @@ test('right-click on an unselected commit makes it the menu selection; dialogs s
     await openApp(page, dir);
     await page.locator('#logTable tr[data-hash]').nth(1).waitFor();
     await page.evaluate(async () => {
-      const { MENUS } = await import('/menu.ts');
+      // The page serves public/ at its root, which TypeScript cannot resolve; the annotation names the module.
+      const { MENUS }: typeof import('../public/menu.ts') = await import('/menu.ts' as string);
       MENUS.commit.push({ label: 'Probe', enabled: (ctx) => ctx.selectedCommits.length === 1 && ctx.selectedCommits[0].hash === ctx.commit.hash });
     });
     await page.locator('#logTable tr[data-hash]').nth(1).click({ button: 'right' });
@@ -122,7 +124,7 @@ test('right-click on an unselected commit makes it the menu selection; dialogs s
     await page.keyboard.press('Escape');
 
     const shown = page.evaluate(async () => {
-      const { app } = await import('/core.ts');
+      const { app }: typeof import('../public/core.ts') = await import('/core.ts' as string); // public/ at the page root, as above
       return app.dialog({ title: 'T', fields: [
         { name: 'r', type: 'radio', label: 'Pick:', options: [{ value: 'a', label: 'A', hint: '' }], value: 'a' },
         { name: 't', type: 'textarea', label: 'Text:', value: '' }] });

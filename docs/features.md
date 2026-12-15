@@ -205,6 +205,22 @@ Core bindings: global `Escape`, `F7`, `Shift+F7`, `Meta+KeyK`, `Shift+Meta+KeyK`
 | `checkoutRevision(ref?)` | `null` | Checkout Tag or Revision…, and a tag's Checkout; `null` hides both |
 | `branchFavorites` | `null` | `{ get(), set(refname, on) }` for ★ favorites; `null` shows no stars (branch-favorites-tracking) |
 
+## Types
+
+The code is strict TypeScript (`npx tsc -p .`). Import the shared shapes with `import type`, which is erased, so a feature never loads core at runtime. Do not redeclare them.
+
+| From | Types |
+|---|---|
+| `../../git.ts` | `Change`, `ChangeKind`, `Commit`, `Branch`, `Remote`, `CommitDetails`, `FileDiff` |
+| `../../server.ts` | `Ops` (`export const ops: Ops = { ... }`), `Op`, `FeatureCtx`, `GitOpts`, `Body` (`Record<string, unknown>`: narrow each field with a `ctx` validator), `RunningServer`, `FeatureEntry` |
+| `../../public/core.ts` | `App` (`export function install(app: App)`), `State`, `Current`, `KeyScope`, `MessageAction`, `ChangesGroup`, `BranchFavorites` |
+| `../../public/menu.ts` | `MenuItem<C>`, `MenuItemSpec<C>`, `MenuCtx<'commit'>` and the other menu ids, `MenuId`, `MenuExtras`, `BaseCtx`, `MenuPosition`, `Resolved`, `ResolvedItem` |
+| `../../public/components.ts` | `DialogField`, `DialogOption`, `DialogOpts`, `TabOptions`, `ToolWindow` |
+| `../../public/diff.ts`, `diffmodel.ts`, `log.ts`, `graph.ts`, `branchmodel.ts` | `RenderDiffOpts`; `DiffView`, `TextRange`, `Row`, `FileSel`, `HunkPick`, `Fragment`; `ShowChangesOpts`; `GraphRow`; `PopupRow`, `PopupData` |
+| `../../../test/helpers.ts` | `RepoSetup` |
+
+`app.contribute('commit', items)` types each item's `ctx` as `MenuCtx<'commit'>`, so menu callbacks need no annotations. `app.api<T>(op, body)`, `app.dialog<T>(opts)`, `app.settings.get<T>(key)`, `app.use<T>(name)` and the test helper `callOp<T>` return what the caller names; the default is `unknown`.
+
 ## Tests
 
 `test/helpers.js` makes git hermetic (no user config, fixed author) and exports:

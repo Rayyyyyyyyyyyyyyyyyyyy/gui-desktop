@@ -1,13 +1,16 @@
 // Commit graph lane layout. Pure; shared by the browser and the tests.
 // Each row: { col, edges: [x1, y1, x2, y2][] } with x in lane units and y in {0, .5, 1} of the row.
-export function layout(commits) {
-  let lanes = [];
+/** One log row's graph: its lane and its edges [x1, y1, x2, y2]. */
+export interface GraphRow { col: number; edges: [number, number, number, number][] }
+
+export function layout(commits: { hash: string; parents: string[] }[]): GraphRow[] {
+  let lanes: (string | null)[] = [];
   return commits.map((c) => {
     const before = lanes;
     let col = before.indexOf(c.hash);
     if (col < 0) col = before.indexOf(null);
     if (col < 0) col = before.length;
-    const edges = [];
+    const edges: GraphRow['edges'] = [];
     before.forEach((h, i) => { if (h !== null) edges.push([i, 0, h === c.hash ? col : i, 0.5]); });
     const after = before.map((h) => (h === c.hash ? null : h));
     while (after.length <= col) after.push(null);

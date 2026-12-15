@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { Page } from 'playwright';
+import type { RunningServer } from '../server.ts';
 
 // No user config, fixed identity. Set before server.ts captures process.env.
 Object.assign(process.env, {
@@ -11,10 +13,13 @@ Object.assign(process.env, {
 });
 const { start } = await import('../server.ts');
 
-export const git = (repo, ...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+export const git = (repo: string, ...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
 
 // A new repo on branch main in a temp dir. setup({ dir, git, write }) runs inside it.
-export function tempRepo(setup) {
+/** What tempRepo's setup receives. */
+export interface RepoSetup { dir: string; git(...args: string[]): string; write(file: string, text: string): void }
+
+export function tempRepo(setup?: (repo: RepoSetup) => unknown) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-test-')));
   git(dir, 'init', '-q', '-b', 'main');
   setup?.({
@@ -25,14 +30,15 @@ export function tempRepo(setup) {
   return dir;
 }
 
-let last;
+let last: RunningServer | undefined;
 // Same options as start(): { token, featuresDir }. openApp uses the server started last.
-export async function startServer(opts) {
+export async function startServer(opts?: Parameters<typeof start>[0]) {
   last = await start(opts);
   return last;
 }
 
-export async function openApp(page, repo, srv = last) {
+// A test starts a server before it opens the app or calls an op.
+export async function openApp(page: Page, repo: string, srv: RunningServer = last!) {
   await page.goto(`${srv.url}/?repo=${encodeURIComponent(repo)}&token=${srv.token}`);
   // load can fire before app.ts's top-level await has installed features and refreshed.
   await page.waitForSelector('html[data-ready]', { state: 'attached' });
@@ -40,7 +46,7 @@ export async function openApp(page, repo, srv = last) {
 }
 
 // POSTs an op the way the page does. Resolves to { status, body }.
-export async function callOp(op, body, srv = last) {
+export async function callOp<T = unknown>(op: string, body: Record<string, unknown>, srv: RunningServer = last!): Promise<{ status: number; body: T }> {
   const res = await fetch(`${srv.url}/api/${op}`, { method: 'POST', headers: { 'x-token': srv.token }, body: JSON.stringify(body) });
   return { status: res.status, body: await res.json() };
 }

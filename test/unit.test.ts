@@ -47,6 +47,7 @@ test('splitDiff separates header and hunks; buildPatch rejoins a subset', () => 
 });
 
 import { layout } from '../public/graph.ts';
+import type { GraphRow } from '../public/graph.ts';
 
 test('graph layout puts a merged branch in its own lane', () => {
   const rows = layout([
@@ -56,29 +57,34 @@ test('graph layout puts a merged branch in its own lane', () => {
     { hash: 'A', parents: [] },
   ]);
   assert.deepEqual(rows.map((r) => r.col), [0, 1, 0, 1]);
-  const bottoms = (r) => r.edges.filter((e) => e[1] === 0.5);
+  const bottoms = (r: GraphRow) => r.edges.filter((e) => e[1] === 0.5);
   assert.deepEqual(bottoms(rows[0]), [[0, 0.5, 0, 1], [0, 0.5, 1, 1]]); // merge row: 2 bottom edges
   assert.deepEqual(rows[2].edges, [[0, 0, 0, 0.5], [1, 0, 1, 0.5], [0, 0.5, 1, 1], [1, 0.5, 1, 1]]); // B joins the lane A continues in
   assert.deepEqual(rows[3].edges, [[1, 0, 1, 0.5]]); // root ends its lane
 });
 
 import { resolve, MENUS, splitRemote, githubUrl, reachable } from '../public/menu.ts';
+import type { MenuCtx, Resolved, ResolvedItem } from '../public/menu.ts';
+import type { Branch, Commit } from '../git.ts';
 
-const labels = (items) => items.map((i) => (i === '-' ? '-' : i.label));
+const labels = (items: Resolved[] | undefined) => items!.map((i) => (i === '-' ? '-' : i.label));
+// The tests below index rows they know are items, not '-'.
+const item = (r: Resolved) => r as ResolvedItem;
 
 test('resolve evaluates labels, visible and enabled, and collapses separators', () => {
-  const items = resolve(['-', { label: 'a' }, '-', '-', { label: 'hidden', visible: () => false }, '-',
+  const items = resolve<{ x: string }>(['-', { label: 'a' }, '-', '-', { label: 'hidden', visible: () => false }, '-',
     (ctx) => [{ label: (c) => c.x, enabled: () => false, items: [{ label: 'sub' }, '-'] }], '-'], { x: 'X' });
   assert.deepEqual(labels(items), ['a', '-', 'X']);
-  assert.equal(items[0].enabled, true);
-  assert.equal(items[2].enabled, false);
-  assert.deepEqual(labels(items[2].items), ['sub']);
-  assert.deepEqual(resolve(items, {}).map((i) => i.label ?? i), labels(items)); // resolving twice is a no-op
+  assert.equal(item(items[0]).enabled, true);
+  assert.equal(item(items[2]).enabled, false);
+  assert.deepEqual(labels(item(items[2]).items), ['sub']);
+  assert.deepEqual(resolve(items, {}).map((i) => (i as { label?: string }).label ?? i), labels(items)); // '-' has no label // resolving twice is a no-op
 });
 
 test('branch menu shows WebStorm items for local-current, local-other and remote refs', () => {
   const remotes = [{ name: 'origin', url: 'git@github.com:me/repo.git' }];
-  const menu = (branch) => labels(resolve(MENUS.branch, { current: 'main', remotes, branch }));
+  // The branch menu reads only these ctx fields.
+  const menu = (branch: Partial<Branch>) => labels(resolve(MENUS.branch, { current: 'main', remotes, branch } as MenuCtx<'branch'>));
   assert.deepEqual(menu({ name: 'main', remote: false, upstream: 'origin/main' }), ["New Branch from 'main'…", '-', 'Update', 'Push…', '-', 'Rename…']);
   assert.deepEqual(menu({ name: 'feat', remote: false, upstream: '' }), [
     'Checkout', "New Branch from 'feat'…", "Checkout and Rebase onto 'main'", '-', "Rebase 'main' onto 'feat'", "Merge 'feat' into 'main'", '-', 'Push…', '-', 'Rename…', 'Delete']);
@@ -90,15 +96,16 @@ test('branch menu shows WebStorm items for local-current, local-other and remote
 test('commit menu enables HEAD-only items and nests branch menus', () => {
   const commits = [{ hash: 'c2', parents: ['c1'], refs: ['HEAD', 'main'] }, { hash: 'c1', parents: [], refs: ['feat', 'origin/feat'] }];
   const branches = [{ name: 'main', remote: false, upstream: 'origin/main' }, { name: 'feat', remote: false, upstream: '' }, { name: 'origin/feat', remote: true, upstream: '' }];
-  const ctx = (commit) => ({ commit, commits, branches, current: 'main', headHash: 'c2', upstream: 'origin/main', remotes: [{ name: 'origin', url: '/tmp/x' }] });
-  const enabled = (items) => Object.fromEntries(items.filter((i) => i !== '-').map((i) => [i.label, i.enabled]));
+  // The commit menu reads only these ctx fields.
+  const ctx = (commit: Partial<Commit>) => ({ commit, commits, branches, current: 'main', headHash: 'c2', upstream: 'origin/main', remotes: [{ name: 'origin', url: '/tmp/x' }] }) as unknown as MenuCtx<'commit'>;
+  const enabled = (items: Resolved[]) => Object.fromEntries(items.filter((i) => i !== '-').map((i) => [i.label, i.enabled]));
   const head = enabled(resolve(MENUS.commit, ctx(commits[0])));
   assert.deepEqual([head['Cherry-Pick'], head['Undo Commit…'], head['Edit Commit Message…'], head['Push All up to Here…'], head['Go to Child Commit']], [false, true, true, true, false]);
   const root = resolve(MENUS.commit, ctx(commits[1]));
   assert.deepEqual(labels(root), ['Copy Revision Number', 'Cherry-Pick', '-', 'Checkout', '-', 'Reset Current Branch to Here…', 'Revert Commit', 'Undo Commit…', '-',
     'Edit Commit Message…', 'Push All up to Here…', '-', "Branch 'feat'", "Branch 'origin/feat'", 'New Branch…', 'New Tag…', '-', 'Go to Child Commit', 'Go to Parent Commit']);
-  assert.deepEqual(labels(root[3].items), ['feat', "Checkout Revision 'c1'"]);
-  assert.deepEqual(labels(root[12].items).slice(0, 2), ['Checkout', "New Branch from 'feat'…"]);
+  assert.deepEqual(labels(item(root[3]).items), ['feat', "Checkout Revision 'c1'"]);
+  assert.deepEqual(labels(item(root[12]).items).slice(0, 2), ['Checkout', "New Branch from 'feat'…"]);
   assert.deepEqual([enabled(root)['Undo Commit…'], enabled(root)['Go to Parent Commit'], enabled(root)['Push All up to Here…']], [false, false, true]);
 });
 

@@ -5,15 +5,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { git as sh, tempRepo, startServer } from './helpers.ts';
+import type { RunningServer } from '../server.ts';
+import type { Branch } from '../git.ts';
 
-const lines = (n, edit = {}) => Array.from({ length: n }, (_, i) => edit[i] ?? `line ${i}`).join('\n') + '\n';
+const lines = (n: number, edit: Record<number, string> = {}) => Array.from({ length: n }, (_, i) => edit[i] ?? `line ${i}`).join('\n') + '\n';
 const newRepo = (commit = true) => tempRepo(commit ? ({ write, git }) => { write('f.txt', lines(30)); git('add', '.'); git('commit', '-q', '-m', 'init'); } : undefined);
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer({ token: 'secret' }); });
 after(() => srv.close());
 
-async function api(op, body, token = 'secret') {
+async function api(op: string, body: Record<string, unknown>, token = 'secret') {
   const res = await fetch(`${srv.url}/api/${op}`, { method: 'POST', headers: { 'x-token': token, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const json = await res.json();
   if (res.status !== 200) throw Object.assign(new Error(json.error), { status: res.status });
@@ -108,7 +110,7 @@ test('rollback of an added file unstages it and keeps it on disk', async () => {
 test('checks out a new branch and lists branches', async () => {
   const repo = newRepo();
   await api('checkout', { repo, name: 'feature', create: true });
-  const { branches, current } = await api('branches', { repo });
+  const { branches, current }: { branches: Branch[]; current: string } = await api('branches', { repo });
   assert.equal(current, 'feature');
   assert.deepEqual(branches.map((b) => [b.name, b.current]), [['feature', true], ['main', false]]);
   await api('checkout', { repo, name: 'main' });
@@ -125,12 +127,12 @@ test('push without upstream sets it on the first remote; fetch and pull run', as
   assert.equal(sh(repo, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/main\n');
   await api('fetch', { repo });
   await api('pull', { repo });
-  const { branches } = await api('branches', { repo });
+  const { branches }: { branches: Branch[] } = await api('branches', { repo });
   assert.deepEqual(branches.find((b) => b.remote), { name: 'origin/main', remote: true, current: false, upstream: '', track: '' });
 });
 
-const rev = (repo, r = 'HEAD') => sh(repo, 'rev-parse', r).trim();
-const commitFile = (repo, edit, msg) => { fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, edit)); sh(repo, 'commit', '-q', '-am', msg); return rev(repo); };
+const rev = (repo: string, r = 'HEAD') => sh(repo, 'rev-parse', r).trim();
+const commitFile = (repo: string, edit: Record<number, string>, msg: string) => { fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, edit)); sh(repo, 'commit', '-q', '-am', msg); return rev(repo); };
 
 test('branches reports HEAD and remotes', async () => {
   const repo = newRepo();
@@ -301,7 +303,7 @@ test('ops that name a remote take only a configured one, never a URL or path', a
     ['deleteBranch', { branch: 'main' }],
     ['pushBranch', { name: 'main', branch: 'main' }],
     ['updateBranch', { name: 'other', branch: 'main' }],
-  ]) {
+  ] satisfies [string, Record<string, string>][]) {
     await assert.rejects(api(op, { repo, remote: elsewhere, ...body }), { status: 400, message: `unknown remote: ${elsewhere}` }, op);
   }
   assert.equal(sh(elsewhere, 'for-each-ref').trim(), '');

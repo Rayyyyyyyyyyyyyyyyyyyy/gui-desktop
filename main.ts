@@ -3,13 +3,14 @@ import { app, BrowserWindow, Menu, dialog, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { start } from './server.ts';
+import type { RunningServer } from './server.ts';
 
-let server;
-const repoOf = new Map(); // BrowserWindow -> repo path, or null for an empty window
+let server: RunningServer | undefined;
+const repoOf = new Map<BrowserWindow, string | null>(); // BrowserWindow -> repo path, or null for an empty window
 
 const recentFile = () => path.join(app.getPath('userData'), 'recent.json');
 
-function readRecent() {
+function readRecent(): string[] {
   try {
     const list = JSON.parse(fs.readFileSync(recentFile(), 'utf8'));
     return Array.isArray(list) ? list.filter((r) => typeof r === 'string') : [];
@@ -18,20 +19,21 @@ function readRecent() {
   }
 }
 
-function addRecent(repo) {
+function addRecent(repo: string) {
   const list = [repo, ...readRecent().filter((r) => r !== repo)].slice(0, 10);
   fs.mkdirSync(path.dirname(recentFile()), { recursive: true });
   fs.writeFileSync(recentFile(), JSON.stringify(list, null, 2));
   buildMenu();
 }
 
-function load(win, repo) {
+function load(win: BrowserWindow, repo: string | null) {
   repoOf.set(win, repo);
-  win.loadURL(`${server.url}/?${new URLSearchParams({ ...(repo ? { repo } : {}), token: server.token })}`);
+  // server is set before the first window opens.
+  win.loadURL(`${server!.url}/?${new URLSearchParams({ ...(repo ? { repo } : {}), token: server!.token })}`);
   if (repo) addRecent(repo);
 }
 
-function openRepo(repo) {
+function openRepo(repo: string | null) {
   for (const [win, r] of repoOf) if (r === repo) return win.focus();
   const focused = BrowserWindow.getFocusedWindow();
   if (focused && repoOf.get(focused) === null) return load(focused, repo);
@@ -73,9 +75,10 @@ function buildMenu() {
 }
 
 app.on('web-contents-created', (_, contents) => {
-  const external = (url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); };
+  const external = (url: string) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); };
+  // Pages load only after server is set.
   contents.on('will-navigate', (e, url) => {
-    if (new URL(url).origin !== new URL(server.url).origin) { e.preventDefault(); external(url); }
+    if (new URL(url).origin !== new URL(server!.url).origin) { e.preventDefault(); external(url); }
   });
   contents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' }; });
 });

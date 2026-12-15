@@ -18,15 +18,15 @@ test('feature tabs and menu items, Git menu, multi-select and Changes shortcuts'
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const file = (p) => `#changeTree .file[data-path="${p}"] span:first-of-type`;
+    const file = (p: string) => `#changeTree .file[data-path="${p}"] span:first-of-type`;
     const menuLabels = () => page.locator('.ctxmenu .mi > span:first-child').allTextContents();
     await page.locator(file('u.txt')).waitFor();
 
     // A failing install is named; the other feature still loads.
-    assert.match(await page.textContent('#errorText'), /Feature broken failed to load: boom/);
+    assert.match((await page.textContent('#errorText'))!, /Feature broken failed to load: boom/);
     await page.click('#errorClose');
     assert.deepEqual(await page.locator('#commitPane .tabs [role=tab]').allTextContents(), ['Commit', 'Demo']);
     await page.click('#commitPane .tabs [role=tab]:text("Demo")');

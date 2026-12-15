@@ -4,61 +4,95 @@ import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFile, writeFile, access, readdir, mkdir, rename } from 'node:fs/promises';
 import os from 'node:os';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
 import { changedIdx } from './public/diffmodel.ts';
+import type { Change, FileDiff } from './git.ts';
 import { parseStatus, parseLog, parseBranches, parseNameStatus, splitDiff, buildPatch, selectLines, LOG_FORMAT, BRANCH_FORMAT } from './git.ts';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
-const TYPES = { '.html': 'text/html', '.ts': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const TYPES: Record<string, string> = { '.html': 'text/html', '.ts': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 // Literal pathspecs: a file named '*' or ':/' must not widen a restore or add.
 const ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' };
 
 class GitError extends Error {}
 
-function exec(cmd, cwd, args, { ok = [0], input, env = ENV } = {}) {
-  return new Promise((resolve, reject) => {
+/** `git`/`exec` options. `env` is merged over the app's git env for a feature. */
+export interface GitOpts { ok?: number[]; input?: string; env?: NodeJS.ProcessEnv }
+/** A request body: JSON from the page, unchecked until a validator narrows a field. */
+export type Body = Record<string, unknown>;
+/** What a feature op receives as `ctx` (docs/features.md). Validators take `unknown` and return the narrowed value. */
+export interface FeatureCtx {
+  cwd: string;
+  git(args: string[], opts?: GitOpts): Promise<string>;
+  exec(cmd: string, args: string[], opts?: GitOpts): Promise<string>;
+  fail(msg: string): never;
+  ref(r: unknown): string;
+  hash(h: unknown): string;
+  relPath(p: unknown): string;
+  paths(ps: unknown): string[];
+  message(m: unknown): string;
+  worktreeDiff(p: unknown): Promise<FileDiff>;
+  remote(name: unknown): Promise<string>;
+  splitDiff(text: string): FileDiff;
+}
+/** A feature op. Its result is sent as JSON. */
+export type Op = (ctx: FeatureCtx, body: Body) => unknown;
+/** A feature server.ts: `export const ops: Ops = { ... }`. */
+export type Ops = Record<string, Op>;
+/** A core op, and a feature op once bound to its ctx. */
+type CoreOp = (cwd: string, body: Body) => unknown;
+/** A feature as `GET /features.json` lists it. */
+export interface FeatureEntry { name: string; client: string | null; css: string | null }
+/** What `start()` resolves to. */
+export interface RunningServer { url: string; token: string; close(): Promise<unknown> }
+
+function exec(cmd: string, cwd: string, args: string[], { ok = [0], input, env = ENV }: GitOpts = {}) {
+  return new Promise<string>((resolve, reject) => {
     const p = execFile(cmd, args, { cwd, env, maxBuffer: 256 << 20 }, (err, stdout, stderr) => {
       const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0;
       if (ok.includes(code)) resolve(stdout);
       // A conflicting merge prints CONFLICT lines to stdout and nothing to stderr.
-      else reject(new GitError(stderr.trim() || stdout.trim() || err.message));
+      // `ok` always holds 0, so a rejection has an err.
+      else reject(new GitError(stderr.trim() || stdout.trim() || err!.message));
     });
     // git may exit before reading stdin (EPIPE); its exit code already reports any real failure.
-    p.stdin.on('error', () => {});
-    p.stdin.end(input ?? '');
+    // execFile pipes stdin, so p.stdin is set.
+    p.stdin!.on('error', () => {});
+    p.stdin!.end(input ?? '');
   });
 }
-const git = (cwd, args, opts) => exec('git', cwd, args, opts);
+const git = (cwd: string, args: string[], opts?: GitOpts) => exec('git', cwd, args, opts);
 
-const fail = (msg) => { throw new GitError(msg); };
-const ref = (r) => (typeof r === 'string' && r && !r.startsWith('-') ? r : fail(`invalid ref: ${r}`));
-const hash = (h) => (typeof h === 'string' && /^[0-9a-f]{4,64}$/.test(h) ? h : fail(`invalid hash: ${h}`));
-function relPath(p) {
+const fail: (msg: string) => never = (msg) => { throw new GitError(msg); };
+const ref = (r: unknown) => (typeof r === 'string' && r && !r.startsWith('-') ? r : fail(`invalid ref: ${r}`));
+const hash = (h: unknown) => (typeof h === 'string' && /^[0-9a-f]{4,64}$/.test(h) ? h : fail(`invalid hash: ${h}`));
+function relPath(p: unknown) {
   if (typeof p !== 'string' || !p || path.isAbsolute(p) || path.normalize(p).split(path.sep)[0] === '..') fail(`invalid path: ${p}`);
   return p;
 }
-const paths = (ps) => (Array.isArray(ps) ? ps.map(relPath) : fail('paths must be an array'));
-const message = (m) => (typeof m === 'string' && m.trim() ? m : fail('commit message is empty'));
+const paths = (ps: unknown) => (Array.isArray(ps) ? ps.map(relPath) : fail('paths must be an array'));
+const message = (m: unknown) => (typeof m === 'string' && m.trim() ? m : fail('commit message is empty'));
 const RESET_MODES = ['soft', 'mixed', 'hard', 'keep'];
-const mode = (m) => (RESET_MODES.includes(m) ? m : fail(`invalid reset mode: ${m}`));
+const mode = (m: unknown) => (typeof m === 'string' && RESET_MODES.includes(m) ? m : fail(`invalid reset mode: ${m}`));
 
 const DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/'];
 
-async function inHead(cwd, p) {
+async function inHead(cwd: string, p: string) {
   return git(cwd, ['cat-file', '-e', `HEAD:${p}`]).then(() => true, () => false);
 }
 
 // Working tree diff vs HEAD; files not in HEAD (untracked, added, unborn) diff against /dev/null.
 // A remote name configured in this repo. A URL or path would let a push, pull or fetch reach anywhere.
-async function remote(cwd, r) {
+async function remote(cwd: string, r: unknown) {
   if (!(await git(cwd, ['remote'])).split('\n').includes(ref(r))) fail(`unknown remote: ${r}`);
-  return r;
+  return r as string; // ref(r) above returned it, so it is a string
 }
 
-async function worktreeDiff(cwd, p) {
+async function worktreeDiff(cwd: string, p: string) {
   const out = (await inHead(cwd, p))
     ? await git(cwd, [...DIFF, 'HEAD', '--', p])
     : await git(cwd, [...DIFF, '--no-index', '--', '/dev/null', p], { ok: [0, 1] });
@@ -67,10 +101,10 @@ async function worktreeDiff(cwd, p) {
 
 const IN_PROGRESS = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply'];
 
-const parentsOf = async (cwd, h) => (await git(cwd, ['rev-list', '--parents', '-n1', h, '--'])).trim().split(' ').slice(1);
-const firstRemote = async (cwd) => (await git(cwd, ['remote'])).split('\n')[0] || fail('no remote configured');
+const parentsOf = async (cwd: string, h: string) => (await git(cwd, ['rev-list', '--parents', '-n1', h, '--'])).trim().split(' ').slice(1);
+const firstRemote = async (cwd: string) => (await git(cwd, ['remote'])).split('\n')[0] || fail('no remote configured');
 
-const ops = {
+const ops: Record<string, CoreOp> = {
   async status(cwd) {
     return parseStatus(await git(cwd, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'], { env: { ...ENV, GIT_OPTIONAL_LOCKS: '0' } }));
   },
@@ -90,31 +124,34 @@ const ops = {
   async headMessage(cwd) {
     return (await git(cwd, ['log', '-1', '--format=%B'])).trim();
   },
-  async commitDetails(cwd, { hash: h }) {
-    hash(h);
+  async commitDetails(cwd, { hash: raw }) {
+    const h = hash(raw);
     const [, parents, author, email, time, refs, body] = (await git(cwd, ['show', '-s', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%B', h, '--'])).split('\x1f');
     const p0 = parents.split(' ')[0];
     const files = parseNameStatus(await git(cwd, ['diff-tree', '--no-commit-id', '-r', '-z', '--name-status', '--no-renames', ...(p0 ? [p0, h] : ['--root', h])]));
     return { hash: h, parents: parents ? parents.split(' ') : [], author, email, time: Number(time), refs, body: body.trim(), files };
   },
-  async commitDiff(cwd, { hash: h, path: p }) {
-    const [p0] = await parentsOf(cwd, hash(h));
+  async commitDiff(cwd, { hash: raw, path: p }) {
+    const h = hash(raw);
+    const [p0] = await parentsOf(cwd, h);
     const args = p0 ? [...DIFF, p0, h, '--', relPath(p)] : ['show', '--format=', ...DIFF.slice(1), h, '--', relPath(p)];
     return splitDiff(await git(cwd, args));
   },
-  async commit(cwd, { message: msg, amend, files }) {
-    message(msg);
+  async commit(cwd, { message: raw, amend, files }) {
+    const msg = message(raw);
     if (!Array.isArray(files)) fail('no files selected');
     const whole = paths(files.filter((f) => !f.hunks).map((f) => f.path));
     const partial = files.filter((f) => f.hunks);
     paths(partial.map((f) => f.path));
     // hunks items: a hunk text sent whole, or { hunk, lines } with the included body indexes of its +/- lines.
-    const picks = new Map(partial.map((f) => {
+    const picks = new Map(partial.map((f): [unknown, Map<string, Set<number> | null>] => {
       if (!Array.isArray(f.hunks)) fail(`${f.path}: file changed, refresh`);
-      return [f, new Map(f.hunks.map((h) => {
+      // JSON from the page: each field is checked here before use.
+      return [f, new Map(f.hunks.map((h: string | { hunk?: unknown; lines?: unknown } | null): [string, Set<number> | null] => {
         if (typeof h === 'string') return [h, null];
-        const valid = typeof h?.hunk === 'string' && Array.isArray(h.lines) && h.lines.length && h.lines.every((i) => Number.isInteger(i) && changedIdx(h.hunk).includes(i));
-        return valid ? [h.hunk, new Set(h.lines)] : fail(`invalid line selection: ${f.path}`);
+        // The casts hold: the typeof and Array.isArray checks come first.
+        const valid = typeof h?.hunk === 'string' && Array.isArray(h.lines) && h.lines.length && h.lines.every((i) => Number.isInteger(i) && changedIdx(h.hunk as string).includes(i));
+        return valid ? [h.hunk as string, new Set(h.lines as number[])] : fail(`invalid line selection: ${f.path}`);
       }))];
     }));
     // The reset below would drop MERGE_HEAD and conflict stages, so a merge commit would lose its second parent.
@@ -133,15 +170,16 @@ const ops = {
     if (!files.length && !amend) fail('no files selected');
     // Unselected intent-to-add files (Add to VCS) would become unversioned after the reset, so re-add them below.
     const selected = new Set(files.map((f) => f.path));
-    const intents = (await ops.status(cwd)).filter((c) => c.kind === 'A' && !selected.has(c.path)).map((c) => c.path);
+    // The cast holds: status resolves to parseStatus().
+    const intents = (await ops.status(cwd, {}) as Change[]).filter((c) => c.kind === 'A' && !selected.has(c.path)).map((c) => c.path);
     // Replaces whatever the index held with the selection (IntelliJ model).
     await git(cwd, ['reset', '-q']);
     if (whole.length) await git(cwd, ['add', '-A', '--', ...whole]);
     for (const f of partial) {
       const d = await worktreeDiff(cwd, f.path);
-      const pick = picks.get(f);
+      const pick = picks.get(f)!; // picks has every partial file
       if ([...pick.keys()].some((h) => !d.hunks.includes(h))) fail(`${f.path}: file changed, refresh`);
-      const chosen = d.hunks.filter((h) => pick.has(h)).map((h) => (pick.get(h) ? selectLines(h, pick.get(h)) : h));
+      const chosen = d.hunks.filter((h) => pick.has(h)).map((h) => (pick.get(h) ? selectLines(h, pick.get(h)!) : h));
       await git(cwd, ['apply', '--cached', '-'], { input: buildPatch(d.header, chosen) });
     }
     if (intents.length) await git(cwd, ['add', '-N', '--', ...intents]);
@@ -158,8 +196,8 @@ const ops = {
     if (unstage.length) await git(cwd, ['rm', '--cached', '-q', '--', ...unstage]);
     return {};
   },
-  async checkout(cwd, { name, remote, create }) {
-    ref(name);
+  async checkout(cwd, { name: raw, remote, create }) {
+    const name = ref(raw);
     await git(cwd, create ? ['switch', '-c', name] : remote ? ['switch', '--track', name] : ['switch', name]);
     return {};
   },
@@ -203,15 +241,15 @@ const ops = {
     await git(cwd, ref(name) === current ? ['pull', '--ff-only'] : ['fetch', await remote(cwd, r), `${ref(branch)}:refs/heads/${name}`]);
     return {};
   },
-  async pushBranch(cwd, { name, remote: r, branch }) {
-    ref(name);
+  async pushBranch(cwd, { name: raw, remote: r, branch }) {
+    const name = ref(raw);
     await git(cwd, r ? ['push', await remote(cwd, r), `refs/heads/${name}:refs/heads/${ref(branch)}`] : ['push', '-u', await firstRemote(cwd), `refs/heads/${name}`]);
     return {};
   },
 };
 
 // Context-menu operations that are one git call each: op name -> git args from the request body.
-const SIMPLE = {
+const SIMPLE: Record<string, (b: Body) => string[]> = {
   addIntent: (b) => ['add', '-N', '--', ...paths(b.paths)],
   cherryPick: (b) => ['cherry-pick', hash(b.hash)],
   revert: (b) => ['revert', '--no-edit', hash(b.hash)],
@@ -236,21 +274,21 @@ for (const [name, args] of Object.entries(SIMPLE)) {
 
 // Global settings in <dir>/settings.json, shared by every repo and window. These ops take no repo.
 const GLOBAL_OPS = ['settingsGet', 'settingsSet'];
-function settingsOps(dir) {
+function settingsOps(dir: string) {
   const file = path.join(dir, 'settings.json');
-  const key = (k) => (typeof k === 'string' && k && k.length <= 100 ? k : fail(`invalid settings key: ${k}`));
+  const key = (k: unknown) => (typeof k === 'string' && k && k.length <= 100 ? k : fail(`invalid settings key: ${k}`));
   // A missing or corrupt file reads as empty and stays on disk until the next set replaces it.
-  const read = () => readFile(file, 'utf8').then(JSON.parse).then(
+  const read = (): Promise<Record<string, unknown>> => readFile(file, 'utf8').then(JSON.parse).then(
     (s) => (s && typeof s === 'object' && !Array.isArray(s) ? s : {}),
     (e) => (e.code === 'ENOENT' || e instanceof SyntaxError ? {} : Promise.reject(e)));
-  let queue = Promise.resolve(); // one read-modify-write at a time, so two concurrent sets both land
+  let queue: Promise<unknown> = Promise.resolve(); // one read-modify-write at a time, so two concurrent sets both land
   return {
-    async settingsGet(_, { key: k }) {
+    async settingsGet(_: string, { key: k }: Body) {
       const s = await read();
-      return { value: Object.hasOwn(s, key(k)) ? s[k] : undefined };
+      return { value: Object.hasOwn(s, key(k)) ? s[k as string] : undefined }; // key(k) checked it is a string
     },
-    settingsSet(_, { key: k, value }) {
-      key(k);
+    settingsSet(_: string, { key: raw, value }: Body) {
+      const k = key(raw);
       if (Buffer.byteLength(JSON.stringify(value) ?? '') > 65536) fail(`setting ${k} is larger than 64 KB`);
       const write = async () => {
         const next = JSON.stringify({ ...await read(), [k]: value }, null, 2);
@@ -266,7 +304,7 @@ function settingsOps(dir) {
 }
 
 // A feature op gets helpers bound to the request's repo and the same validators core ops use.
-const featureCtx = (cwd) => ({
+const featureCtx = (cwd: string): FeatureCtx => ({
   cwd, fail, splitDiff, ref, hash, relPath, paths, message,
   git: (args, opts = {}) => git(cwd, args, { ...opts, env: { ...ENV, ...opts.env } }),
   exec: (cmd, args, opts = {}) => exec(cmd, cwd, args, { ...opts, env: { ...ENV, ...opts.env } }),
@@ -274,37 +312,37 @@ const featureCtx = (cwd) => ({
   remote: (r) => remote(cwd, r),
 });
 
-const exists = (f) => access(f).then(() => true, () => false);
+const exists = (f: string) => access(f).then(() => true, () => false);
 
 // Every directory in dir is a feature, loaded in name order. Its server.ts may export ops; a name taken twice aborts startup.
-async function loadFeatures(dir, core) {
+async function loadFeatures(dir: string, core: Record<string, CoreOp>) {
   const entries = await readdir(dir, { withFileTypes: true }).catch((e) => (e.code === 'ENOENT' ? [] : Promise.reject(e)));
-  const table = { ...core }, owner = new Map(Object.keys(core).map((op) => [op, 'core'])), list = [];
+  const table = { ...core }, owner = new Map(Object.keys(core).map((op) => [op, 'core'])), list: FeatureEntry[] = [];
   for (const name of entries.filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
-    const file = (f) => path.join(dir, name, f);
+    const file = (f: string) => path.join(dir, name, f);
     if (await exists(file('server.ts'))) {
-      for (const [op, fn] of Object.entries((await import(pathToFileURL(file('server.ts')))).ops ?? {})) {
+      for (const [op, fn] of Object.entries<Op>((await import(pathToFileURL(file('server.ts')).href)).ops ?? {})) {
         if (owner.has(op)) throw new Error(`duplicate op ${op}: ${owner.get(op)} and ${name}`);
         owner.set(op, name);
         table[op] = (cwd, body) => fn(featureCtx(cwd), body);
       }
     }
-    const url = (f) => `/features/${encodeURIComponent(name)}/${f}`;
+    const url = (f: string) => `/features/${encodeURIComponent(name)}/${f}`;
     list.push({ name, client: await exists(file('client.ts')) ? url('client.ts') : null, css: await exists(file('style.css')) ? url('style.css') : null });
   }
   return { table, list };
 }
 
-async function handleApi(table, op, body) {
+async function handleApi(table: Record<string, CoreOp>, op: string, body: Body) {
   if (!Object.hasOwn(table, op)) fail(`unknown operation: ${op}`);
-  if (GLOBAL_OPS.includes(op)) return table[op](null, body);
+  if (GLOBAL_OPS.includes(op)) return table[op]('', body); // global ops take no repo and ignore cwd
   if (typeof body.repo !== 'string' || !path.isAbsolute(body.repo)) fail('repo must be an absolute path');
   const cwd = (await git(body.repo, ['rev-parse', '--show-toplevel'])).trim();
   return table[op](cwd, body);
 }
 
 // A feature serves only client.ts, style.css and ui/**; its server.ts and tests stay private.
-function staticFile(pathname, featuresDir, features) {
+function staticFile(pathname: string, featuresDir: string, features: FeatureEntry[]) {
   const m = pathname.match(/^\/features\/([^/]+)\/(.+)$/);
   if (!m) {
     const file = path.join(PUBLIC, path.normalize(decodeURIComponent(pathname === '/' ? '/index.html' : pathname)));
@@ -315,13 +353,13 @@ function staticFile(pathname, featuresDir, features) {
   return allowed ? path.join(featuresDir, name, rel) : null;
 }
 
-async function readBody(req) {
+async function readBody(req: http.IncomingMessage): Promise<Body> {
   let s = '';
   for await (const chunk of req) s += chunk;
   return s ? JSON.parse(s) : {};
 }
 
-function send(res, status, body, type = 'application/json') {
+function send(res: http.ServerResponse, status: number, body: unknown, type = 'application/json') {
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
@@ -333,14 +371,14 @@ export async function start({
 } = {}) {
   const { table, list } = await loadFeatures(featuresDir, { ...ops, ...settingsOps(stateDir) });
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://x');
+    const url = new URL(req.url!, 'http://x'); // always set on a server request
     if (url.pathname.startsWith('/api/')) {
       if (req.headers['x-token'] !== token) return send(res, 403, { error: 'forbidden' });
       if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
       try {
         return send(res, 200, await handleApi(table, url.pathname.slice(5), await readBody(req)));
       } catch (e) {
-        return send(res, e instanceof GitError || e instanceof SyntaxError ? 400 : 500, { error: e.message });
+        return send(res, e instanceof GitError || e instanceof SyntaxError ? 400 : 500, { error: (e as Error).message }); // ops throw Errors
       }
     }
     if (url.pathname === '/features.json') return send(res, 200, list);
@@ -355,9 +393,9 @@ export async function start({
       () => send(res, 404, 'not found', 'text/plain'),
     );
   });
-  return new Promise((resolve) => {
+  return new Promise<RunningServer>((resolve) => {
     server.listen(0, '127.0.0.1', () => {
-      const url = `http://127.0.0.1:${server.address().port}`;
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`; // a TCP listener
       resolve({ url, token, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) });
     });
   });
