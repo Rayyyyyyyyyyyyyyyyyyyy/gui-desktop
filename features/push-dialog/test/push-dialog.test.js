@@ -123,5 +123,7 @@ test('validates remote, target, tags and force', async () => {
   assert.deepEqual(await push(repo, { target: 'main', tags: 'some' }), { status: 400, body: { error: 'invalid tags mode: some' } });
   assert.deepEqual(await push(repo, { target: 'main', force: 'yes' }), { status: 400, body: { error: 'invalid force: yes' } });
   assert.deepEqual(await push(repo, { remote: '-o', target: 'main' }), { status: 400, body: { error: 'invalid ref: -o' } });
+  const elsewhere = path.join(os.tmpdir(), 'not-a-remote.git');
+  assert.deepEqual(await push(repo, { remote: elsewhere, target: 'main' }), { status: 400, body: { error: `unknown remote: ${elsewhere}` } });
   assert.deepEqual(await preview(repo, { target: '--all' }), { status: 400, body: { error: 'invalid ref: --all' } });
 });
