@@ -1,15 +1,15 @@
 ## 1. Presets and menu
 
-- [ ] 1.1 `features/rebase-log-actions/ui/presets.js` (pure): `drop`, `squash`, `reword`
-- [ ] 1.2 Unit tests `features/rebase-log-actions/test/presets.test.js`: drop two, squash adjacent, squash non-adjacent (order of unselected rows kept), reword
-- [ ] 1.3 `client.js`: the four items after `Edit Commit Message…` with the enablement rules and the `Drop Commit` / `Drop Commits` label
-- [ ] 1.4 Drop Commits and Squash Commits… (dialog, then `runPlan`); `npm test` passes; commit
+- [x] 1.1 `features/rebase-log-actions/ui/presets.js` (pure): `drop`, `squash`, `reword`
+- [x] 1.2 Unit tests `features/rebase-log-actions/test/presets.test.js`: drop two, squash adjacent, squash non-adjacent (order of unselected rows kept), reword
+- [x] 1.3 `client.js`: the four items after `Edit Commit Message…` with the enablement rules and the `Drop Commit` / `Drop Commits` label
+- [x] 1.4 Drop Commits and Squash Commits… (dialog, then `runPlan`); `npm test` passes; commit
 
 ## 2. Message items
 
-- [ ] 2.1 Edit Commit Message… through `contribute('commit', [item], { anchor: 'replace', relativeTo: 'Edit Commit Message…' })`: HEAD runs core's `headMessage` and `reword` ops, older commits use `commitDetails`, the dialog, the `reword` preset and `runPlan`
-- [ ] 2.2 Fixup… and Squash Into…: `app.setMessage('fixup! <subject>')` / `'squash! <subject>'`, then `app.focusMessage()`
-- [ ] 2.3 `npm test` passes; commit
+- [x] 2.1 Edit Commit Message… through `contribute('commit', [item], { anchor: 'replace', relativeTo: 'Edit Commit Message…' })`: HEAD runs core's `headMessage` and `reword` ops, older commits use `commitDetails`, the dialog, the `reword` preset and `runPlan`
+- [x] 2.2 Fixup… and Squash Into…: `app.setMessage('fixup! <subject>')` / `'squash! <subject>'`, then `app.focusMessage()`
+- [x] 2.3 `npm test` passes; commit
 
 ## 3. Verification
 
