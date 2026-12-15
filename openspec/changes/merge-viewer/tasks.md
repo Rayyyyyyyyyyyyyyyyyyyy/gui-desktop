@@ -11,10 +11,10 @@
 
 ## 3. Client
 
-- [ ] 3.1 `client.js`: `app.provide('merge.tool', (path) => openViewer(app, path))`
-- [ ] 3.2 `ui/viewer.js`: the three-pane modal, aligned rows, »/«/× per chunk, editable result segments, status line, Apply All Non-Conflicting Changes
-- [ ] 3.3 Apply (unprocessed confirm, `mergeSave`, close, refresh) and Cancel (dirty confirm)
-- [ ] 3.4 `style.css` under `.merge-*`; `npm test` passes; commit
+- [x] 3.1 `client.js`: `app.provide('merge.tool', (path) => openViewer(app, path))`
+- [x] 3.2 `ui/viewer.js`: the three-pane modal, aligned rows, »/«/× per chunk, editable result segments, status line, Apply All Non-Conflicting Changes
+- [x] 3.3 Apply (unprocessed confirm, `mergeSave`, close, refresh) and Cancel (dirty confirm)
+- [x] 3.4 `style.css` under `.merge-*`; `npm test` passes; commit
 
 ## 4. Verification
 
