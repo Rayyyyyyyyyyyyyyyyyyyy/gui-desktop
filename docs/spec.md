@@ -29,11 +29,11 @@ Goal: a personal Git GUI that replaces SourceTree, with IntelliJ (WebStorm 2024.
 ## Commit model (IntelliJ checkbox model, no staging area)
 
 - Client selection per path: `{ on: bool, excluded: Set<hunkText> }`. Checked = on with no current hunk excluded. Indeterminate = on with some excluded. Unchecked = !on. New paths default: Changes on, Unversioned off. Unchecking the last included hunk sets on=false.
-- `POST commit {repo, message, amend, files:[{path, hunks?: string[]}]}`. `hunks` is absent for a whole file. The server:
+- `POST commit {repo, message, amend, files:[{path, hunks?: (string | {hunk, lines: number[]})[]}]}`. `hunks` is absent for a whole file. A `{hunk, lines}` item commits only the listed changed lines of that hunk (body indexes after `@@`; diff-line-selection). The server:
   1. `git reset -q` resets the index to HEAD. Verified on an unborn repo too.
   2. Whole files: `git add -A -- paths`.
-  3. Partial files: re-diff, keep the hunks whose text is in `hunks`, then `git apply --cached`. If any sent hunk is missing, error "file changed, refresh".
-  4. `git commit -m message [--amend]`. An empty selection is allowed only with amend.
+  3. Partial files: re-diff, keep the hunks whose text is in `hunks`, cut line-selected hunks down with `selectLines` (git.js), then `git apply --cached`. A line index that is not a changed line of its hunk is rejected. If any sent hunk is missing, error "file changed, refresh".
+  4. `git commit -m message [--amend]`. An empty selection is allowed only with amend, or to finish a resolved merge (conflict-list).
 - Documented trade-off: index content staged from a terminal is replaced by the selection. This matches IntelliJ.
 - Amend checkbox prefills the message from `git log -1 --format=%B`.
 

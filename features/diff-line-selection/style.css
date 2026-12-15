@@ -1,0 +1,3 @@
+/* Room for a line checkbox beside the line number. */
+table.sbs.line-boxes col.ln { width: 64px; }
+table.sbs td.ln input { margin: 0 4px 0 0; vertical-align: -2px; }
