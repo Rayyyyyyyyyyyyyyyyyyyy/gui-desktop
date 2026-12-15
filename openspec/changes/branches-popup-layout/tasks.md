@@ -24,7 +24,7 @@
 
 ## 5. Verification
 
-- [ ] 5.1 API tests `features/branches-popup-layout/test/refs.test.js`: `recent` lists checked-out branches newest first, without duplicates and without detached-hash entries; `tags` newest first; an unborn repo gives empty lists; `branchPopupCheckout` checks out a tag detached and a hash detached; `nope` → 400 `fatal: invalid reference: nope`; `--orphan` → 400 `invalid ref: --orphan`; conflicting local changes → 400 with HEAD unchanged
-- [ ] 5.2 e2e `features/branches-popup-layout/test/popup.e2e.js`: on the spec's repo, open the popup and assert the row order; click `feature` to expand; type `fb` and assert the `bp-match` marks; press ↓ to `dev` and → to open its submenu with `Checkout`; Esc; open `Checkout Tag or Revision…`, enter `v1`, and assert the toolbar reads `detached HEAD`. Screenshots (≤2): the sectioned popup, the search with highlights
-- [ ] 5.3 `python3 -I tools/parity.py` shows `GitCheckoutFromInputAction` (`Checkout Tag or Revision…`) as done
-- [ ] 5.4 `npm test` and `npm run e2e` pass; commit
+- [x] 5.1 API tests `features/branches-popup-layout/test/refs.test.js`: `recent` lists checked-out branches newest first, without duplicates and without detached-hash entries; `tags` newest first; an unborn repo gives empty lists; `branchPopupCheckout` checks out a tag detached and a hash detached; `nope` → 400 `fatal: invalid reference: nope`; `--orphan` → 400 `invalid ref: --orphan`; conflicting local changes → 400 with HEAD unchanged
+- [x] 5.2 e2e `features/branches-popup-layout/test/popup.e2e.js`: on the spec's repo, open the popup and assert the row order; click `feature` to expand; type `fb` and assert the `bp-match` marks; press ↓ to `dev` and → to open its submenu with `Checkout`; Esc; open `Checkout Tag or Revision…`, enter `v1`, and assert the toolbar reads `detached HEAD`. Screenshots (≤2): the sectioned popup, the search with highlights
+- [x] 5.3 `python3 -I tools/parity.py` shows `GitCheckoutFromInputAction` (`Checkout Tag or Revision…`) as done
+- [x] 5.4 `npm test` and `npm run e2e` pass; commit
