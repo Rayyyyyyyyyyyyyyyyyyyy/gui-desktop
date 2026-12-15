@@ -6,12 +6,12 @@
 
 ## 2. Viewer in `public/diff.js`
 
-- [ ] 2.1 Render side-by-side and unified from `rows`/`pairs`, keeping the `tr.hunk` header rows and `renderDiff`'s `checked` option unchanged
-- [ ] 2.2 Apply word marks (`Highlight words`) and `ws-same` (whitespace modes) through `paint`
-- [ ] 2.3 Fold rows `tr.fold` from `fragments`. Expand on click when text is known; render expanded when collapse is off
-- [ ] 2.4 Add `app.diffView`, `app.setDiffView(partial)` and `app.diffText(path)` (default resolves null). Fetch the text once per shown local diff
-- [ ] 2.5 Toolbar `#diffToolbar`: three dropdown buttons that show the current label and open `openMenu` with the options, plus the `Collapse Unchanged Fragments` toggle button (`aria-pressed`). All call `app.setDiffView`. Hidden with no diff. No new core CSS: buttons reuse core `button` styles
-- [ ] 2.6 `npm test` and `npm run e2e` pass unchanged (core e2e runs without the feature); commit
+- [x] 2.1 Render side-by-side and unified from `rows`/`pairs`, keeping the `tr.hunk` header rows and `renderDiff`'s `checked` option unchanged
+- [x] 2.2 Apply word marks (`Highlight words`) and `ws-same` (whitespace modes) through `paint`
+- [x] 2.3 Fold rows `tr.fold` from `fragments`. Expand on click when text is known; render expanded when collapse is off
+- [x] 2.4 Add `app.diffView`, `app.setDiffView(partial)` and `app.diffText(path)` (default resolves null). Fetch the text once per shown local diff
+- [x] 2.5 Toolbar `#diffToolbar`: three dropdown buttons that show the current label and open `openMenu` with the options, plus the `Collapse Unchanged Fragments` toggle button (`aria-pressed`). All call `app.setDiffView`. Hidden with no diff. No new core CSS: buttons reuse core `button` styles
+- [x] 2.6 `npm test` and `npm run e2e` pass unchanged (core e2e runs without the feature); commit
 
 ## 3. Feature folder
 
