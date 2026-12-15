@@ -215,9 +215,9 @@ const main = [
 
 export const MENUS = { change, commit, branch, changesBrowser, main };
 
-// The feature whose code is calling: the folder that holds its client.js or ui/.
-// shortcut: read from the stack because install(app) is not told its feature's name; pass the name from app.js if a stack ever lacks it.
-export const featureOf = () => new Error().stack.match(/\/([^/]+)\/(?:client\.js|ui\/)/)?.[1] ?? 'unknown feature';
+// The feature being installed; app.js sets it around each install(app). Replace and provide are install-time calls.
+export const installing = { name: 'core' };
+export const featureOf = () => installing.name;
 
 const replaced = new Map(); // 'menuId\0label' -> feature that replaced it
 

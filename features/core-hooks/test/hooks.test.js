@@ -4,10 +4,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { tempRepo, startServer, callOp } from '../../../test/helpers.js';
-import { resolve, MENUS, contribute } from '../../../public/menu.js';
+import { resolve, MENUS, contribute, installing } from '../../../public/menu.js';
 
 const labels = (items) => items.map((i) => (i === '-' ? '-' : i.label));
-const install = async (name) => (await import(`./replace-fixtures/${name}/client.js`)).install({ contribute });
+// Mirrors app.js: the loader names the feature around its install.
+const install = async (name) => {
+  installing.name = name;
+  try { (await import(`./replace-fixtures/${name}/client.js`)).install({ contribute }); } finally { installing.name = 'core'; }
+};
 
 test("anchor 'replace' takes the core item's place; a second replace names both features", async () => {
   const ctx = { commit: { hash: 'c1', parents: [], refs: [] }, headHash: 'c1', branches: [], remotes: [], commits: [] };

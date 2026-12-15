@@ -56,10 +56,10 @@ test('core hooks: Changes groups, message box, replace, openMenuById, services, 
     await page.click(file('c.txt'), { button: 'right' });
     assert.ok((await menuLabels()).includes('Group changes'));
     await page.keyboard.press('Escape');
-    // Its diff shows, and a hunk checkbox there cannot include it.
+    // Its diff shows (status U, a conflict) without hunk checkboxes, so it cannot be included.
     await page.click(file('conflict.txt'));
-    await page.locator('#diffBody tr.hunk input').first().click();
-    assert.equal(await page.locator('#diffBody tr.hunk input').first().isChecked(), false);
+    await page.locator('#diffBody tr.hunk').first().waitFor();
+    assert.equal(await page.locator('#diffBody tr.hunk input').count(), 0);
 
     // Message toolbar (the second add with the same id replaced the first), setMessage, getMessage and the 'message' key scope.
     assert.equal(await page.locator('.message-actions button').count(), 1);

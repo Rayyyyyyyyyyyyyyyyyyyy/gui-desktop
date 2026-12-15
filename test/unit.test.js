@@ -113,3 +113,8 @@ test('menu helpers: remote split, GitHub URL, reachability', () => {
   assert.equal(reachable(commits, 'b', 'a'), true);
   assert.equal(reachable(commits, 'b', 'x'), false);
 });
+
+test('parseStatus marks unmerged pairs as conflicts (U)', () => {
+  const out = ['UU both.txt', 'AA added.txt', 'DU gone.txt', ' M plain.txt'].join('\0') + '\0';
+  assert.deepEqual(parseStatus(out).map((c) => c.kind), ['U', 'U', 'U', 'M']);
+});

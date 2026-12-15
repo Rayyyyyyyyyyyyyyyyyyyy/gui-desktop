@@ -81,7 +81,7 @@ Rules:
 | Member | Shape |
 |---|---|
 | `repo` | Absolute repo path from the URL |
-| `state.changes` | `Change[]`: `{ path, kind: 'M' \| 'A' \| 'D' \| '?' }`. Unmerged (conflicted) files also show as `M` |
+| `state.changes` | `Change[]`: `{ path, kind: 'M' \| 'A' \| 'D' \| 'U' \| '?' }`. `U` is an unmerged (conflicted) file. It gets no hunk checkboxes |
 | `state.sel` | `Map<path, { on, excluded: Set<hunk> }>`: commit checkboxes and excluded hunks. Files in a `checkable: false` group stay `on: false` and are never committed |
 | `state.current` | What the diff pane shows: `{ source: 'local' \| 'browser', path, label?, diff }`, or null |
 | `state.commits` | The loaded log, at most 1000: `{ hash, parents, author, email, time, refs: string[], subject }[]` |

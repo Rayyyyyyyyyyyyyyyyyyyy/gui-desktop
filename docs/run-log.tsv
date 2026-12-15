@@ -1,3 +1,5 @@
 ts	phase	decision	why	evidence	result
 2026-12-15T01:38:40Z	frame	exit condition: 24 changes merged and archived, npm test and e2e green on main, parity ledger missing items done or excluded	defines done before a long unattended run	docs/parity-plan.md	open
 2026-12-15T01:38:40Z	harness	built tools/start.sh and tools/land.sh; land checks scope, merges, tests, archives, cleans up	the same landing steps repeat 24 times and a scope slip must be caught mechanically	tools/land.sh	ready
+2026-12-15T01:49:23Z	core-hooks	landed core-hooks	first blocking step	398c7a6	npm test 34/34, e2e 3/3
+2026-12-15T01:49:23Z	core-hooks	conflicted files get kind U in parseStatus; loader names each feature during install instead of parsing the stack	core-hooks left both as shortcuts that conflict-list and every replace/provide error would build on	git.js, public/app.js, public/menu.js	npm test 35/35, e2e 3/3

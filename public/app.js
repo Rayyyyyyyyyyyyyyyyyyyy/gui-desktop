@@ -5,7 +5,7 @@ import { rollback, focusMessage } from './changes.js';
 import { renderDiffPane, jumpHunk } from './diff.js';
 import './log.js';
 import './branches.js';
-import { resolve, MENUS } from './menu.js';
+import { resolve, MENUS, installing } from './menu.js';
 
 const op = (name) => async () => { await api(name); await refresh(); };
 
@@ -39,8 +39,11 @@ async function installFeatures() {
     try {
       if (f.css) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: f.css }));
       if (mods[i].status === 'rejected') throw mods[i].reason;
+      installing.name = f.name;
       await mods[i].value?.install(app);
+      installing.name = 'core';
     } catch (e) {
+      installing.name = 'core';
       showError(new Error(`Feature ${f.name} failed to load: ${e?.message ?? e}`));
     }
   }

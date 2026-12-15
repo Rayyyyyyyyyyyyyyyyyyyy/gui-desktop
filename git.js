@@ -1,14 +1,17 @@
 // Pure parsers for git output and the partial-commit patch builder. No I/O.
 
 // `git status --porcelain=v1 -z --untracked-files=all --no-renames`
+const UNMERGED = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
+
 export function parseStatus(out) {
   const changes = [];
   for (const entry of out.split('\0')) {
     if (entry.length < 4) continue;
     const xy = entry.slice(0, 2), path = entry.slice(3);
     if (xy === '!!') continue;
-    const k = xy === '??' ? '?' : xy[1] !== ' ' ? xy[1] : xy[0];
-    changes.push({ path, kind: 'AD?'.includes(k) ? k : 'M' }); // T, U etc. show as modified
+    // Unmerged pairs (git status: DD AU UD UA DU AA UU) are conflicts, whatever the letters say.
+    const k = UNMERGED.has(xy) ? 'U' : xy === '??' ? '?' : xy[1] !== ' ' ? xy[1] : xy[0];
+    changes.push({ path, kind: 'ADU?'.includes(k) ? k : 'M' }); // T etc. show as modified
   }
   return changes;
 }
