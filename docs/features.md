@@ -1,6 +1,6 @@
 # Building a feature
 
-A feature is one folder, `features/<name>/`. The server and the page discover it at startup; nothing else lists it. A parity change adds only `features/<name>/**` and `openspec/changes/<name>/**`. Two changes may also edit one core module on purpose: `diff-viewer-parity` edits `public/diff.js`, and `branches-popup-parity` edits `public/branches.js`. Any other core edit needs the user's approval first.
+A feature is one folder, `features/<name>/`. The server and the page discover it at startup; nothing else lists it. A parity change adds only `features/<name>/**` and `openspec/changes/<name>/**`. Two changes may also edit one core module on purpose: `diff-viewer-parity` edits `public/diff.ts`, and `branches-popup-parity` edits `public/branches.ts`. Any other core edit needs the user's approval first.
 
 Read `docs/spec.md` for the app's rules (security boundary, commit model, WebStorm labels) and `docs/parity.md` for the WebStorm actions still missing.
 
@@ -8,25 +8,27 @@ Read `docs/spec.md` for the app's rules (security boundary, commit model, WebSto
 
 | File | Role | Served to the page |
 |---|---|---|
-| `server.js` | `export const ops = { name: async (ctx, body) => result }` | no |
-| `client.js` | `export function install(app)` | yes |
+| `server.ts` | `export const ops = { name: async (ctx, body) => result }` | no |
+| `client.ts` | `export function install(app)` | yes |
 | `style.css` | linked into the page before `install` runs | yes |
 | `ui/**` | any other client file: more modules, templates, images | yes |
-| `test/*.test.js` | node:test unit and API tests, run by `npm test` | no |
-| `test/*.e2e.js` | Playwright e2e, run by `npm run e2e` | no |
+| `test/*.test.ts` | node:test unit and API tests, run by `npm test` | no |
+| `test/*.e2e.ts` | Playwright e2e, run by `npm run e2e` | no |
 
-Every file is optional. A client module that `client.js` imports goes under `ui/` (`import { x } from './ui/x.js'`), because only `client.js`, `style.css` and `ui/**` are served.
+Every file is optional. A client module that `client.ts` imports goes under `ui/` (`import { x } from './ui/x.ts'`), because only `client.ts`, `style.css` and `ui/**` are served.
 
 ## Lifecycle
 
-1. `start()` reads `features/*/` in name order and imports each `server.js`. An op name already taken, by core or another feature, rejects `start()` with `duplicate op <op>: <first> and <second>`. Prefix op names with the feature (`stashList`, `rebasePlan`).
-2. The page fetches `GET /features.json` (`[{ name, client, css }]`), links each `style.css`, imports each `client.js`, and calls `install(app)` once per feature, in name order. This runs after the core UI is wired and before the first refresh.
+1. `start()` reads `features/*/` in name order and imports each `server.ts`. An op name already taken, by core or another feature, rejects `start()` with `duplicate op <op>: <first> and <second>`. Prefix op names with the feature (`stashList`, `rebasePlan`).
+2. The page fetches `GET /features.json` (`[{ name, client, css }]`), links each `style.css`, imports each `client.ts`, and calls `install(app)` once per feature, in name order. This runs after the core UI is wired and before the first refresh.
 3. If a feature fails to import or `install` throws, the error bar shows `Feature <name> failed to load: <message>` and the other features still load.
 
-## Server: `server.js`
+## Server: `server.ts`
 
-```js
-export const ops = {
+```ts
+import type { Ops } from '../../server.ts';
+
+export const ops: Ops = {
   async fooList(ctx, body) { /* validate body, run git, return JSON */ },
 };
 ```
@@ -53,20 +55,22 @@ The page calls an op with `app.api('fooList', { ... })`, which sends `POST /api/
 Rules:
 
 - Validate every body field with these validators before it reaches git. Put paths after `--`. Never build a shell string.
-- Never import `server.js`. The pure parsers in `git.js` (`parseStatus`, `parseLog`, `LOG_FORMAT`, `parseBranches`, `BRANCH_FORMAT`, `parseNameStatus`, `splitDiff`, `buildPatch`) may be imported with `import { parseLog, LOG_FORMAT } from '../../git.js'`.
+- Never import `server.ts`. The pure parsers in `git.ts` (`parseStatus`, `parseLog`, `LOG_FORMAT`, `parseBranches`, `BRANCH_FORMAT`, `parseNameStatus`, `splitDiff`, `buildPatch`) may be imported with `import { parseLog, LOG_FORMAT } from '../../git.ts'`.
 - A git command that opens an editor must get one through `env`, for example `GIT_SEQUENCE_EDITOR` or `GIT_EDITOR`. There is no terminal.
 
-## Client: `client.js`
+## Client: `client.ts`
 
-```js
-export function install(app) {
+```ts
+import type { App } from '../../public/core.ts';
+
+export function install(app: App) {
   app.contribute('main', [{ label: 'Do Foo…', run: (ctx) => doFoo(ctx) }], { anchor: 'after', relativeTo: 'Fetch' });
 }
 ```
 
 Rules:
 
-- `install` only registers things through `app`: menu items, tabs, key bindings, refresh hooks. DOM work goes in the callbacks it registers (`render`, `run`, hooks, handlers). Do not import core modules from `client.js` or `ui/`: the page serves `public/` at the root, so `../../menu.js` works in the browser but resolves to a missing file in node. Reach core through `app`, and keep pure helpers in your own `ui/`. `test/menu.test.js` imports every `client.js` in node and runs `install` against a stub `app`, so a top-level DOM access or a throwing `install` fails `npm test`.
+- `install` only registers things through `app`: menu items, tabs, key bindings, refresh hooks. DOM work goes in the callbacks it registers (`render`, `run`, hooks, handlers). Do not import core modules from `client.ts` or `ui/`: the page serves `public/` at the root, so `../../menu.ts` works in the browser but resolves to a missing file in node. Reach core through `app`, and keep pure helpers in your own `ui/`. `test/menu.test.ts` imports every `client.ts` in node and runs `install` against a stub `app`, so a top-level DOM access or a throwing `install` fails `npm test`.
 - `app.state` is read-only. Change state through `app` methods.
 - Escape every repo-derived string you put into HTML with `app.esc`.
 - Wrap event handlers in `app.run(fn)` so failures reach the error bar. Menu `run` callbacks and `bindKey` handlers are already wrapped.
@@ -83,7 +87,7 @@ Rules:
 |---|---|
 | `repo` | Absolute repo path from the URL |
 | `state.changes` | `Change[]`: `{ path, kind: 'M' \| 'A' \| 'D' \| 'U' \| '?' }`. `U` is an unmerged (conflicted) file. It gets no hunk checkboxes |
-| `state.sel` | `Map<path, { on, excluded: Set<hunk>, lines: Map<hunk, Set<idx>> }>`: commit checkboxes, hunks excluded whole, and the excluded line indexes (body lines after `@@`, from 0) of partly included hunks. Read it with `hunkState` and change it only with the helpers in `public/diffmodel.js` (`resetFile`, `setHunk`, `setLine`, `prune`). Files in a `checkable: false` group stay `on: false` and are never committed |
+| `state.sel` | `Map<path, { on, excluded: Set<hunk>, lines: Map<hunk, Set<idx>> }>`: commit checkboxes, hunks excluded whole, and the excluded line indexes (body lines after `@@`, from 0) of partly included hunks. Read it with `hunkState` and change it only with the helpers in `public/diffmodel.ts` (`resetFile`, `setHunk`, `setLine`, `prune`). Files in a `checkable: false` group stay `on: false` and are never committed |
 | `state.current` | What the diff pane shows: `{ source: 'local' \| 'browser', path, label?, diff }`, or null |
 | `state.commits` | The loaded log, at most 1000: `{ hash, parents, author, email, time, refs: string[], subject }[]` |
 | `state.logRef` | Branch filter of the log, null for all |
@@ -114,7 +118,7 @@ Rules:
 | `provide(name, value)` | Registers a service another feature can call, such as a function. Providing a name twice throws `service <name> provided twice: <first> and <second>` |
 | `use(name)` | Returns the provided value, or undefined when no loaded feature provides it. Call it when the user acts, not in `install`: features install in name order, so the provider may not be installed yet |
 
-Core ops are listed in `server.js`, in `ops` and `SIMPLE`, with their body fields. Examples: `status`, `diff { path }`, `log { ref? }`, `branches`, `commitDetails { hash }`, `commitDiff { hash, path }`, `checkout { name, remote?, create? }`, `branch { name, start, checkout? }`, `tag { name, hash }`, `merge { name }`, `rebase { onto, branch? }`, `reset { hash, mode }`, `patch { paths }`.
+Core ops are listed in `server.ts`, in `ops` and `SIMPLE`, with their body fields. Examples: `status`, `diff { path }`, `log { ref? }`, `branches`, `commitDetails { hash }`, `commitDiff { hash, path }`, `checkout { name, remote?, create? }`, `branch { name, start, checkout? }`, `tag { name, hash }`, `merge { name }`, `rebase { onto, branch? }`, `reset { hash, mode }`, `patch { paths }`.
 
 **Menus**
 
@@ -147,7 +151,7 @@ Every ctx also has `app`, `branches`, `current` (current branch name), `headHash
 
 A menu action that changes the repo should refresh even when it fails, because a conflicting merge still changed the repo:
 
-```js
+```ts
 run: async (ctx) => { try { await ctx.app.api('fooApply', { hash: ctx.commit.hash }); } finally { await ctx.app.refresh(); } }
 ```
 
@@ -223,7 +227,7 @@ The code is strict TypeScript (`npx tsc -p .`). Import the shared shapes with `i
 
 ## Tests
 
-`test/helpers.js` makes git hermetic (no user config, fixed author) and exports:
+`test/helpers.ts` makes git hermetic (no user config, fixed author) and exports:
 
 | Helper | What it does |
 |---|---|
@@ -234,20 +238,24 @@ The code is strict TypeScript (`npx tsc -p .`). Import the shared shapes with `i
 | `callOp(op, body, srv?)` | POSTs an op with the right token. Resolves to `{ status, body }` |
 
 - API tests start the server and call your ops with `callOp`. Cover each validator's 400.
-- E2E tests use headless `chromium` from `playwright`, localhost only. All features load together, so assert your own items (`hasText: 'Stash Changes…'`), never a whole menu or tab list. Core's own e2e (`test/app.e2e.js`) runs with no features.
-- `test/menu.test.js` already checks that every `contribute` anchor in `features/` exists. Run `npm test` and `npm run e2e` before each commit.
+- E2E tests use headless `chromium` from `playwright`, localhost only. All features load together, so assert your own items (`hasText: 'Stash Changes…'`), never a whole menu or tab list. Core's own e2e (`test/app.e2e.ts`) runs with no features.
+- `test/menu.test.ts` already checks that every `contribute` anchor in `features/` exists. Run `npm test` and `npm run e2e` before each commit.
 
 ## Example: Reflog
 
 Git ▸ Show Reflog opens a closable Reflog tab in the Git window. Clicking an entry selects that commit in the log. These five files are the whole feature. They pass `npm test` and `npm run e2e` as written.
 
-`features/reflog/server.js`
+`features/reflog/server.ts`
 
-```js
+```ts
 // Reflog: where HEAD has been, newest first.
-export const ops = {
-  async reflogList(ctx, { limit = 100 }) {
-    if (!Number.isInteger(limit) || limit < 1 || limit > 1000) ctx.fail(`invalid limit: ${limit}`);
+import type { Ops } from '../../server.ts';
+
+export interface ReflogEntry { hash: string; subject: string }
+
+export const ops: Ops = {
+  async reflogList(ctx, { limit = 100 }): Promise<ReflogEntry[]> {
+    if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 1000) return ctx.fail(`invalid limit: ${limit}`);
     const out = await ctx.git(['reflog', '-n', String(limit), '--format=%H%x1f%gs']);
     return out.split('\n').filter(Boolean).map((line) => {
       const [hash, subject] = line.split('\x1f');
@@ -257,22 +265,25 @@ export const ops = {
 };
 ```
 
-`features/reflog/client.js`
+`features/reflog/client.ts`
 
-```js
+```ts
 // Reflog: Git ▸ Show Reflog opens a closable tab in the Git tool window. Clicking an entry selects that commit in the log.
-export function install(app) {
-  async function render(el) {
-    const entries = await app.api('reflogList', { limit: 100 });
+import type { App } from '../../public/core.ts';
+import type { ReflogEntry } from './server.ts';
+
+export function install(app: App) {
+  async function render(el: HTMLElement) {
+    const entries = await app.api<ReflogEntry[]>('reflogList', { limit: 100 });
     el.innerHTML = `<div class="reflog">${entries.map((e) =>
       `<div class="reflog-row" data-hash="${app.esc(e.hash)}"><span class="dim">${app.esc(e.hash.slice(0, 8))}</span> ${app.esc(e.subject)}</div>`).join('')}</div>`;
   }
-  let panel;
+  let panel: HTMLElement | undefined;
   function open() {
     panel = app.addTab('git', { id: 'reflog', title: 'Reflog', closable: true, render });
-    panel.onclick = app.run(async (e) => {
-      const row = e.target.closest('[data-hash]');
-      if (row) await app.selectCommit(row.dataset.hash);
+    panel.onclick = app.run(async (e: MouseEvent) => {
+      const row = (e.target as Element).closest<HTMLElement>('[data-hash]');
+      if (row) await app.selectCommit(row.dataset.hash!);
     });
     app.showTab('git', 'reflog');
   }
@@ -288,33 +299,35 @@ export function install(app) {
 .reflog-row:hover { background: #323232; }
 ```
 
-`features/reflog/test/reflog.test.js`
+`features/reflog/test/reflog.test.ts`
 
-```js
+```ts
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { tempRepo, startServer, callOp } from '../../../test/helpers.js';
+import { tempRepo, startServer, callOp } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
+import type { ReflogEntry } from '../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
 test('reflogList lists HEAD moves newest first and validates limit', async () => {
   const repo = tempRepo(({ git, write }) => { write('a.txt', 'a\n'); git('add', '.'); git('commit', '-q', '-m', 'first'); git('switch', '-q', '-c', 'side'); });
-  const { status, body } = await callOp('reflogList', { repo });
+  const { status, body } = await callOp<ReflogEntry[]>('reflogList', { repo });
   assert.equal(status, 200);
   assert.deepEqual(body.map((e) => e.subject), ['checkout: moving from main to side', 'commit (initial): first']);
   assert.deepEqual(await callOp('reflogList', { repo, limit: 0 }), { status: 400, body: { error: 'invalid limit: 0' } });
 });
 ```
 
-`features/reflog/test/reflog.e2e.js`
+`features/reflog/test/reflog.e2e.ts`
 
-```js
+```ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { tempRepo, startServer, openApp } from '../../../test/helpers.js';
+import { tempRepo, startServer, openApp } from '../../../test/helpers.ts';
 
 test('Git ▸ Show Reflog opens the Reflog tab', async () => {
   const repo = tempRepo(({ git, write }) => { write('a.txt', 'a\n'); git('add', '.'); git('commit', '-q', '-m', 'first'); });
