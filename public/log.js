@@ -58,7 +58,7 @@ export async function selectCommit(hash) {
 // A file list with ⌘/⇧ multi-select. A plain click shows that file's diff in the diff pane.
 // Right-click opens the changesBrowser menu with ctx { commit, files: the selected files, showFile }.
 function changesBrowser(el, { files, diffFor, label, commit }) {
-  el.className = 'browser';
+  el.classList.add('browser'); // keep the host's own class (.tabpanel)
   el.innerHTML = files.map((f) => `<div class="file ${kindClass(f.kind)}" data-path="${esc(f.path)}" title="${esc(f.path)}">${esc(f.path)}</div>`).join('') ||
     '<div class="dim pad">No changes</div>';
   let sel = new Set(), anchor = null;

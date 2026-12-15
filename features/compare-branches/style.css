@@ -1,0 +1,6 @@
+.cmpbr { display: flex; height: 100%; }
+.cmpbr-list { width: 40%; overflow: auto; border-right: 1px solid var(--line); background: var(--panel); }
+.cmpbr-head { padding: 4px 10px 2px; font-weight: 600; }
+.cmpbr-commit, .cmpbr-file, .cmpbr-empty { padding: 2px 10px 2px 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.cmpbr-file.selected { background: var(--accent); color: #FFFFFF; }
+.cmpbr-diff { flex: 1; min-width: 0; overflow: auto; }
