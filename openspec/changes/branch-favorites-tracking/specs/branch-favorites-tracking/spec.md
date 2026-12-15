@@ -68,5 +68,5 @@ The favorites SHALL be stored in `<git common dir>/gui-desktop.json` under the k
 - **THEN** the error bar shows `gui-desktop.json is not valid JSON`, no star is shown, and the file still contains `{oops`
 
 #### Scenario: Other keys kept
-- **WHEN** the file holds `{"diffDisplay":{"viewer":"unified"}}` and the user stars `dev`
-- **THEN** the file still holds `"diffDisplay": {"viewer": "unified"}`
+- **WHEN** the file holds `{"otherFeature":{"x":1}}` and the user stars `dev`
+- **THEN** the file still holds `"otherFeature": {"x": 1}`

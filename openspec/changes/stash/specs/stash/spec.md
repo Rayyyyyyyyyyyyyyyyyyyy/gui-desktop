@@ -12,18 +12,14 @@ The `stashList` op SHALL return the stashes newest first as `{ ref, hash, time, 
 - **THEN** `stashList` returns `[]`
 
 ### Requirement: Stash Changes dialog
-Git ▸ Uncommitted Changes ▸ **Stash Changes…** SHALL open a dialog titled `Stash` that shows `Current branch: <branch>`, a `Message:` field, a `Keep index` checkbox and an `Include untracked` checkbox, with the button `Create Stash`. The `stashPush` op SHALL run `git stash push` with `-m <message>` when the message is not empty, `--keep-index` and `--include-untracked` as checked. When there is nothing to stash it SHALL fail with `No local changes to save`.
+Git ▸ Uncommitted Changes ▸ **Stash Changes…** SHALL open a dialog titled `Stash` that shows `Current branch: <branch>`, a `Message:` field and a `Keep index` checkbox, with the button `Create Stash`, as in WebStorm 2024.3. The `stashPush` op SHALL run `git stash push` with `-m <message>` when the message is not empty and `--keep-index` when checked. It SHALL NOT stash untracked files. When there is nothing to stash it SHALL fail with `No local changes to save`.
 
 #### Scenario: Stash a modified file
 - **WHEN** `f.txt` is modified and the user stashes with message `wip`
 - **THEN** `f.txt` on disk equals `git show HEAD:f.txt`, `git stash list` shows `stash@{0}: On main: wip`, and the Changes tree no longer lists `f.txt`
 
-#### Scenario: Include untracked
-- **WHEN** `u.txt` is untracked and the user stashes with `Include untracked` checked
-- **THEN** `u.txt` is gone from disk and `git show stash@{0}^3:u.txt` prints its content
-
-#### Scenario: Untracked stays without the checkbox
-- **WHEN** only `u.txt` is untracked and the user stashes with `Include untracked` unchecked
+#### Scenario: Untracked files are not stashed
+- **WHEN** only `u.txt` is untracked and the user stashes
 - **THEN** the error bar shows `No local changes to save` and `u.txt` is still on disk
 
 ### Requirement: Unstash Changes dialog
@@ -57,7 +53,7 @@ The Commit tool window SHALL have a `Stash` tab that lists every stash as `<mess
 - **THEN** the `Stash` tab is active and lists that stash's message
 
 #### Scenario: Stash files and diff
-- **WHEN** the stash changed `f.txt` and saved untracked `u.txt`, and the user selects it and then clicks `f.txt`
+- **WHEN** the stash, made with `git stash -u` in a terminal, changed `f.txt` and saved untracked `u.txt`, and the user selects it and then clicks `f.txt`
 - **THEN** a `stash@{0}` tab lists `f.txt` and `u.txt`, and the diff pane shows the change to `f.txt`
 
 #### Scenario: Empty tab

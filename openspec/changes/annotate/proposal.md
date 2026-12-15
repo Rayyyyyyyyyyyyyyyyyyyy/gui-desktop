@@ -15,4 +15,4 @@ WebStorm's Annotate (blame) shows who last changed each line.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/annotate/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/annotate/**` only. Depends on: `feature-modules`, `core-hooks`.

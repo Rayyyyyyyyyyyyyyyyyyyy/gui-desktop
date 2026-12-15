@@ -15,4 +15,4 @@ WebStorm shows the history of one file. Here there is none.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/file-history/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/file-history/**` only. Depends on: `feature-modules`, `core-hooks`.

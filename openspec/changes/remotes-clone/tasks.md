@@ -8,7 +8,7 @@
 
 - [ ] 2.1 `features/remotes-clone/client.js`: `Unshallow Repository` after `Fetch` with the `onRefresh` shallow cache; separator, `Manage Remotes…`, `Clone…` last in `main`
 - [ ] 2.2 `ui/remotes.js`: `Git Remotes` modal with the list and `Add` / `Edit` / `Remove`; dialogs and the remove confirm through `app.dialog`; refresh and re-render after each change
-- [ ] 2.3 `Clone…` dialog with the default directory, then same-window load of the clone
+- [ ] 2.3 `Clone…` dialog with the default directory, then `app.openRepo(dir)`
 - [ ] 2.4 `Push Tag` ▸ `Push to <remote>` in `branch` before `Rename…`, visible only for `ctx.branch.tag`
 
 ## 3. Tests and verification

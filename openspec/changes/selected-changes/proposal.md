@@ -13,4 +13,4 @@ WebStorm can cherry-pick or revert only some files of a commit.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/selected-changes/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/selected-changes/**` only. Depends on: `feature-modules`, `core-hooks`.

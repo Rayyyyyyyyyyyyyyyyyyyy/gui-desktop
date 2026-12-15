@@ -20,7 +20,7 @@ The `conflictList` op SHALL return every unmerged path from `git ls-files -u -z`
 - **THEN** it returns `[]`
 
 ### Requirement: Merge Conflicts group in the Changes tree
-While any path is unmerged, the Changes tree SHALL show a `Merge Conflicts` group above `Changes` that lists those paths with no checkbox, and SHALL not list them under `Changes`. The group header SHALL have a `Resolve` link that opens the Resolve Conflicts… dialog. The group SHALL disappear when no path is unmerged.
+While any path is unmerged, the Changes tree SHALL show a `Merge Conflicts` group above `Changes` that lists those paths with no checkbox, and SHALL not list them under `Changes`. The group SHALL be added with `app.addChangesGroup({ id: 'conflicts', title: 'Merge Conflicts', order: 'first', checkable: false, match })`. The group SHALL disappear when no path is unmerged.
 
 #### Scenario: Conflicted file moves to its own group
 - **WHEN** a merge stops with conflicts in `f.txt` and `g.txt` and the page refreshes
@@ -31,7 +31,7 @@ While any path is unmerged, the Changes tree SHALL show a `Merge Conflicts` grou
 - **THEN** the `Merge Conflicts` group is gone and the files appear under `Changes` with checkboxes
 
 ### Requirement: Resolve Conflicts dialog
-**Resolve Conflicts…** SHALL open a modal titled `Conflicts` with a table of the conflicted files (columns `Name`, `Yours`, `Theirs`) and the buttons `Accept Yours`, `Accept Theirs`, `Merge…` and `Close`. ⌘-click and ⇧-click SHALL select several rows. Accept Yours and Accept Theirs SHALL act on the selected rows, reload the table, and close the dialog when no conflict remains. `Merge…` SHALL be enabled only when exactly one row is selected, both sides are `Modified`, and a merge tool is registered (see Merge tool hook).
+**Resolve Conflicts…** SHALL open a modal titled `Conflicts` with a table of the conflicted files (columns `Name`, `Yours`, `Theirs`) and the buttons `Accept Yours`, `Accept Theirs`, `Merge…` and `Close`. ⌘-click and ⇧-click SHALL select several rows. Accept Yours and Accept Theirs SHALL act on the selected rows, reload the table, and close the dialog when no conflict remains. `Merge…` SHALL be enabled only when exactly one row is selected, both sides are `Modified`, and `app.use('merge.tool')` is defined (see Merge tool service).
 
 #### Scenario: Accept Theirs from the dialog
 - **WHEN** `f.txt` conflicts and the user opens Git ▸ `Resolve Conflicts…`, selects `f.txt` and clicks `Accept Theirs`
@@ -42,7 +42,7 @@ While any path is unmerged, the Changes tree SHALL show a `Merge Conflicts` grou
 - **THEN** the table lists only `g.txt` and the dialog stays open
 
 #### Scenario: Merge… disabled without a merge tool
-- **WHEN** no feature has registered a merge tool and the user selects `f.txt` in the dialog
+- **WHEN** no feature provides `merge.tool` and the user selects `f.txt` in the dialog
 - **THEN** `Merge…` is disabled
 
 #### Scenario: Accept fails
@@ -86,12 +86,12 @@ The Git main menu SHALL show `Resolve Conflicts…` after Fetch (and after the M
 - **WHEN** no path is unmerged and the user opens the Git menu
 - **THEN** `Resolve Conflicts…` is visible and disabled
 
-### Requirement: Merge tool hook
-`features/conflict-list/ui/merge-tool.js` SHALL export a mutable `mergeTool = { open: null }`. A feature that provides a merge tool SHALL set `mergeTool.open = async (path) => boolean`, which resolves true when the file was resolved. Merge… in the dialog and the menu SHALL call it and then reload.
+### Requirement: Merge tool service
+Merge… in the dialog and the menu SHALL get the merge tool with `app.use('merge.tool')` at call time. The service is `async (path) => boolean`, which resolves true when the file was resolved. Merge… SHALL call it and then reload, and SHALL be disabled while `app.use('merge.tool')` is undefined.
 
-#### Scenario: A registered tool enables Merge…
-- **WHEN** a test feature sets `mergeTool.open` and the user selects the both-modified `f.txt`
-- **THEN** `Merge…` is enabled, and clicking it calls `open('f.txt')`
+#### Scenario: A provided tool enables Merge…
+- **WHEN** a test feature calls `app.provide('merge.tool', fn)` and the user selects the both-modified `f.txt`
+- **THEN** `Merge…` is enabled, and clicking it calls `fn('f.txt')`
 
 ### Requirement: Commit a resolved merge
 The core `commit` op SHALL keep `MERGE_HEAD` when a merge is in progress and no path is unmerged. In that case it SHALL skip the index reset, stage the selected whole files with `git add -A -- paths`, and run `git commit -q -m <message>`, so the commit has two parents. It SHALL accept an empty file selection. It SHALL refuse hunk selections with `partial commit is not possible during a merge` and amend with `cannot amend during a merge`. With unmerged paths, or during a rebase, cherry-pick or revert, it SHALL keep refusing with `merge/rebase in progress: finish it in the terminal`.

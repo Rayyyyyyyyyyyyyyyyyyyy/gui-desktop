@@ -26,6 +26,8 @@ WebStorm's log offers one-click history edits. `rebase-engine` provides the plan
 3. **UI contribution points.**
    - `app.contribute('commit', [Fixup…, Squash Into…, Drop Commits, Squash Commits…], { anchor: 'after', relativeTo: 'Edit Commit Message…' })`. `rebase-engine` installs first (name order) and adds Interactively Rebase from Here… before `Push All up to Here…`, so the final order matches WebStorm's `Vcs.Log.ContextMenu`.
    - Enablement reads `ctx.selectedCommits` (log order) and `linearRange(ctx.commits, ctx.headHash, oldest.hash)`, imported from `../rebase-engine/ui/plan.js`. The `Drop Commits` label is `(ctx) => ctx.selectedCommits.length === 1 ? 'Drop Commit' : 'Drop Commits'`, which is WebStorm's `rebase.log.drop.action.custom.text`. The plain string `Drop Commits` stays in the source for the ledger.
+   - `app.contribute('commit', [Edit Commit Message…], { anchor: 'replace', relativeTo: 'Edit Commit Message…' })`. The item takes core's place. For HEAD it does what core's item did (`headMessage`, the dialog, core op `reword`). For a single commit below HEAD that passes the enablement rule it runs a `reword` preset. Otherwise it is disabled.
+   - Fixup… and Squash Into… call `app.setMessage(`fixup! ${subject}`)` (or `squash! `), then `app.focusMessage()`. They never touch the repo.
    - Dialogs use `app.dialog` with a `textarea` field. Squash: title `Squashed Commit Message`, message `Edit message for squashed commit`. Reword: title `Edit Commit Message`, message `Edit message for commit <short> by <author>`.
    - Every run goes through `runPlan(app, plan, initial)` from `../rebase-engine/ui/run.js`, which confirms, runs and refreshes.
 
@@ -38,7 +40,5 @@ WebStorm's log offers one-click history edits. `rebase-engine` provides the plan
 
 ## Open Questions
 
-- **Edit Commit Message… for non-HEAD needs a core edit.** Core's item in `public/menu.js` is `enabled: isHead` and runs the amend. A feature cannot change another item, so a contributed item with the same label would show twice (core's disabled one plus this one). Options: (a) approve a small `public/menu.js` edit so core's item is `visible` only for HEAD, with this feature contributing the non-HEAD item right after it; (b) leave a duplicate disabled item. `docs/features.md` requires the user's approval for this core edit, and the proposal lists no core files.
-- **Fixup… and Squash Into… need a message setter.** WebStorm puts `fixup! <subject>` into the commit message and does not rebase. The proposal said every action builds a rebase plan, which was wrong for these two and has been corrected. `app` has `focusMessage()` but no way to set the text, and the Limits forbid touching core elements directly. Options: (a) approve `app.setMessage(text)` in `public/changes.js`; (b) a dialog prefilled with `fixup! <subject>` that commits the checked changes through core `commit`. That would duplicate core's hunk selection logic. Tasks group 3 waits for this.
 - WebStorm's exact enablement for Fixup… and Squash Into… (whether the commit must be on the current branch) was not checked against a running WebStorm. This design applies the same rule as the rebase actions.
 - Where WebStorm places the squashed commit (at the oldest or the newest selected position) was not checked. This design uses the oldest.

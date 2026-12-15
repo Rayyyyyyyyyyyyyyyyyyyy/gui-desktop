@@ -1,15 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Open Commit Message History
-In the Commit tool window, ⌥⌘↓ while the commit message box has focus, and a button labelled `Commit Message History` next to the `Amend` checkbox, SHALL open a popup menu of recent commit messages under the message box. Each item SHALL show the message's first line. Picking an item SHALL replace the message box content with the full message and focus the box. Esc SHALL close the popup and leave the box unchanged.
+In the Commit tool window, ⌥⌘↓ while the commit message box has focus SHALL open a popup menu of recent commit messages under the message box. The key SHALL be bound with `bindKey('message', 'Alt+Meta+ArrowDown', fn)`. Each item SHALL show the message's first line. Picking an item SHALL replace the message box content with the full message through `app.setMessage` and focus the box. Esc SHALL close the popup and leave the box unchanged.
 
 #### Scenario: Shortcut in the message box
 - **WHEN** the current author has commits `fix: a` and `feat: b` (newest first) and the user presses ⌥⌘↓ in the message box
 - **THEN** a popup lists `fix: a` then `feat: b`
-
-#### Scenario: Button
-- **WHEN** the user clicks the `Commit Message History` button
-- **THEN** the same popup opens
 
 #### Scenario: Pick fills the full message
 - **WHEN** the box holds `draft` and the user picks an item whose message is `feat: b` plus a blank line and `body line`
@@ -24,7 +20,7 @@ In the Commit tool window, ⌥⌘↓ while the commit message box has focus, and
 - **THEN** the popup shows one disabled item `No messages`
 
 ### Requirement: History sources
-The list SHALL hold, deduplicated by exact text and newest first, the messages committed from this window since it loaded, then the full messages of commits reachable from HEAD whose author email equals the email in `git var GIT_AUTHOR_IDENT`, scanning at most the last 200 commits, and SHALL hold at most 25 entries. Messages by other authors SHALL NOT appear.
+The list SHALL hold, deduplicated by exact text and newest first, the messages of commits made on top of HEAD while this window is open (seen on refresh as HEAD moving to a child of the previous HEAD), then the full messages of commits reachable from HEAD whose author email equals the email in `git var GIT_AUTHOR_IDENT`, scanning at most the last 200 commits, and SHALL hold at most 25 entries. Messages by other authors SHALL NOT appear.
 
 #### Scenario: Other authors are skipped
 - **WHEN** HEAD's history has commits by `me@x` (`mine`) and `you@x` (`yours`) and the identity is `me@x`
@@ -48,3 +44,10 @@ The list SHALL hold, deduplicated by exact text and newest first, the messages c
 #### Scenario: Ledger counts Amend
 - **WHEN** `python3 -I tools/parity.py` runs on a tree whose `public/index.html` has the `Amend` checkbox
 - **THEN** `docs/parity.md` lists `Vcs.ToggleAmendCommitMode` as done
+
+### Requirement: History button
+The feature SHALL add a message-box button through `app.addMessageAction({ id: 'history', title: 'Commit Message History', … })`. Clicking it SHALL open the same popup as ⌥⌘↓.
+
+#### Scenario: Open from the button
+- **WHEN** the user clicks the Commit Message History button on the message box
+- **THEN** the recent-messages popup opens under the message box

@@ -6,7 +6,7 @@ The 23 parity specs found gaps in the feature API. Without them, five changes wo
 
 - `app.openMenuById(menuId, extra, x, y)`: opens a contributed menu (with every feature's items) for a ctx built like core's. file-history and stash need it for their own lists.
 - `app.addChangesGroup({ id, title, order, match, checkable })`: a feature-owned group in the Changes tree. conflict-list's "Merge Conflicts" group uses it.
-- `app.getMessage()`, `app.setMessage(text)` and key scope `'message'`. rebase-log-actions (fixup!/squash!) and commit-message-history (⌥⌘↓) use them.
+- `app.getMessage()`, `app.setMessage(text)`, key scope `'message'`, and `app.addMessageAction(...)` (icon buttons on the message box, like WebStorm's message toolbar). rebase-log-actions (fixup!/squash!) and commit-message-history (⌥⌘↓) use them.
 - `contribute` anchor `'replace'`: a feature replaces a core item by label, at most once per label. rebase-log-actions takes over Edit Commit Message… for non-HEAD commits.
 - `app.settings.get(key)` / `app.settings.set(key, value)`: global settings shared by every repo, as in WebStorm. They are stored in the Electron userData folder. diff-display-modes uses them.
 - `app.openRepo(path)` plus `main.js` tracking of in-window navigation, so Open Recent and window reuse follow a repo opened by Clone.

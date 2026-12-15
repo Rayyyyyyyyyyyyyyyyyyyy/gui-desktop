@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Git menu entries
-The Git menu (`main`) SHALL show `Pull…` right after `Update Project`; a separator, `Merge…` and `Rebase…` right after `Fetch`; `Reset HEAD…` right after `New Tag…`; and, until a branches-popup entry exists, `Checkout Tag or Revision…` right after `New Branch…`.
+The Git menu (`main`) SHALL show `Pull…` right after `Update Project`; a separator, `Merge…` and `Rebase…` right after `Fetch`; and `Reset HEAD…` right after `New Tag…`.
 
 #### Scenario: Menu order
 - **WHEN** the user clicks the Git toolbar button
-- **THEN** `Pull…` follows `Update Project`, `Merge…` and `Rebase…` follow `Fetch` after a separator, `Checkout Tag or Revision…` follows `New Branch…`, and `Reset HEAD…` follows `New Tag…`
+- **THEN** `Pull…` follows `Update Project`, `Merge…` and `Rebase…` follow `Fetch` after a separator, and `Reset HEAD…` follows `New Tag…`
 
 ### Requirement: Pull dialog
 `Pull…` SHALL open a dialog titled `Pull to <current branch>` (`Pull` when detached) with a remote choice, a branch field and one option among `No options`, `--rebase`, `--ff-only`, `--no-ff`, `--squash`, each with WebStorm's description as its hint. The remote defaults to the upstream's remote, else the first remote. The branch defaults to the upstream's branch, else the current branch name. OK SHALL run `git pull <--rebase | --no-rebase> [--ff-only | --no-ff | --squash] <remote> <branch>` and refresh, also on failure.
@@ -50,7 +50,7 @@ The Git menu (`main`) SHALL show `Pull…` right after `Update Project`; a separ
 - **THEN** the error bar shows git's `merge: nope - not something we can merge`
 
 ### Requirement: Rebase dialog
-`Rebase…` SHALL open a dialog titled `Rebase` with fields `new base (branch or hash)` and `source branch` (optional) and an OK button `Rebase`. OK SHALL call the core op `rebase { onto, branch? }` and refresh, also on failure.
+`Rebase…` SHALL open a dialog titled `Rebase` with fields `new base (branch or hash)` and `source branch` (optional), a `--interactive` checkbox, and an OK button `Rebase`. The checkbox SHALL be present only when `app.use('rebase.interactive')` is defined when the dialog opens. OK without `--interactive` SHALL call the core op `rebase { onto, branch? }` and refresh, also on failure. OK with `--interactive` SHALL check out the source branch when one is given, then call `app.use('rebase.interactive')(onto)`.
 
 #### Scenario: Rebase the current branch
 - **WHEN** `feat` is checked out, `main` has a commit `feat` lacks, and the user enters `main` as new base
@@ -59,6 +59,14 @@ The Git menu (`main`) SHALL show `Pull…` right after `Update Project`; a separ
 #### Scenario: Rebase another branch
 - **WHEN** `main` is checked out and the user enters new base `main` and source branch `feat`
 - **THEN** `feat` is checked out and rebased onto `main`
+
+#### Scenario: Interactive hands off to the rebase engine
+- **WHEN** `rebase-engine` is installed, `feat` is checked out, and the user enters `main`, checks `--interactive` and clicks `Rebase`
+- **THEN** the `Rebasing Commits` dialog opens with `feat`'s commits that `main` lacks
+
+#### Scenario: No interactive option without the engine
+- **WHEN** no feature provides `rebase.interactive` and the user opens `Rebase…`
+- **THEN** the dialog has no `--interactive` checkbox
 
 #### Scenario: Rebase conflict
 - **WHEN** both sides changed the same line
@@ -83,26 +91,11 @@ The Git menu (`main`) SHALL show `Pull…` right after `Update Project`; a separ
 - **WHEN** the user enters `nope`
 - **THEN** the error bar shows `The specified commit expression did not pass validation.` and HEAD is unchanged
 
-### Requirement: Checkout Tag or Revision
-`Checkout Tag or Revision…` SHALL open a dialog titled `Checkout Tag or Revision` with the label `Enter reference (branch, tag) name or commit hash:` and an input that completes from every local branch, remote branch and tag. OK SHALL run `git checkout <ref> --` and refresh. A local branch name switches to it; a tag, remote branch or hash detaches HEAD.
-
-#### Scenario: Completion
-- **WHEN** tags `v1.0` and `v1.1` exist and the user types `v1`
-- **THEN** the input suggests `v1.0` and `v1.1`
-
-#### Scenario: Checkout a tag
-- **WHEN** the user enters `v1.0` and OK
-- **THEN** `git branch --show-current` prints nothing and HEAD equals `v1.0^{commit}`
-
-#### Scenario: Checkout blocked by local changes
-- **WHEN** `a.txt` has a local change that the target would overwrite
-- **THEN** the error bar shows git's `would be overwritten by checkout` message and HEAD is unchanged
-
 ### Requirement: Op input validation
-The ops SHALL validate refs and remotes with `ctx.ref` after rejecting empty values with `Specify branch` (pull, merge) or `Specify reference` (checkout), modes against their fixed lists, and `message` as a string.
+The ops SHALL validate refs and remotes with `ctx.ref` after rejecting empty values with `Specify branch` (pull, merge), modes against their fixed lists, and `message` as a string.
 
 #### Scenario: Option-like ref
-- **WHEN** `dialogCheckout` is called with `ref: '--orphan'`
+- **WHEN** `dialogMerge` is called with `name: '--orphan'`
 - **THEN** the API answers 400 with `invalid ref: --orphan`
 
 #### Scenario: Unknown mode

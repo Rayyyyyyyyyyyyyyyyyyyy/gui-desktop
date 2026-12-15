@@ -5,7 +5,7 @@ WebStorm's diff highlights changed words, ignores whitespace on request, switche
 ## What Changes
 
 - Word-level highlighting inside changed line pairs.
-- Viewer toolbar with WebStorm's labels: Side-by-side viewer / Unified viewer, Do not ignore / Trim whitespaces / Ignore whitespaces, Highlight words / Highlight lines, Collapse Unchanged Fragments. The settings persist per repository.
+- Viewer toolbar with WebStorm's labels: Side-by-side viewer / Unified viewer, Do not ignore / Trim whitespaces / Ignore whitespaces, Highlight words / Highlight lines, Collapse Unchanged Fragments. The settings are global, shared by every repo as in WebStorm, through `app.settings` from `core-hooks`.
 - F7/⇧F7 keep working across collapsed fragments.
 
 ## Capabilities
@@ -15,4 +15,4 @@ WebStorm's diff highlights changed words, ignores whitespace on request, switche
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/diff-display-modes/**`, plus `public/diff.js` and a new pure module `public/diffmodel.js` (no DOM, unit-testable in node like `public/graph.js`). Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/diff-display-modes/**`, plus `public/diff.js` and a new pure module `public/diffmodel.js` (no DOM, unit-testable in node like `public/graph.js`). Depends on: `feature-modules`, `core-hooks`.

@@ -61,15 +61,19 @@ Selecting a commit in the list SHALL show its changed files. Clicking a file SHA
 - **THEN** the error bar shows git's `rejected` message and the remote `main` is unchanged
 
 ### Requirement: Force Push with lease and confirmation
-The dialog SHALL offer `Force Push`. It SHALL first open a confirm dialog titled `Force Push` with the text `You're going to force push to <remote>/<target>. It may overwrite commits at the remote. Are you sure you want to proceed?` and an OK button `Force Push`. Confirming SHALL run the push with `--force-with-lease`. Cancelling SHALL push nothing.
+The dialog SHALL offer `Force Push` in a dropdown on the `Push` button, as in WebStorm, not as a separate button. Choosing it SHALL first open a confirm dialog titled `Force Push` with the text `You're going to force push to <remote>/<target>. It may overwrite commits at the remote. Are you sure you want to proceed?` and an OK button `Force Push`. Confirming SHALL run the push with `--force-with-lease`. Cancelling SHALL push nothing.
 
 #### Scenario: Force push after amend
-- **WHEN** the pushed HEAD of `main` was amended locally, `origin/main` is up to date, and the user clicks `Force Push` and confirms
+- **WHEN** the pushed HEAD of `main` was amended locally, `origin/main` is up to date, and the user opens the `Push` dropdown, picks `Force Push` and confirms
 - **THEN** the remote `main` equals the amended local commit
 
 #### Scenario: Cancel the confirm
-- **WHEN** the user clicks `Force Push` and presses Esc in the confirm
+- **WHEN** the user picks `Force Push` from the `Push` dropdown and presses Esc in the confirm
 - **THEN** the remote `main` is unchanged and the Push dialog is still open
+
+#### Scenario: No separate Force Push button
+- **WHEN** the Push dialog is open
+- **THEN** its button row holds `Push` (with its dropdown) and `Cancel`, and no `Force Push` button
 
 #### Scenario: Stale lease
 - **WHEN** someone else pushed to `main` after the last fetch and the user force pushes

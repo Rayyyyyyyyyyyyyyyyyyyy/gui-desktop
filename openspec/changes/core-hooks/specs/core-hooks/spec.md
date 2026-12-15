@@ -47,4 +47,11 @@
 
 #### Scenario: Optional service
 - **WHEN** rebase-engine provides `rebase.interactive` and pull-merge-rebase-dialogs calls `app.use('rebase.interactive')` when the user checks `--interactive`
-- **THEN** it gets the function. With rebase-engine absent it gets undefined, and the dialog disables that option
+- **THEN** it gets the function. With rebase-engine absent it gets undefined, and the dialog omits that option
+
+### Requirement: Commit message actions
+`app.addMessageAction({ id, title, icon, run })` SHALL add an icon button to the commit message box's toolbar, the way WebStorm's `Vcs.MessageActionGroup` does. Hovering shows `title`, and clicking calls `run()`. Adding an id twice SHALL replace the earlier button.
+
+#### Scenario: History button
+- **WHEN** a feature adds `{ id: 'history', title: 'Commit Message History', icon: '⏱' }`
+- **THEN** the message box toolbar shows that button, and clicking it calls the feature's `run`

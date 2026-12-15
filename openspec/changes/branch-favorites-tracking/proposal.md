@@ -15,4 +15,4 @@ WebStorm stars favourite branches and shows incoming and outgoing commit counts.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/branch-favorites-tracking/**`, plus `public/branches.js` (it holds the popup, the toolbar branch widget and the log branch tree) and `public/branchmodel.js` (created by `branches-popup-layout`). `public/log.js` is not touched: the branch tree is not in it. Depends on: `branches-popup-layout`.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/branch-favorites-tracking/**`, plus `public/branches.js` (it holds the popup, the toolbar branch widget and the log branch tree) and `public/branchmodel.js` (created by `branches-popup-layout`). `public/log.js` is not touched: the branch tree is not in it. Depends on: `branches-popup-layout`, `core-hooks`.

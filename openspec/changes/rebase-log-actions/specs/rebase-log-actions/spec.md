@@ -50,11 +50,15 @@ Squash Commits… SHALL open a dialog titled `Squashed Commit Message` with the 
 - **THEN** the error bar shows git's output and the page shows the rebase state from `repo-state-banner`
 
 ### Requirement: Edit Commit Message for older commits
-`Edit Commit Message…` SHALL be enabled for a single selected commit below HEAD that passes the enablement rule. It SHALL open a dialog titled `Edit Commit Message` with the message `Edit message for commit <short hash> by <author>` and the full message prefilled. On OK it SHALL run a plan that `reword`s only that commit. HEAD keeps its existing amend behaviour.
+This feature SHALL replace core's `Edit Commit Message…` with `contribute('commit', [item], { anchor: 'replace', relativeTo: 'Edit Commit Message…' })`, so the menu shows one item in core's position. It SHALL be enabled for HEAD and for a single selected commit below HEAD that passes the enablement rule. It SHALL open a dialog titled `Edit Commit Message` with the message `Edit message for commit <short hash> by <author>` and the full message prefilled. On OK it SHALL run a plan that `reword`s only that commit. For HEAD it SHALL keep core's behaviour: prefill from core op `headMessage` and amend with core op `reword`.
 
 #### Scenario: Reword a commit below HEAD
 - **WHEN** the user right-clicks `c2`, clicks `Edit Commit Message…`, and submits `two, better`
 - **THEN** `git log --format=%s` prints `c4`, `c3`, `two, better`, `c1`, and the tree equals the old HEAD's
+
+#### Scenario: One item, HEAD still amends
+- **WHEN** the user right-clicks HEAD `c4`
+- **THEN** the menu has exactly one `Edit Commit Message…`, and submitting `four, better` makes HEAD's subject `four, better` with parent `c3`
 
 #### Scenario: Reword a pushed commit asks first
 - **WHEN** `origin/main` contains `c2`, and the user rewords `c2` and clicks `Cancel` in `Rebasing Published Commit`
@@ -65,7 +69,7 @@ Squash Commits… SHALL open a dialog titled `Squashed Commit Message` with the 
 - **THEN** the error bar shows `commit message is empty` and HEAD's hash is unchanged
 
 ### Requirement: Fixup and Squash Into
-`Fixup…` SHALL set the commit message box to `fixup! <subject of the clicked commit>` and focus it. `Squash Into…` SHALL do the same with `squash! <subject>`. Neither SHALL change the repo. The user then commits the checked changes as usual.
+`Fixup…` SHALL call `app.setMessage('fixup! <subject of the clicked commit>')` and then `app.focusMessage()`. `Squash Into…` SHALL do the same with `squash! <subject>`. Neither SHALL change the repo. The user then commits the checked changes as usual.
 
 #### Scenario: Fixup prefills the message
 - **WHEN** the user right-clicks `c2` (subject `two`) and clicks `Fixup…`

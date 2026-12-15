@@ -32,6 +32,8 @@
    The client keeps `recent` names that are current local branches, minus the current one, first 5.
 5. **UI contribution points.** All in `#branchPopup` (owned by `branches.js`). `New Branch…` runs `resolve(MENUS.main, ctx())`'s `New Branch…` item, so the dialog and its enabled rule stay one action. A tag row opens `openMenu` with `Checkout` and the `New Branch from '<tag>'…` item from `resolve(MENUS.branch, ctx({ branch: { name: tag, remote: false, current: false } }))`. Group expand state is a module-level `Set`, so it lasts for the app session. Highlights are `<mark class="bp-match">` around matched characters, with every segment passed through `esc`.
 
+   The feature's `install` also calls `app.contribute('main', [{ label: 'Checkout Tag or Revision…', run: () => app.checkoutRevision() }], { anchor: 'after', relativeTo: 'New Branch…' })`, so the Git menu and the popup run one action. No other change defines this item.
+
 ## Risks / Trade-offs
 
 - [The reflog holds only checkouts done since it was created, and expires (90 days)] → `Recent` can be short or empty. WebStorm tracks recent branches itself, so its list may differ.
@@ -40,6 +42,5 @@
 
 ## Open Questions
 
-- `pull-merge-rebase-dialogs` also lists `Checkout Tag or Revision… (ref input with completion)`. This design owns the popup entry and the `branchPopupCheckout` op. Should the other change drop the item, or only add completion and a Git-menu entry that calls `app.checkoutRevision`?
 - Does WebStorm's `Recent` include the current branch, and do prefix groups start collapsed? This design excludes the current branch and starts groups collapsed except the one holding the current branch. Check both in the installed app.
 - `app.branchPopupRefs` and `app.checkoutRevision` are new `app` members owned by `branches.js`. Should they be documented in `docs/features.md`? The proposal does not list that file.

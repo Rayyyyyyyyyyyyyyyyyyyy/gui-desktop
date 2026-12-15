@@ -25,7 +25,7 @@
 
 ## 5. Verification
 
-- [ ] 5.1 API tests `features/branch-favorites-tracking/test/favorites.test.js`: Get gives the defaults with no file; Set adds and removes and returns the list; unstarring `main` persists; `refs/tags/v1`, `dev` and a non-boolean `on` → 400 `invalid favorite`; bad JSON → 400 and the file is unchanged; the `diffDisplay` key is kept; the file lands in the common dir from a linked worktree
+- [ ] 5.1 API tests `features/branch-favorites-tracking/test/favorites.test.js`: Get gives the defaults with no file; Set adds and removes and returns the list; unstarring `main` persists; `refs/tags/v1`, `dev` and a non-boolean `on` → 400 `invalid favorite`; bad JSON → 400 and the file is unchanged; the `otherFeature` key is kept; the file lands in the common dir from a linked worktree
 - [ ] 5.2 e2e `features/branch-favorites-tracking/test/favorites.e2e.js`: a repo cloned from a bare remote with `main` 1 ahead and 2 behind after fetch. Assert the toolbar reads `main ↙2 ↗1` and the popup row shows `↙2 ↗1`; star `dev` and see it listed first after `main` while the popup stays open; restart the server, reopen, and `dev` is still starred; in the branch tree, expand `feature` and click `a` to filter the log. Screenshots (≤2): the popup with stars and counts, the grouped branch tree
 - [ ] 5.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
 - [ ] 5.4 `npm test` and `npm run e2e` pass; commit

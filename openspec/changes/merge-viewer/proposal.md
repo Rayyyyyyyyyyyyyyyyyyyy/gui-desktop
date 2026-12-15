@@ -15,4 +15,4 @@ WebStorm's 3-way merge tool resolves conflicts chunk by chunk without leaving th
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/merge-viewer/**` only. Depends on: `conflict-list`.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/merge-viewer/**` only. Depends on: `conflict-list`, `core-hooks`.

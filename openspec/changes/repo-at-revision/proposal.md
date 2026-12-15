@@ -14,4 +14,4 @@ WebStorm can browse the whole repository as it was at a commit.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/repo-at-revision/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/repo-at-revision/**` only. Depends on: `feature-modules`, `core-hooks`.

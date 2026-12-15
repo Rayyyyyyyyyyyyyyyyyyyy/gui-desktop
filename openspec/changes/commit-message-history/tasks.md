@@ -1,12 +1,13 @@
 ## 1. Server op
 
+- [ ] 0.1 Add the `Commit Message History` button via `app.addMessageAction`, opening the same popup as ⌥⌘↓
+
 - [ ] 1.1 `features/commit-message-history/server.js`: `commitMessageHistory` per design.md (unborn → `[]`, identity from `git var GIT_AUTHOR_IDENT`, email match in JS, dedupe, 25 max)
 
-## 2. Core message box
+## 2. Client
 
-- [ ] 2.1 `public/changes.js`: session list filled after a successful commit
-- [ ] 2.2 `public/changes.js`: `Commit Message History` button after `Amend`, ⌥⌘↓ keydown on `#message`, popup through `openMenu`, `No messages` when empty, pick replaces the box and focuses it
-- [ ] 2.3 Core e2e `test/app.e2e.js` still passes with no features loaded
+- [ ] 2.1 `features/commit-message-history/client.js`: `app.onRefresh` session list (HEAD moved onto the previous head → add its message)
+- [ ] 2.2 `bindKey('message', 'Alt+Meta+ArrowDown', …)`: popup through `app.openMenu`, `No messages` when empty, pick calls `app.setMessage` and `app.focusMessage()`
 
 ## 3. Ledger alias
 

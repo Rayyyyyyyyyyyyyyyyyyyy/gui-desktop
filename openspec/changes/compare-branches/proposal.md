@@ -14,4 +14,4 @@ WebStorm's branch menu compares branches and shows the diff of a branch against 
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/compare-branches/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/compare-branches/**` only. Depends on: `feature-modules`, `core-hooks`.

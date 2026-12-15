@@ -1,6 +1,6 @@
 ## Context
 
-`parseStatus` maps unmerged codes (`UU`, `AA`, `DU`…) to `M`, so a conflicted file looks like an ordinary change. Core `commit` refuses during any in-progress operation, which keeps `MERGE_HEAD` safe but makes a merge impossible to finish here. This change adds WebStorm's conflict list, Accept Yours / Accept Theirs, and the one core edit that lets a resolved merge be committed. `merge-viewer` adds the 3-way tool later through a hook defined here.
+`parseStatus` maps unmerged codes (`UU`, `AA`, `DU`…) to `M`, so a conflicted file looks like an ordinary change. Core `commit` refuses during any in-progress operation, which keeps `MERGE_HEAD` safe but makes a merge impossible to finish here. This change adds WebStorm's conflict list, Accept Yours / Accept Theirs, and the one core edit that lets a resolved merge be committed. `merge-viewer` adds the 3-way tool later as the `merge.tool` service (`app.provide`/`app.use` from `core-hooks`).
 
 ## Goals / Non-Goals
 
@@ -29,9 +29,9 @@
    - `app.contribute('change', [Merge…, Accept Theirs, Accept Yours, '-'], { anchor: 'first' })`, each `visible: (ctx) => ctx.files.length && ctx.files.every(isConflict)`.
    - `app.contribute('main', ['-', Resolve Conflicts…], { anchor: 'after', relativeTo: 'Fetch' })`. Features install in name order, so `repo-state-banner`'s Merge ▸ / Rebase ▸, inserted after Fetch later, land above it.
    - The `Conflicts` dialog is a feature-owned modal (`.modal` / `.dialog` classes from `public/style.css`, table under `.conflict-*`), because `app.dialog` has no table with per-row selection. Accept buttons call `conflictAccept`, then `app.refresh()` in `finally`, then reload the table.
-   - The Merge Conflicts group in the Changes tree: see Open Questions.
+   - The Merge Conflicts group: `app.addChangesGroup({ id: 'conflicts', title: 'Merge Conflicts', order: 'first', checkable: false, match: (change) => conflicts.has(change.path) })` in `install`. Core keeps matched files out of Changes and never sends them to commit. Right-click opens the `change` menu, so the Conflicts group items above apply. The group header has no Resolve link, because `addChangesGroup` takes no header actions. Resolve Conflicts… stays in the Git menu.
 
-5. **Merge tool hook.** `features/conflict-list/ui/merge-tool.js` exports `mergeTool = { open: null }`. An ES module is one instance per URL, so `merge-viewer` imports the same object and sets `open`. The dependency points the way the plan already does (`merge-viewer` → `conflict-list`). No core API is involved. Alternative: a `document` CustomEvent. Rejected because the menu's `enabled` must know synchronously whether a tool exists.
+5. **Merge tool service.** Merge… calls `app.use('merge.tool')` at call time, and its `enabled` checks the same call synchronously. The service is `async (path) => boolean`, true when the file was resolved. `merge-viewer` provides it. With no provider, Merge… is disabled.
 
 6. **Accept does not confirm.** WebStorm does not confirm either. Accepting a side is the user's explicit resolution, and the overwritten file holds conflict markers, not committed work.
 
@@ -43,7 +43,5 @@
 
 ## Open Questions
 
-- **Merge Conflicts group needs a core hook.** `docs/features.md` has no way to add a group to the Changes tree or to hide rows from the `Changes` group, and its Limits forbid touching core elements outside `app`. Options: (a) approve a `public/changes.js` edit (for example `app.changesGroup({ title, filter, link })`), added to this proposal's core files; (b) drop the group and rely on the Changes menu, the Git menu and a `Merge Conflicts (n) · Resolve` banner via `app.banner`. Tasks group 3 waits for this decision.
-- Core `commit` is the only core edit the proposal names. `docs/features.md` says any other core edit needs the user's approval. Option (a) above would be a second one.
 - When every conflict was resolved to "yours", the Changes tree has no files to check. The server accepts an empty selection during a merge, but whether the core Commit button sends an empty list is not documented.
 - WebStorm titles the columns `Yours (<branch>)` and `Theirs (<branch>)` when the branches are known. This design uses plain `Yours` and `Theirs`.

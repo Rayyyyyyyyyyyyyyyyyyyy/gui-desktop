@@ -68,7 +68,11 @@ With the popup open and focus in the search field, ↑ and ↓ SHALL move the ac
 - **THEN** `git branch --show-current` prints `hotfix` and `hotfix` points at `v1`
 
 ### Requirement: Checkout Tag or Revision…
-`Checkout Tag or Revision…` SHALL open a dialog with one text field, then run `git checkout <ref> --`. A ref starting with `-` SHALL be rejected with `invalid ref: <ref>`. git's error, such as an unknown ref or local changes that would be overwritten, SHALL be shown in the error bar, and HEAD SHALL stay where it was.
+The Git menu (`main`) SHALL also show `Checkout Tag or Revision…` right after `New Branch…`, running the same action as the popup entry. `Checkout Tag or Revision…` SHALL open a dialog with one text field, then run `git checkout <ref> --`. A ref starting with `-` SHALL be rejected with `invalid ref: <ref>`. git's error, such as an unknown ref or local changes that would be overwritten, SHALL be shown in the error bar, and HEAD SHALL stay where it was.
+
+#### Scenario: From the Git menu
+- **WHEN** the user opens the Git menu
+- **THEN** `Checkout Tag or Revision…` follows `New Branch…`, and choosing it opens the same dialog as the popup entry
 
 #### Scenario: Checkout by hash
 - **WHEN** the user enters the short hash of the previous commit

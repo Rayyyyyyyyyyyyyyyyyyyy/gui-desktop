@@ -46,7 +46,7 @@ A stopped merge, rebase, cherry-pick or revert can today only be finished in a t
 
 4. **Continue uses a substituting editor, not `true`.** `GIT_EDITOR` is a shell function that reads the hash of the last line of `rebase-merge/done` and copies `<git-path gui-rebase-messages>/<hash>` over the message file when it exists, and otherwise leaves the message unchanged. Without that file it behaves like `GIT_EDITOR=true`. `rebase-engine` writes those files, so a reword planned after a conflicting commit still gets its new message when the user clicks Continue Rebase here. Alternative: `GIT_EDITOR=true`. Rejected because the planned message would be silently lost.
 
-5. **Skip Commit confirms.** WebStorm does not ask. The spec-writing rules require a confirm for data loss, and skip drops the stopped commit's changes from the result.
+5. **Skip Commit keeps its confirm.** WebStorm does not ask, but skip drops the stopped commit's changes from the result, and there is no undo for that in this app. The user approved keeping the confirm for that reason (2026-12-15).
 
 ## Risks / Trade-offs
 

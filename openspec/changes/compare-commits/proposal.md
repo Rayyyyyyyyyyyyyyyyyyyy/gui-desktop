@@ -15,4 +15,4 @@ WebStorm compares any two versions of the repository or a file. Here only one co
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/compare-commits/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/compare-commits/**` only. Depends on: `feature-modules`, `core-hooks`.

@@ -21,7 +21,7 @@ WebStorm stashes from Git ▸ Uncommitted Changes ▸ and from a Stash tab in th
    | op | body | git |
    |---|---|---|
    | `stashList` | — | `stash list --format=…` |
-   | `stashPush` | `{ message?, keepIndex?, includeUntracked? }` | `rev-parse -q --verify refs/stash` before and after `stash push [-m <message>] [--keep-index] [--include-untracked]`. Unchanged → fail `No local changes to save` (git exits 0 in that case) |
+   | `stashPush` | `{ message?, keepIndex? }` | `rev-parse -q --verify refs/stash` before and after `stash push [-m <message>] [--keep-index]`. Unchanged → fail `No local changes to save` (git exits 0 in that case) |
    | `stashUnstash` | `{ ref, pop?, index?, branch? }` | `branch` → `stash branch <ref(branch)> <ref>`; else `stash pop\|apply [--index] <ref>` |
    | `stashDrop` | `{ ref }` | `stash drop <ref>` |
    | `stashClear` | — | `stash clear` |
@@ -35,7 +35,7 @@ WebStorm stashes from Git ▸ Uncommitted Changes ▸ and from a Stash tab in th
    - `app.addTab('commit', { id: 'stash', title: 'Stash', render })` in `install`. The tab is not closable. Show Git Stash calls `app.showTab('commit', 'stash')`. An `app.onRefresh` hook re-renders it while it is visible.
    - Selecting a stash calls `app.showChanges({ title: ref, files, diffFor: (f) => app.api('stashDiff', { ref, path: f.path }) })`.
    - Right-click a row: `app.openMenu(app.resolve(STASH_MENU, { stash }), x, y)`. ⌫ is a `keydown` listener on the tab's own list element, because `bindKey` has no stash scope.
-   - Dialogs use `app.dialog`. Stash: `message: 'Current branch: <b>'`, fields `message` (text, `Message:`), `keepIndex` and `includeUntracked` (checkbox), ok `Create Stash`. Unstash: field `ref` (radio, label `Stashes:`, options `{ value: ref, label: ref, hint: message }`), `pop`, `index` (checkbox), `branch` (text, `As new branch:`), ok `Apply Stash`.
+   - Dialogs use `app.dialog`. Stash: `message: 'Current branch: <b>'`, fields `message` (text, `Message:`) and `keepIndex` (checkbox), ok `Create Stash`. There is no Include untracked option: WebStorm 2024.3's dialog has only Message and Keep index. `stashFiles` and `stashDiff` still read `^3`, so a stash made with `git stash -u` in a terminal shows its untracked files. Unstash: field `ref` (radio, label `Stashes:`, options `{ value: ref, label: ref, hint: message }`), `pop`, `index` (checkbox), `branch` (text, `As new branch:`), ok `Apply Stash`.
    - Every action refreshes in `finally`.
 
 4. **Drop and Clear confirm, Pop and Apply do not.** Drop and Clear delete stash commits. Pop only deletes after a clean apply, and git keeps the stash on conflict.
@@ -47,7 +47,6 @@ WebStorm stashes from Git ▸ Uncommitted Changes ▸ and from a Stash tab in th
 
 ## Open Questions
 
-- `Include untracked` is not a WebStorm label: WebStorm 2024.3's Stash dialog has only Message and Keep index. The proposal asks for it. Keep it, or drop it for strict parity?
 - WebStorm's Unstash button text switches between `Apply Stash`, `Pop Stash` and `Branch` as the checkboxes change. `app.dialog` has a fixed `ok` label, so it stays `Apply Stash`.
 - Rollback… belongs in WebStorm's Uncommitted Changes ▸ too. Only this feature can add to the submenu it owns. Adding a `Rollback…` item that calls `app.rollback()` would complete the group, but the proposal does not list it.
 - Anchor order: `patches`, `pull-merge-rebase-dialogs` and `remotes-clone` may also contribute after `New Tag…` or last. Features install in name order, so `stash` (installed last) lands directly after `New Tag…`, above Reset HEAD… and Patch ▸. WebStorm puts Uncommitted Changes ▸ below them. Fixing that needs a cross-feature anchor once those features are merged.

@@ -77,7 +77,7 @@ The `changesBrowser` menu SHALL offer `History Up to Here`, enabled only when ex
 - **THEN** a history tab opens with 2 rows, `edit a` and `add a`
 
 ### Requirement: History row context menu
-Right-clicking a history row SHALL open the `changesBrowser` menu with ctx `{ commit: <row>, files: [{ path: <row path>, kind: <row kind> }] }`, so every item contributed to that menu works on history rows.
+Right-clicking a history row SHALL open the `changesBrowser` menu through `app.openMenuById('changesBrowser', { commit: <row>, files: [{ path: <row path>, kind: <row kind> }] }, x, y)`, so every item contributed to that menu works on history rows.
 
 #### Scenario: Right-click a history row
 - **WHEN** the user right-clicks the `edit a` row in `History: b.txt`

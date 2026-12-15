@@ -70,21 +70,13 @@ F7 SHALL scroll to the next hunk and ⇧F7 to the previous hunk in both viewers,
 - **WHEN** the two-hunk diff of `a.txt` is shown collapsed, scrolled to the top, and the user presses F7 twice
 - **THEN** the second hunk's header row is at the top of the diff pane
 
-### Requirement: Settings persist per repository
-The four settings SHALL be saved in `<git common dir>/gui-desktop.json` under the key `diffDisplay` and SHALL be restored when the repo is opened again, after a server restart. Saving SHALL keep every other key in that file. The server SHALL reject an unknown setting name or value with 400 `invalid diff setting: <name>`. If the file exists but is not valid JSON, reading and saving SHALL fail with `gui-desktop.json is not valid JSON` and the file SHALL stay unchanged.
+### Requirement: Settings are global
+The four settings SHALL be saved with `app.settings.set('diffDisplay', view)` and restored with `app.settings.get('diffDisplay')`, so they are shared by every repo and window and survive restarts, as in WebStorm. A stored field that is not a legal value SHALL fall back to its default, field by field. No repository file SHALL be written.
 
-#### Scenario: Restored after restart
-- **WHEN** the user picks `Unified viewer` and `Ignore whitespaces`, the server is restarted, and the repo is opened again
-- **THEN** the toolbar shows `Unified viewer` and `Ignore whitespaces`, and `.git/gui-desktop.json` holds `"diffDisplay"` with `"viewer": "unified"`
+#### Scenario: Restored after restart in another repo
+- **WHEN** the user picks `Unified viewer` and `Ignore whitespaces`, the server is restarted with the same `stateDir`, and a different repo is opened
+- **THEN** the toolbar shows `Unified viewer` and `Ignore whitespaces`, and that repo's `.git` holds no `gui-desktop.json`
 
-#### Scenario: Other keys kept
-- **WHEN** `.git/gui-desktop.json` holds `{"favorites":["refs/heads/main"]}` and the user changes the viewer
-- **THEN** the file still holds `"favorites": ["refs/heads/main"]`
-
-#### Scenario: Invalid value rejected
-- **WHEN** `diffDisplaySet` is called with `{ settings: { viewer: 'tabs' } }`
-- **THEN** the API answers 400 `invalid diff setting: viewer` and the file is unchanged
-
-#### Scenario: Corrupt settings file
-- **WHEN** `.git/gui-desktop.json` contains `{oops` and the repo is opened
-- **THEN** the error bar shows `gui-desktop.json is not valid JSON`, the toolbar shows the defaults, and changing a setting leaves the file as `{oops`
+#### Scenario: Invalid stored value ignored
+- **WHEN** `app.settings.get('diffDisplay')` resolves to `{ viewer: 'tabs', collapse: false }`
+- **THEN** the toolbar shows `Side-by-side viewer` and `Collapse Unchanged Fragments` is not pressed

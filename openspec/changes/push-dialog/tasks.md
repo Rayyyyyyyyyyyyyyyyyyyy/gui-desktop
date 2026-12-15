@@ -7,7 +7,7 @@
 
 - [ ] 2.1 `features/push-dialog/ui/dialog.js`: modal with branch row, remote select, target input, `New` marker, commit list, files list, diff pane via `app.renderDiff`
 - [ ] 2.2 Commit selection loads `commitDetails`; file click loads `commitDiff`; target edits refetch `pushPreview`
-- [ ] 2.3 `Push tags` checkbox with `All` / `Current Branch`; `Push`, `Force Push` (confirm through `app.dialog`), `Cancel`; Esc and ⌘↩; key propagation stopped
+- [ ] 2.3 `Push tags` checkbox with `All` / `Current Branch`; `Push` with a ▾ dropdown holding `Force Push` (confirm through `app.dialog`), `Cancel`; Esc and ⌘↩; key propagation stopped
 - [ ] 2.4 `features/push-dialog/client.js`: `install(app)` sets `app.push`; no top-level DOM access, so `test/menu.test.js` still passes
 
 ## 3. Tests and verification

@@ -15,7 +15,7 @@
 - [ ] 3.1 `change` menu: `Show History` before `Refresh`, enabled for exactly one non-unversioned file
 - [ ] 3.2 `main` menu: `Show History` last, through the `File path:` dialog; Cancel does nothing
 - [ ] 3.3 `changesBrowser` menu: `History Up to Here`, enabled for exactly one file, opens the history from `ctx.commit.hash`
-- [ ] 3.4 Row right-click opens the `changesBrowser` menu with the row as `ctx.commit` (see Open Questions in design.md); commit
+- [ ] 3.4 Row right-click calls `app.openMenuById('changesBrowser', { commit: row, files }, x, y)`; commit
 
 ## 4. Tests and ledger
 

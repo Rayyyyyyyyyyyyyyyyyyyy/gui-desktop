@@ -14,4 +14,4 @@ WebStorm's diff is syntax-coloured.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/diff-syntax/**`, plus `public/diff.js`. Depends on: `diff-chunk-revert`.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/diff-syntax/**`, plus `public/diff.js`. Depends on: `diff-chunk-revert`, `core-hooks`.

@@ -1,6 +1,6 @@
 ## Context
 
-`public/branches.js` holds the toolbar branch button (its label is set in an `onRefresh` hook), the popup (after `branches-popup-layout`: rows from `popupRows` in `public/branchmodel.js`) and the log branch tree (`#branchTree`, flat Local/Remote). The core `branches` op already returns `track` from `%(upstream:track)` (for example `[ahead 1, behind 2]` or `[gone]`), so no new git call is needed for the counts. `diff-display-modes` already stores `diffDisplay` in `<git common dir>/gui-desktop.json`. The core e2e runs without features.
+`public/branches.js` holds the toolbar branch button (its label is set in an `onRefresh` hook), the popup (after `branches-popup-layout`: rows from `popupRows` in `public/branchmodel.js`) and the log branch tree (`#branchTree`, flat Local/Remote). The core `branches` op already returns `track` from `%(upstream:track)` (for example `[ahead 1, behind 2]` or `[gone]`), so no new git call is needed for the counts. This feature creates `<git common dir>/gui-desktop.json` (per-repo state; global UI settings use `app.settings`). The core e2e runs without features.
 
 ## Goals / Non-Goals
 
@@ -19,7 +19,7 @@
 1. **Data shape.** A favorite is a full ref name (`refs/heads/x`, `refs/remotes/origin/x`), so a local and a remote branch with the same short name stay distinct. Saved favorites are `string[]` under the `favorites` key. A missing key means the defaults `['refs/heads/main', 'refs/heads/master']`. The first save writes the full list, so unstarring a default persists. Tracking is `parseTrack(track) → { incoming, outgoing } | null`.
 2. **Pure logic added to `public/branchmodel.js`**: `parseTrack`, `refName(branch)`, `isFavorite(favs, branch)`, and an `favorites` argument to `popupRows` (and the tree's row builder, which reuses `groupByPrefix`), which pulls favorites out of their groups to the top of the section in the order of the spec.
 3. **Core default, feature replaces.** `branches.js` adds `app.branchFavorites = null`. When null, no star is shown and the order is unchanged. The feature's `install` assigns `{ get: () => app.api('branchFavoritesGet'), set: (refname, on) => app.api('branchFavoritesSet', { refname, on }) }`. `branches.js` loads the list in its refresh hook (one op call per refresh), keeps it in a module variable, and after a star click re-renders from the list returned by `set`.
-4. **Ops** (`features/branch-favorites-tracking/server.js`; same file, same rules as `diff-display-modes`: one top-level key per feature, synchronous read-modify-write, write to `.tmp` and rename, bad JSON fails without writing):
+4. **Ops** (`features/branch-favorites-tracking/server.js`; same file, one top-level key per feature so other per-repo features can share the file, synchronous read-modify-write, write to `.tmp` and rename, bad JSON fails without writing):
 
    | Op | Body | Does |
    |---|---|---|

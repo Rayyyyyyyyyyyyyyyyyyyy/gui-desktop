@@ -15,4 +15,4 @@ A merge, rebase, cherry-pick or revert left in progress can only be finished or 
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/repo-state-banner/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/repo-state-banner/**` only. Depends on: `feature-modules`, `core-hooks`.

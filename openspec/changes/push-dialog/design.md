@@ -30,7 +30,7 @@ Core `push` runs `git push` (or `git push -u <first remote> HEAD`) with no previ
 
 3. **Client** (`features/push-dialog/client.js`, `ui/dialog.js`):
    - `install(app)` does `app.push = () => openPushDialog(app)`. Nothing else is registered: the four entry points already call `app.push()`.
-   - The dialog is a feature-owned modal (`.push-dialog`), because `app.dialog` only renders form fields. Layout: the branch row with a remote `<select>` and target `<input>`, the `New` marker, the commit list on the left, the selected commit's files on the right, the diff below via `app.renderDiff(el, diff)`. A `Push tags` checkbox with an `All` / `Current Branch` select. Buttons `Push` (primary), `Force Push`, `Cancel`.
+   - The dialog is a feature-owned modal (`.push-dialog`), because `app.dialog` only renders form fields. Layout: the branch row with a remote `<select>` and target `<input>`, the `New` marker, the commit list on the left, the selected commit's files on the right, the diff below via `app.renderDiff(el, diff)`. A `Push tags` checkbox with an `All` / `Current Branch` select. Buttons `Push` (primary) with a ▾ dropdown that holds `Force Push`, as in WebStorm, and `Cancel`. The dropdown opens with `app.openMenu(app.resolve([{ label: 'Force Push', run }], {}), x, y)` under the button.
    - Keys: Esc cancels and ⌘↩ pushes. The modal handles keydown on itself and stops propagation so core global bindings (Escape, F7, ⌘⇧K) do not fire beneath it. While the core confirm dialog is open, the modal ignores keys.
    - Force Push: `app.dialog({ title: 'Force Push', message: "You're going to force push to <remote>/<target>. It may overwrite commits at the remote. Are you sure you want to proceed?", ok: 'Force Push' })`.
    - Every repo string goes through `app.esc`. Push runs in `try … finally app.refresh()`; failures go to `app.showError`.
@@ -45,4 +45,3 @@ Core `push` runs `git push` (or `git push -u <first remote> HEAD`) with no previ
 
 - WebStorm's exact mapping of `Push tags` `Current Branch` to git args is inferred (`--follow-tags`), not verified in its source.
 - The empty-list text `Nothing to push` is ours. No matching WebStorm string was found in `DvcsBundle`.
-- WebStorm puts `Force Push` in a dropdown on the Push button. Here it is a separate button.

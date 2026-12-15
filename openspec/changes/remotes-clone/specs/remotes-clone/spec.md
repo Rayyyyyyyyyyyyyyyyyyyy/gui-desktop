@@ -39,11 +39,11 @@ The Git menu (`main`) SHALL show `Unshallow Repository` right after `Fetch`, vis
 - **THEN** the error bar shows `invalid url: ` and no remote is added
 
 ### Requirement: Clone
-`Clone…` SHALL open a dialog titled `Clone Repository` with `URL:` and `Directory:` fields. The directory SHALL default to the current repo's parent directory joined with the URL's last path segment minus `.git`, and SHALL be absolute. OK SHALL run `git clone -- <url> <directory>` and, on success, load the cloned repo in the current window.
+`Clone…` SHALL open a dialog titled `Clone Repository` with `URL:` and `Directory:` fields. The directory SHALL default to the current repo's parent directory joined with the URL's last path segment minus `.git`, and SHALL be absolute. OK SHALL run `git clone -- <url> <directory>` and, on success, call `app.openRepo(directory)`, which loads the cloned repo in the current window and adds it to Open Recent.
 
 #### Scenario: Clone a local repository
 - **WHEN** the user clones the path of another local repo `src` into `<tmp>/dst`
-- **THEN** `<tmp>/dst/.git` exists, the window shows `dst`'s log, and the toolbar shows its current branch
+- **THEN** `<tmp>/dst/.git` exists, the window shows `dst`'s log, the toolbar shows its current branch, and File ▸ Open Recent lists `<tmp>/dst` first
 
 #### Scenario: Directory not empty
 - **WHEN** the directory already exists and holds a file

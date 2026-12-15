@@ -16,7 +16,7 @@ A plan SHALL be `{ base, rows }`, where `base` is the parent of the oldest commi
 - **THEN** it returns `{ C: 'AB' }`
 
 ### Requirement: Load a plan
-The `rebasePlan` op SHALL take `{ hash }` and return the plan for `hash` up to HEAD, each row `pick` with the commit's full message, plus `pushed: hash[]` for the commits in the range that any remote-tracking branch contains. It SHALL fail with `Cannot rebase during <merge|rebase|cherry-pick|revert>` while that operation is in progress, `The commit is not in the current branch` when `hash` is not an ancestor of HEAD, and `Commit <short> has <n> parents` when any commit in the range, `hash` included, does not have exactly one parent.
+The `rebasePlan` op SHALL take `{ hash }` and return the plan for `hash` up to HEAD, or take `{ onto }` and return the plan for `<onto>..HEAD` with `base` set to `onto`'s commit. Each row SHALL be `pick` with the commit's full message. The result SHALL also hold `pushed: hash[]` for the commits in the range that any remote-tracking branch contains, and `moved`, true when `base` is not the parent of the oldest row. When `moved` is true every row counts as rewritten for the published check. It SHALL fail with `Cannot rebase during <merge|rebase|cherry-pick|revert>` while that operation is in progress, `The commit is not in the current branch` when `hash` is not an ancestor of HEAD, and `Commit <short> has <n> parents` when any commit in the range, `hash` included, does not have exactly one parent.
 
 #### Scenario: Linear range
 - **WHEN** `main` has commits `c1`, `c2`, `c3` (newest) and `rebasePlan { hash: c2 }` runs
@@ -25,6 +25,10 @@ The `rebasePlan` op SHALL take `{ hash }` and return the plan for `hash` up to H
 #### Scenario: Pushed commits are marked
 - **WHEN** `origin/main` points at `c2` and `rebasePlan { hash: c2 }` runs
 - **THEN** `pushed` is `[c2]`
+
+#### Scenario: Plan onto another branch
+- **WHEN** `feat` is checked out with commits `f1`, `f2` on top of `c1`, `main` has `c2` on top of `c1`, and `rebasePlan { onto: 'main' }` runs
+- **THEN** it returns `base: <c2 hash>`, rows `pick f1`, `pick f2`, and `moved: true`
 
 #### Scenario: Refusals
 - **WHEN** `rebasePlan` runs on a commit of another branch, on a range containing a merge commit, on the root commit, and during a stopped merge
@@ -91,6 +95,13 @@ The log's commit menu SHALL have **Interactively Rebase from Here…** before `P
 #### Scenario: Conflict leaves the rebase to the banner
 - **WHEN** Start Rebasing stops on a conflict
 - **THEN** the dialog closes, the error bar shows git's output, and the page refreshes into the rebase state
+
+### Requirement: Interactive rebase service
+`install` SHALL call `app.provide('rebase.interactive', fn)`. `fn(onto)` SHALL open the `Rebasing Commits` dialog for the plan from `rebasePlan { onto }`. Start Rebasing SHALL rebase those commits onto `onto` with the same confirms and runner as the log entry.
+
+#### Scenario: Another feature opens the dialog
+- **WHEN** `feat` has commits `f1`, `f2` that `main` lacks and a feature calls `app.use('rebase.interactive')('main')`
+- **THEN** a `Rebasing Commits` dialog lists `f2` above `f1`, and Start Rebasing leaves `git merge-base --is-ancestor main feat` succeeding
 
 ### Requirement: Destructive plans confirm
 Before running, a plan that drops commits SHALL confirm with title `Drop Commits` and a message naming each dropped commit's short hash and subject. A plan that rewrites a commit listed in `pushed` SHALL confirm with title `Rebasing Published Commit`, a message naming the pushed commits followed by `Rebasing them would duplicate commits, which is not recommended and most likely unwanted.`, and the button `Rebase Anyway`. Cancel in either confirm SHALL return to the dialog and run nothing.

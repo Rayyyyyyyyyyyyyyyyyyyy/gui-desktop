@@ -11,19 +11,15 @@ In the local diff of a file of kind `M` that exists in HEAD, each hunk header ro
 - **WHEN** the user selects a file that `Add to VCS` turned into kind `A`
 - **THEN** its hunk header has no `Revert` button
 
-### Requirement: Revert a chunk after confirmation
-Clicking `»` SHALL open a confirm dialog titled `Revert Chunk?` whose message names the file and the hunk's new-side line range, for example `Lines 4–10 of a.txt will be restored from HEAD. Local changes in them will be lost.`, with a `Revert` button. On `Revert`, the server SHALL reverse-apply exactly that hunk to the working tree and leave the index and the other hunks untouched, and the app SHALL refresh. Cancel or Esc SHALL change nothing.
+### Requirement: Revert a chunk without confirmation
+Clicking `»` SHALL revert at once with no confirm dialog, as in WebStorm. The server SHALL reverse-apply exactly that hunk to the working tree and leave the index and the other hunks untouched, and the app SHALL refresh. The Undo banner is the way back.
 
 #### Scenario: Revert the first of two hunks
-- **WHEN** `a.txt` has changes at lines 5 and 35, and the user clicks `»` on the first hunk and confirms
-- **THEN** the worktree `a.txt` has line 5 as in HEAD and still has the line-35 change, and the diff shows one hunk
-
-#### Scenario: Cancel
-- **WHEN** the user clicks `»` and presses Esc in the dialog
-- **THEN** `git diff -- a.txt` is unchanged
+- **WHEN** `a.txt` has changes at lines 5 and 35, and the user clicks `»` on the first hunk
+- **THEN** no dialog opens, the worktree `a.txt` has line 5 as in HEAD and still has the line-35 change, and the diff shows one hunk
 
 #### Scenario: Hunk changed since the diff was shown
-- **WHEN** the file changes on disk inside that hunk after the diff loaded, and the user confirms the revert
+- **WHEN** the file changes on disk inside that hunk after the diff loaded, and the user clicks `»`
 - **THEN** the error bar shows `a.txt: file changed, refresh` and the file on disk is unchanged
 
 #### Scenario: Server refuses an added file

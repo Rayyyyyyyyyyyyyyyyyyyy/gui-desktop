@@ -1,18 +1,18 @@
 ## Context
 
-`public/diff.js` renders `{ hunks, binary }` side by side with `renderDiff(el, diff, { checked? })` and owns the diff pane (`renderDiffPane`, `jumpHunk`). F7/⇧F7 are core global bindings that call `jumpHunk`, which scrolls to the next `tr.hunk`. Hunk checkbox listeners live in `public/changes.js`. The server listens on a random port, so the page's `localStorage` origin changes on every launch and cannot hold settings. `test/app.e2e.js` runs core with no features (`featuresDir` is a fixture), so core must work when this feature is absent.
+`public/diff.js` renders `{ hunks, binary }` side by side with `renderDiff(el, diff, { checked? })` and owns the diff pane (`renderDiffPane`, `jumpHunk`). F7/⇧F7 are core global bindings that call `jumpHunk`, which scrolls to the next `tr.hunk`. Hunk checkbox listeners live in `public/changes.js`. The server listens on a random port, so the page's `localStorage` origin changes on every launch and cannot hold settings. `core-hooks` adds `app.settings.get/set`, a global store in the Electron userData folder. `test/app.e2e.js` runs core with no features (`featuresDir` is a fixture), so core must work when this feature is absent.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - The four WebStorm view settings with WebStorm's labels, applied to local and changes-browser diffs.
-- Settings that survive a restart.
+- Global settings, shared by every repo and window, that survive a restart, as in WebStorm.
 - Hunk identity, hunk checkboxes and the commit op stay unchanged.
 
 **Non-Goals:**
 - `Ignore whitespaces and empty lines`, `Highlight split changes`, `Highlight symbols`, `Do not highlight`, and the context-lines setting.
 - Expanding fragments of changes-browser diffs (no file text is available for them).
-- A global (all-repos) settings store.
+- Per-repository settings.
 
 ## Decisions
 
@@ -25,27 +25,22 @@
    - `app.setDiffView(partial)`: merges, re-renders the pane. The toolbar calls it through `app`.
    - `app.diffText(path) → Promise<string | null>`: new-side text of a local file; the core default resolves `null`.
 
-   The feature's `client.js` wraps `app.setDiffView` to also call `app.api('diffDisplaySet', { settings: partial })`, replaces `app.diffText` with `app.api('diffDisplayText', { path })`, and loads saved settings in its first `app.onRefresh` hook (install itself makes no call, so `test/menu.test.js`'s stub `app` passes). Without the feature, core shows the toolbar with defaults, fold rows with counts, and nothing persists.
-6. **Ops** (`features/diff-display-modes/server.js`; the settings file is `path.resolve(ctx.cwd, <git rev-parse --git-common-dir>, 'gui-desktop.json')`, shared by linked worktrees):
+   The feature's `client.js` wraps `app.setDiffView` to also call `app.settings.set('diffDisplay', app.diffView)`, replaces `app.diffText` with `app.api('diffDisplayText', { path })`, and loads saved settings with `app.settings.get('diffDisplay')` in its first `app.onRefresh` hook. The stored value is parsed at that boundary: each field that is not a legal `DiffView` value falls back to its default (install itself makes no call, so `test/menu.test.js`'s stub `app` passes). Without the feature, core shows the toolbar with defaults, fold rows with counts, and nothing persists.
+6. **Ops** (`features/diff-display-modes/server.js`). Settings need no op: `app.settings` stores them.
 
    | Op | Body | Does |
    |---|---|---|
-   | `diffDisplayGet` | — | `git rev-parse --git-common-dir`; read the file; return `diffDisplay` merged over the defaults. Missing file → defaults. Bad JSON → fail `gui-desktop.json is not valid JSON` |
-   | `diffDisplaySet` | `{ settings }` | Validate every key and value against `DiffView`, else fail `invalid diff setting: <name>`. Read, set `diffDisplay`, write to `gui-desktop.json.tmp`, `rename` over the file. No `await` between the read and the write, so two ops in one process cannot interleave |
    | `diffDisplayText` | `{ path }` | `ctx.relPath(path)`; `realpath(cwd/path)` must stay under `realpath(cwd)` and be a regular file, else `{ text: null }`; else `{ text }` (utf8). No git call |
 
 7. **UI contribution points.** A toolbar row `#diffToolbar` that `diff.js` renders between `#diffTitle` and `#diffBody`, hidden when `state.current` is null. Its dropdowns are core `button`s that open `openMenu` lists, as WebStorm's diff toolbar does, so core needs no new CSS. The `.word`, `.ws-same`, `.fold` and pressed-toggle rules live in the feature's `style.css`. Fold rows are `tr.fold[data-fragment]`, never `tr.hunk`, so `jumpHunk` skips them unchanged. Selecting a file fetches `app.diffText(path)` once (only for `source: 'local'` with more than zero hunks) and caches it on `state.current` until the next refresh.
 
 ## Risks / Trade-offs
 
-- [Another feature (`branch-favorites-tracking`) also writes `gui-desktop.json`] → each op owns one top-level key and does read-modify-write with synchronous fs calls in the one server process. Bad JSON aborts instead of overwriting.
 - [Fragment counts come from hunk headers. The trailing fragment needs the file length, which is known only for local diffs.] → changes-browser diffs show no trailing fold row.
 - [The default changes core's look: word marks and fold rows appear without the feature] → that is the intended WebStorm default. Core e2e selectors use `tr.hunk` and checkbox labels, which are unchanged.
 - [Without the feature, word marks and fold rows have no styling] → core stays functional, which is all core e2e checks; the feature always ships with the app.
-- [Settings are per repository, while WebStorm's are global] → accepted until core has an app-level settings store.
 
 ## Open Questions
 
-- `docs/features.md` has no API to persist settings or to add controls to the diff pane. This design adds `app.diffView`, `app.setDiffView` and `app.diffText` in `diff.js` (the file this change owns). They are not documented in `docs/features.md`, because two unordered wave-1 changes editing that file would conflict. Should they be documented when the diff changes have landed?
+- `docs/features.md` has no API to add controls to the diff pane. This design adds `app.diffView`, `app.setDiffView` and `app.diffText` in `diff.js` (the file this change owns). They are not documented in `docs/features.md`, because two unordered wave-1 changes editing that file would conflict. Should they be documented when the diff changes have landed?
 - Fold-row text: WebStorm draws a fold marker (`DiffBundle`: "marker: collapsed unchanged lines") and does not state a visible string. `<n> unchanged lines` is this design's choice. Check it against the installed app.
-- Should the settings be global, like WebStorm's? That needs a core store in the Electron user-data dir.

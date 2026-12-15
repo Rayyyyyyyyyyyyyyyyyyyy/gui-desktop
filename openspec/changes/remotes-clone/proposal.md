@@ -14,4 +14,4 @@ Managing remotes and cloning need a terminal here.
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/remotes-clone/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/remotes-clone/**` only. Depends on: `feature-modules`, `core-hooks`.

@@ -1,6 +1,6 @@
 ## Context
 
-The app has no per-file history. `feature-modules` is merged, so this change is one folder, `features/file-history/`, built against `docs/features.md`. The client object is `app` (the proposal says `api`). Core already has `commitDiff { hash, path }`, which returns a file's diff in a commit (root commits included), so the feature needs only one new op.
+The app has no per-file history. `feature-modules` and `core-hooks` are merged, so this change is one folder, `features/file-history/`, built against `docs/features.md`. The client object is `app` (the proposal says `api`). Core already has `commitDiff { hash, path }`, which returns a file's diff in a commit (root commits included), so the feature needs only one new op.
 
 ## Goals / Non-Goals
 
@@ -36,7 +36,7 @@ The app has no per-file history. `feature-modules` is merged, so this change is 
 
    The Git menu item opens `app.dialog({ title: 'Show History', fields: [{ name: 'path', type: 'text', label: 'File path:', value: '' }], ok: 'Show' })`. The typed path goes to the server unchanged, so `ctx.relPath` is the only check and its message reaches the error bar.
    WebStorm puts Show History in Git ▸ Current File and in the editor's Git submenu. Here it sits flat in the Changes menu, because a submenu belongs to one feature (`docs/features.md` Limits) and annotate and compare-commits add file items too.
-5. **Row context menu.** A right-click on a row builds `{ ...the core ctx fields, commit: row, files: [{ path: row.path, kind: row.kind }] }` and opens the `changesBrowser` items with `app.openMenu(app.resolve(items, ctx), x, y)`.
+5. **Row context menu.** A right-click on a row calls `app.openMenuById('changesBrowser', { commit: row, files: [{ path: row.path, kind: row.kind }] }, x, y)` (from change `core-hooks`). Core builds the rest of the ctx and adds every feature's contributions, so this feature needs no private core helper.
 6. **Refresh.** `app.onRefresh` re-runs `render` for connected History panels. The selected row is kept by hash.
 
 ## Risks / Trade-offs
@@ -47,5 +47,4 @@ The app has no per-file history. `feature-modules` is merged, so this change is 
 
 ## Open Questions
 
-- `docs/features.md` gives `openMenu(resolvedItems, x, y)` and `resolve(items, ctx)`, but no way to get the `changesBrowser` item list with its contributions, or to build the full core ctx (`branches`, `current`, `headHash`, `showFile`…) outside core. Decision 5 needs one of these from core: `app.menuItems('changesBrowser')` plus `app.menuCtx(extra)`, or `app.openMenuById(menuId, extra, x, y)`. Until one exists, the row menu can only offer this feature's own items.
 - WebStorm's tab title for History Up to Here is not confirmed. This design uses `History: <file name>` for both kinds of tab.

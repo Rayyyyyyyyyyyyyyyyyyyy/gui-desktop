@@ -15,14 +15,14 @@
 
 ## 3. Feature folder
 
-- [ ] 3.1 `features/diff-display-modes/server.js`: `diffDisplayGet`, `diffDisplaySet`, `diffDisplayText` per the ops table
-- [ ] 3.2 `features/diff-display-modes/client.js`: wrap `app.setDiffView` to persist, replace `app.diffText`, load saved settings in the first `app.onRefresh` hook. No top-level DOM access
+- [ ] 3.1 `features/diff-display-modes/server.js`: `diffDisplayText` per the ops table
+- [ ] 3.2 `features/diff-display-modes/client.js`: wrap `app.setDiffView` to persist with `app.settings.set('diffDisplay', …)`, replace `app.diffText`, load and parse `app.settings.get('diffDisplay')` in the first `app.onRefresh` hook. No top-level DOM access
 - [ ] 3.3 `features/diff-display-modes/style.css`: `.word` mark and `.ws-same` colours from the theme variables (word mark: stronger `--removed`/`--added` tint)
 - [ ] 3.4 Commit
 
 ## 4. Verification
 
-- [ ] 4.1 API tests `features/diff-display-modes/test/settings.test.js`: Get defaults with no file; Set then Get round-trips; Set keeps a `favorites` key; `invalid diff setting: viewer` 400; bad JSON → 400 and the file is unchanged; settings land in the common dir from a linked worktree; `diffDisplayText` returns the text of a file, `{ text: null }` for a symlink and for a path through a symlinked directory, and 400 `invalid path: ../x`
-- [ ] 4.2 e2e `features/diff-display-modes/test/display.e2e.js` on the 40-line fixture: fold rows read `1 unchanged line`, `23 unchanged lines`, `2 unchanged lines`; click the middle fold and see line 20; F7 twice puts hunk 2 at the top; pick `Unified viewer` and `Ignore whitespaces`, restart the server, reopen, and the toolbar keeps both. Screenshots (≤2): collapsed side-by-side with word marks, unified expanded
+- [ ] 4.1 Unit test: the stored-value parser keeps legal fields and defaults the rest (`{ viewer: 'tabs', collapse: false }` → default viewer, collapse off). API tests `features/diff-display-modes/test/text.test.js`: `diffDisplayText` returns the text of a file, `{ text: null }` for a symlink and for a path through a symlinked directory, and 400 `invalid path: ../x`
+- [ ] 4.2 e2e `features/diff-display-modes/test/display.e2e.js` on the 40-line fixture: fold rows read `1 unchanged line`, `23 unchanged lines`, `2 unchanged lines`; click the middle fold and see line 20; F7 twice puts hunk 2 at the top; pick `Unified viewer` and `Ignore whitespaces`, restart the server with the same `stateDir`, open a different repo, and the toolbar keeps both. Screenshots (≤2): collapsed side-by-side with word marks, unified expanded
 - [ ] 4.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
 - [ ] 4.4 `npm test` and `npm run e2e` pass; commit

@@ -1,6 +1,6 @@
 ## Context
 
-`conflict-list` resolves a conflict only by taking a whole side. WebStorm's merge tool resolves it chunk by chunk. This change adds that tool as `features/merge-viewer/` and plugs it into `conflict-list`'s Merge… buttons through the `mergeTool` hook that `conflict-list` exports.
+`conflict-list` resolves a conflict only by taking a whole side. WebStorm's merge tool resolves it chunk by chunk. This change adds that tool as `features/merge-viewer/` and plugs it into `conflict-list`'s Merge… buttons through the `merge.tool` service (`app.provide`, from `core-hooks`).
 
 ## Goals / Non-Goals
 
@@ -29,7 +29,7 @@
    A mode other than `100644`/`100755` fails `cannot merge: <path> is not a regular file`, so `mergeSave` never writes through a symlink. Binary is a NUL byte in any version.
 
 3. **UI contribution points.**
-   - `install(app)` imports `mergeTool` from `../conflict-list/ui/merge-tool.js` and sets `mergeTool.open = (path) => openViewer(app, path)`. That alone enables Merge… in `conflict-list`'s dialog and Changes menu. This feature contributes no menu items.
+   - `install(app)` calls `app.provide('merge.tool', (path) => openViewer(app, path))`. That alone enables Merge… in `conflict-list`'s dialog and Changes menu. This feature contributes no menu items.
    - The viewer is a feature-owned full-window modal (`.modal` plus `.merge-*` classes): three columns that scroll together, a toolbar with `Apply All Non-Conflicting Changes` and the status line, and buttons `Cancel` / `Apply` (`button.primary`). Confirms use `app.dialog`. Errors go through `app.run`.
    - Colours: conflict `--removed`, one-sided change `--modified` (`--added` for pure insertions), from `public/style.css`.
 
@@ -46,4 +46,3 @@
 ## Open Questions
 
 - WebStorm titles the side panes `Your version, branch <name>` and `Changes from branch <name>`. This design uses `Your version` and `Their version`, since getting the branch name needs `MERGE_MSG` parsing for each operation type. Is the exact title wanted?
-- The hook is defined by `conflict-list`, not by core. If `docs/features.md` later gains a cross-feature registry, migrate both features to it in one change.

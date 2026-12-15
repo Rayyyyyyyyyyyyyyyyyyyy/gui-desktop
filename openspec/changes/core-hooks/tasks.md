@@ -2,7 +2,7 @@
 
 - [ ] 1.1 `openMenuById(menuId, extra, x, y)` reusing core ctx building; unit test with a fixture contribution
 - [ ] 1.2 `contribute` anchor `'replace'` with collision error; unit test
-- [ ] 1.3 `getMessage`, `setMessage`, `bindKey` scope `'message'`
+- [ ] 1.3 `getMessage`, `setMessage`, `bindKey` scope `'message'`, `addMessageAction` toolbar
 - [ ] 1.4 Commit
 
 ## 2. Changes groups

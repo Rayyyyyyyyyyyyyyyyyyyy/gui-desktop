@@ -1,11 +1,11 @@
 ## Why
 
-WebStorm's Pull…, Merge…, Rebase…, Reset HEAD… and Checkout Tag or Revision… take options. Here they are missing or run without options.
+WebStorm's Pull…, Merge…, Rebase… and Reset HEAD… take options. Here they are missing or run without options.
 
 ## What Changes
 
-- Pull… (remote, branch, --rebase / --ff-only / --no-ff / --squash), Merge… (branch, --no-ff / --ff-only / --squash / message), Rebase… (onto, branch). The --interactive hand-off to `rebase-engine` waits for a way to call another feature, which `docs/features.md` does not offer (see design.md Open Questions).
-- Reset HEAD… (ref plus the 4 modes) and Checkout Tag or Revision… (ref input with completion).
+- Pull… (remote, branch, --rebase / --ff-only / --no-ff / --squash), Merge… (branch, --no-ff / --ff-only / --squash / message), Rebase… (onto, branch, --interactive). `--interactive` calls `app.use('rebase.interactive')` (provided by `rebase-engine`) and is left out of the dialog when no feature provides it.
+- Reset HEAD… (ref plus the 4 modes).
 
 ## Capabilities
 
@@ -14,4 +14,4 @@ WebStorm's Pull…, Merge…, Rebase…, Reset HEAD… and Checkout Tag or Revis
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/pull-merge-rebase-dialogs/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/pull-merge-rebase-dialogs/**` only. Depends on: `feature-modules`, `core-hooks`.

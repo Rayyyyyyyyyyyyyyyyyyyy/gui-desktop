@@ -15,4 +15,4 @@ WebStorm creates and applies patch files. Here only "Copy as Patch to Clipboard"
 
 ## Impact
 
-Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/patches/**` only. Depends on: `feature-modules` only.
+Built as a feature folder per `docs/features.md` (from change `feature-modules`). Edits `features/patches/**` only. Depends on: `feature-modules`, `core-hooks`.
