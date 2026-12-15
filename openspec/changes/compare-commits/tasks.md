@@ -12,7 +12,7 @@
 
 ## 3. Tests and ledger
 
-- [ ] 3.1 API tests `features/compare-commits/test/compare.test.js` with `callOp`: two commits, working tree, one-file diff, revisions order, `-x` gives 400 `invalid ref: -x`, `nope` gives 400 naming it, `../x` path gives 400
-- [ ] 3.2 E2E `features/compare-commits/test/compare.e2e.js`: repo C1..C3 with `a.txt` modified locally; select C3, ⌘-click C1, `Compare Versions` lists `a.txt` and `b.txt`; right-click C1 ▸ `Compare with Local` and click `a.txt` shows `L`; merge repo ▸ `Show Changes to Parents` opens two tabs; at most 2 screenshots
-- [ ] 3.3 `python3 -I tools/parity.py` shows `Compare Versions`, `Compare with Local`, `Compare Before with Local`, `Show Changes to Parents`, `Compare with the Same Repository Version` and `Compare with Revision…` as done
-- [ ] 3.4 `npm test` and `npm run e2e` pass; commit
+- [x] 3.1 API tests `features/compare-commits/test/compare.test.js` with `callOp`: two commits, working tree, one-file diff, revisions order, `-x` gives 400 `invalid ref: -x`, `nope` gives 400 naming it, `../x` path gives 400
+- [x] 3.2 E2E `features/compare-commits/test/compare.e2e.js`: repo C1..C3 with `a.txt` modified locally; select C3, ⌘-click C1, `Compare Versions` lists `a.txt` and `b.txt`; right-click C1 ▸ `Compare with Local` and click `a.txt` shows `L`; merge repo ▸ `Show Changes to Parents` opens two tabs; at most 2 screenshots
+- [x] 3.3 `python3 -I tools/parity.py` shows `Compare Versions`, `Compare with Local`, `Compare Before with Local`, `Show Changes to Parents`, `Compare with the Same Repository Version` and `Compare with Revision…` as done
+- [x] 3.4 `npm test` and `npm run e2e` pass; commit
