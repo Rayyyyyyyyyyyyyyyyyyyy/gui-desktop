@@ -1,7 +1,7 @@
 ## 1. Server op
 
-- [ ] 1.1 `features/file-history/server.js`: export the pure `parseHistory(out)` and `ops.fileHistoryList`, with the git args from design.md and `ctx.relPath`/`ctx.hash` on the body
-- [ ] 1.2 Unit test `parseHistory` on a fixed `git log --follow --name-status -z` output that contains a rename (`R100`) and a root commit; commit
+- [x] 1.1 `features/file-history/server.js`: export the pure `parseHistory(out)` and `ops.fileHistoryList`, with the git args from design.md and `ctx.relPath`/`ctx.hash` on the body
+- [x] 1.2 Unit test `parseHistory` on a fixed `git log --follow --name-status -z` output that contains a rename (`R100`) and a root commit; commit
 
 ## 2. History tab
 
