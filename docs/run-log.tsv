@@ -28,3 +28,6 @@ ts	phase	decision	why	evidence	result
 2026-12-15T02:35:42Z	annotate	fixed e2e race: waited for a row the unfiltered log already showed	failed once during selected-changes landing, 4 isolated runs passed	features/annotate/test/annotate.e2e.js	2/2 after fix
 2026-12-15T02:38:06Z	repo-at-revision	landed; read-only ops, hash and relPath	'-	b4f1c06	npm test 203/203, e2e 37/37 first try
 2026-12-15T02:38:07Z	stash	open: agent saw 'Drop confirms' e2e fail once under load, no error kept; code read shows no race	need the failure text to find a cause	features/stash/test/stash.e2e.js	watching land logs
+2026-12-15T02:49:32Z	diff-chunk-revert	landed after fixing a core race: refresh repainted the older file over a newer click	failed 5x on main; debug dump showed new.txt selected, a.txt diffed	bb89943, public/changes.js	npm test 208/208, e2e 38/38
+2026-12-15T02:49:32Z	remotes-clone	landed; push-tag limited to configured remotes	'-	f6ae029	npm test 216/216, e2e 41/41
+2026-12-15T02:49:32Z	core	ctx.remote: one remote check for core and feature push/pull/fetch ops; 3 feature copies removed	inventory found 5 core ops with the same URL-as-remote hole	server.js, docs/features.md	npm test 217/217, e2e 41/41; new test fails on old server.js
