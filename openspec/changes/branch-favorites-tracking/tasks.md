@@ -19,9 +19,9 @@
 
 ## 4. Feature client
 
-- [ ] 4.1 `features/branch-favorites-tracking/client.js`: `install(app)` assigns `app.branchFavorites`. No other work at install
-- [ ] 4.2 `features/branch-favorites-tracking/style.css`: `.bf-star`, `.bf-in`, `.bf-out`
-- [ ] 4.3 Commit
+- [x] 4.1 `features/branch-favorites-tracking/client.js`: `install(app)` assigns `app.branchFavorites`. No other work at install
+- [x] 4.2 `features/branch-favorites-tracking/style.css`: `.bf-star`, `.bf-in`, `.bf-out`
+- [x] 4.3 Commit
 
 ## 5. Verification
 
