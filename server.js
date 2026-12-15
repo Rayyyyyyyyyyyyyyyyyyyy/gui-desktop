@@ -94,13 +94,24 @@ const ops = {
   },
   async commit(cwd, { message: msg, amend, files }) {
     message(msg);
-    if (!Array.isArray(files) || (!files.length && !amend)) fail('no files selected');
+    if (!Array.isArray(files)) fail('no files selected');
     const whole = paths(files.filter((f) => !f.hunks).map((f) => f.path));
     const partial = files.filter((f) => f.hunks);
     paths(partial.map((f) => f.path));
     // The reset below would drop MERGE_HEAD and conflict stages, so a merge commit would lose its second parent.
     const states = (await git(cwd, ['rev-parse', ...IN_PROGRESS.flatMap((n) => ['--git-path', n])])).trim().split('\n');
-    for (const s of states) if (await access(path.resolve(cwd, s)).then(() => true, () => false)) fail('merge/rebase in progress: finish it in the terminal');
+    const exists = await Promise.all(states.map((s) => access(path.resolve(cwd, s)).then(() => true, () => false)));
+    const active = IN_PROGRESS.filter((_, i) => exists[i]);
+    if (active.length === 1 && active[0] === 'MERGE_HEAD' && !(await git(cwd, ['ls-files', '-u'])).trim()) {
+      // A resolved merge: commit the index as is, so MERGE_HEAD gives the second parent and cleanly merged files stay in.
+      if (partial.length) fail('partial commit is not possible during a merge');
+      if (amend) fail('cannot amend during a merge');
+      if (whole.length) await git(cwd, ['add', '-A', '--', ...whole]);
+      await git(cwd, ['commit', '-q', '-m', msg]);
+      return {};
+    }
+    if (active.length) fail('merge/rebase in progress: finish it in the terminal');
+    if (!files.length && !amend) fail('no files selected');
     // Unselected intent-to-add files (Add to VCS) would become unversioned after the reset, so re-add them below.
     const selected = new Set(files.map((f) => f.path));
     const intents = (await ops.status(cwd)).filter((c) => c.kind === 'A' && !selected.has(c.path)).map((c) => c.path);

@@ -1,0 +1,7 @@
+.conflict-dialog { width: 560px; outline: none; }
+.conflict-rows { max-height: 50vh; overflow: auto; border: 1px solid var(--line); }
+.conflict-table { width: 100%; border-collapse: collapse; }
+.conflict-table th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: normal; color: var(--dim); padding: 3px 8px; border-bottom: 1px solid var(--line); }
+.conflict-table td { padding: 3px 8px; white-space: nowrap; cursor: default; }
+.conflict-row.selected td { background: #2F65CA; color: #FFFFFF; }
+.conflict-dialog button:disabled { color: var(--dim); }
