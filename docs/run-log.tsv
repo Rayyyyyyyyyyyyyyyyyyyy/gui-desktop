@@ -24,3 +24,4 @@ ts	phase	decision	why	evidence	result
 2026-12-15T02:29:56Z	pull-merge-rebase-dialogs	landed with EXTRA_SCOPE repo-state e2e; pull limited to configured remotes	same URL-as-remote hole as push	1f6f1a9	npm test 188/188, e2e 33/33
 2026-12-15T02:29:56Z	patches	landed; patch paths relPath-checked both directions	'-	55461dc	npm test 193/193, e2e 34/34
 2026-12-15T02:31:36Z	core	right-click selects synchronously; dialog renders radio legend and textarea label; removed stash workaround	reported by patches, stash and pull-dialog agents	public/log.js, public/components.js	npm test 193/193, e2e 35/35; new e2e fails without the fix
+2026-12-15T02:34:52Z	selected-changes	landed; hash, paths, reverse validated; patch built server-side	'-	see land log	'-
