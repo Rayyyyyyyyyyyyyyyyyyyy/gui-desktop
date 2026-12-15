@@ -16,4 +16,3 @@
 .push-split { display: inline-flex; gap: 1px; }
 .push-split [data-more] { padding-left: 6px; padding-right: 6px; }
 /* Core menus sit under modals; the Push dropdown opens above this one. */
-.push-modal ~ .ctxmenu { z-index: 31; }
