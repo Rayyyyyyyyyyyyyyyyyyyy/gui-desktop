@@ -14,8 +14,8 @@ export interface MenuExtras {
   main: Record<never, never>;
   change: { files: Change[]; group?: string };
   commit: { commit: Commit; selectedCommits: Commit[] };
-  branch: { branch: Branch };
-  changesBrowser: { commit?: { hash: string }; files: Change[]; showFile(file: Change): unknown };
+  branch: { branch: Branch & { tag?: boolean } }; // tag: a row of the popup's Tags section
+  changesBrowser: { commit?: Pick<Commit, 'hash' | 'parents'>; files: Change[]; showFile(file: Change): unknown };
 }
 export type MenuId = keyof MenuExtras;
 export type MenuCtx<M extends MenuId = MenuId> = BaseCtx & MenuExtras[M];

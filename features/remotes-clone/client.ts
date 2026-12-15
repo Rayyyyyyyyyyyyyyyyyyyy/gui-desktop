@@ -14,7 +14,7 @@ export function install(app: App) {
   // ctx.branch.tag comes from the branch popup's Tags section; without it the group stays hidden.
   app.contribute('branch', [{
     label: 'Push Tag',
-    visible: (ctx) => 'tag' in ctx.branch && !!ctx.branch.tag && ctx.remotes.length > 0,
+    visible: (ctx) => !!ctx.branch.tag && ctx.remotes.length > 0,
     items: (ctx) => ctx.remotes.map((r) => ({ label: `Push to ${r.name}`, run: () => act('remotesPushTag', { remote: r.name, tag: ctx.branch.name }) })),
   }, '-'], { anchor: 'before', relativeTo: 'Rename…' });
 }

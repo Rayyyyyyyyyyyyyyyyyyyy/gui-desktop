@@ -29,17 +29,15 @@ export function install(app: App) {
   ], { anchor: 'after', relativeTo: 'Checkout' });
 
   // ctx.commit is undefined in a showChanges tab opened without one, so every item guards on it.
-  // Every caller passes a Commit or CommitDetails, which have parents; core types it as { hash } only.
-  const commitOf = (ctx: MenuCtx<'changesBrowser'>) => ctx.commit as Pick<Commit, 'hash' | 'parents'> | undefined;
   const files = (ctx: MenuCtx<'changesBrowser'>) => !!ctx.commit && ctx.files.length > 0;
   app.contribute('changesBrowser', [
     { label: 'Compare with Local', enabled: files, run: (ctx) => withLocal(ctx.commit!.hash, selected(ctx)) }, // enabled checks ctx.commit
-    { label: 'Compare Before with Local', enabled: (ctx) => files(ctx) && commitOf(ctx)!.parents.length > 0, run: (ctx) => withLocal(commitOf(ctx)!.parents[0], selected(ctx)) }, // files() checks ctx.commit
+    { label: 'Compare Before with Local', enabled: (ctx) => files(ctx) && ctx.commit!.parents.length > 0, run: (ctx) => withLocal(ctx.commit!.parents[0], selected(ctx)) }, // files() checks ctx.commit
   ], { anchor: 'after', relativeTo: 'Show Diff' });
   app.contribute('changesBrowser', [{
-    label: 'Show Changes to Parents', visible: (ctx) => (commitOf(ctx)?.parents.length ?? 0) >= 2,
+    label: 'Show Changes to Parents', visible: (ctx) => (ctx.commit?.parents.length ?? 0) >= 2,
     run: async (ctx) => {
-      const m = commitOf(ctx)!; // visible checks it
+      const m = ctx.commit!; // visible checks it
       for (const p of m.parents) await compare({ title: `Compare ${short(p)} and ${short(m.hash)}`, from: p, to: m.hash, commit: m });
     },
   }]);

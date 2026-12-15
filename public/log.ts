@@ -3,11 +3,11 @@ import { $, esc, kindClass, state, api, run, onRefresh, app, ctx, bindKey, menuK
 import { openMenu, addTab, showTab } from './components.ts';
 import { renderDiffPane } from './diff.ts';
 import { resolve, MENUS } from './menu.ts';
-import type { Change, CommitDetails, FileDiff } from '../git.ts';
+import type { Change, Commit, CommitDetails, FileDiff } from '../git.ts';
 import type { GraphRow } from './graph.ts';
 
 /** `app.showChanges` options. diffFor(file) resolves to the diff shown for each file; commit becomes the changesBrowser ctx.commit. */
-export interface ShowChangesOpts { title: string; files: Change[]; diffFor(file: Change): Promise<FileDiff>; commit?: { hash: string } }
+export interface ShowChangesOpts { title: string; files: Change[]; diffFor(file: Change): Promise<FileDiff>; commit?: Pick<Commit, 'hash' | 'parents'> }
 
 const LANE_W = 14, ROW_H = 24, COLORS = ['#82AAFF', '#C3E88D', '#FF9800', '#C792EA', '#89DDFF', '#F07178', '#FFCB6B'];
 

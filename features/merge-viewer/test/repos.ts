@@ -7,7 +7,7 @@ const fails = (repo: string, ...args: string[]) => { try { git(repo, ...args); }
 export function conflictRepo(files: Record<string, (string | Buffer | null)[]>, { rebase = false } = {}) {
   const repo = tempRepo(({ git: g, write }) => {
     // write hands a Buffer to writeFileSync as is.
-    const put = (i: number) => { for (const [p, v] of Object.entries(files)) if (v[i] !== null) write(p, v[i] as string); else if (i) g('rm', '-q', '--ignore-unmatch', p); };
+    const put = (i: number) => { for (const [p, v] of Object.entries(files)) if (v[i] !== null) write(p, v[i]!); else if (i) g('rm', '-q', '--ignore-unmatch', p); };
     write('h.txt', 'clean\n'); put(0); g('add', '.'); g('commit', '-q', '-m', 'init');
     g('switch', '-q', '-c', 'other'); put(2); g('add', '.'); g('commit', '-q', '-m', 'other');
     g('switch', '-q', 'main'); put(1); g('add', '.'); g('commit', '-q', '-m', 'main');

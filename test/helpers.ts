@@ -17,7 +17,7 @@ export const git = (repo: string, ...args: string[]) => execFileSync('git', args
 
 // A new repo on branch main in a temp dir. setup({ dir, git, write }) runs inside it.
 /** What tempRepo's setup receives. */
-export interface RepoSetup { dir: string; git(...args: string[]): string; write(file: string, text: string): void }
+export interface RepoSetup { dir: string; git(...args: string[]): string; write(file: string, text: string | Buffer): void }
 
 export function tempRepo(setup?: (repo: RepoSetup) => unknown) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-test-')));
