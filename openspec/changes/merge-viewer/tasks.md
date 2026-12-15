@@ -5,9 +5,9 @@
 
 ## 2. Server ops
 
-- [ ] 2.1 `features/merge-viewer/server.js`: `mergeVersions` (stages, rebase swap, empty base, `-U0` header parse, refusal checks)
-- [ ] 2.2 `mergeSave` with the unmerged re-check, then write and `git add`
-- [ ] 2.3 API tests for 2.1 and 2.2 pass; commit
+- [x] 2.1 `features/merge-viewer/server.js`: `mergeVersions` (stages, rebase swap, empty base, `-U0` header parse, refusal checks)
+- [x] 2.2 `mergeSave` with the unmerged re-check, then write and `git add`
+- [x] 2.3 API tests for 2.1 and 2.2 pass; commit
 
 ## 3. Client
 
