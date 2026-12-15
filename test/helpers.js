@@ -34,6 +34,8 @@ export async function startServer(opts) {
 
 export async function openApp(page, repo, srv = last) {
   await page.goto(`${srv.url}/?repo=${encodeURIComponent(repo)}&token=${srv.token}`);
+  // load can fire before app.js's top-level await has installed features and refreshed.
+  await page.waitForSelector('html[data-ready]', { state: 'attached' });
   return page;
 }
 
