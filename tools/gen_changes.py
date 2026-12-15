@@ -199,4 +199,10 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    if sys.argv[1:2] == ['--files']:  # core files a change may edit, for tools/land.sh
+        print('\n'.join(CHANGES[sys.argv[2]][3]))
+    elif sys.argv[1:2] == ['--deps']:
+        print('\n'.join(deps_of(sys.argv[2])))
+    else:
+        main()
