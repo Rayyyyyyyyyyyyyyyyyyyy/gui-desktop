@@ -1,20 +1,55 @@
 // Branches: the toolbar branch popup and the log's branch tree.
-import { $, esc, state, api, run, refresh, onRefresh, app, ctx, branchNamed } from './core.js';
+import { $, esc, state, api, run, refresh, onRefresh, showError, app, ctx, branchNamed } from './core.js';
 import { openMenu, step } from './components.js';
 import { renderLog } from './log.js';
 import { layout } from './graph.js';
 import { resolve, MENUS } from './menu.js';
-import { popupRows } from './branchmodel.js';
+import { popupRows, parseTrack, refName, isFavorite } from './branchmodel.js';
 
+// Favorite ref names from app.branchFavorites, loaded on each refresh. null (no provider, or it failed) shows no stars.
+let favorites = null;
+
+// Incoming ↙ and outgoing ↗ counts from the last fetch; zero counts are left out.
+function counts(b) {
+  const t = parseTrack(b?.track);
+  return (t?.incoming ? ` <span class="bf-in">↙${t.incoming}</span>` : '') + (t?.outgoing ? ` <span class="bf-out">↗${t.outgoing}</span>` : '');
+}
+// The glyph comes from the feature's CSS, so row text stays the branch name.
+const star = (b) => {
+  if (!favorites) return '';
+  const on = isFavorite(favorites, b);
+  return `<button class="bf-star${on ? ' on' : ''}" aria-label="Mark/Unmark As Favorite" aria-pressed="${on}" data-ref="${esc(refName(b))}"></button>`;
+};
+
+async function toggleFavorite(ref) {
+  favorites = await app.branchFavorites.set(ref, !favorites.includes(ref));
+  renderBranchTree();
+  if ($('branchPopup').hidden) return;
+  renderBranchPopup(true);
+  $('branchSearch').focus(); // the clicked star took focus, and the search box holds the popup's keys
+}
+
+const treeToggled = new Set(); // the tree's group keys flipped from their default, kept for the app session
+
+// The popup's Local and Remote rows: the same prefix groups, expand rules and favorites first.
 function renderBranchTree() {
-  const item = (b) => `<div class="branch${b.current ? ' current' : ''}${state.logRef === b.name ? ' selected' : ''}" data-name="${esc(b.name)}" data-remote="${b.remote}" title="${esc(b.name)}">${esc(b.name)}</div>`;
-  const local = state.branches.filter((b) => !b.remote), remote = state.branches.filter((b) => b.remote);
-  $('branchTree').innerHTML = `<div class="${state.logRef ? '' : 'selected'}" data-all>All</div>` +
-    (local.length ? `<div class="head">Local</div>${local.map(item).join('')}` : '') +
-    (remote.length ? `<div class="head">Remote</div>${remote.map(item).join('')}` : '');
+  const rows = popupRows({ actions: [], branches: state.branches, current: state.currentBranch, recent: [], tags: [] }, '', treeToggled, favorites);
+  $('branchTree').innerHTML = `<div class="${state.logRef ? '' : 'selected'}" data-all>All</div>` + rows.map((r) => {
+    if (r.type === 'head') return `<div class="head">${esc(r.label)}</div>`;
+    if (r.type === 'group') return `<div class="branch" data-group="${esc(r.key)}">${r.open ? '▾' : '▸'} ${esc(r.label)}</div>`;
+    const b = branchNamed(r.name);
+    return `<div class="branch${b.current ? ' current' : ''}${state.logRef === b.name ? ' selected' : ''}" data-name="${esc(b.name)}" data-remote="${b.remote}" title="${esc(b.name)}"${r.depth ? ' style="padding-left: 34px"' : ''}>${star(b)}${esc(r.label)}</div>`;
+  }).join('');
 }
 
 $('branchTree').addEventListener('click', run(async (e) => {
+  const fav = e.target.closest('.bf-star');
+  if (fav) return toggleFavorite(fav.dataset.ref);
+  const group = e.target.closest('[data-group]');
+  if (group) {
+    if (!treeToggled.delete(group.dataset.group)) treeToggled.add(group.dataset.group);
+    return renderBranchTree();
+  }
   const row = e.target.closest('[data-name],[data-all]');
   if (!row) return;
   state.logRef = row.dataset.name ?? null;
@@ -30,7 +65,7 @@ $('branchTree').addEventListener('contextmenu', (e) => {
   openMenu(resolve(MENUS.branch, ctx({ branch: branchNamed(row.dataset.name) })), e.clientX, e.clientY);
 });
 $('branchTree').addEventListener('dblclick', run(async (e) => {
-  const row = e.target.closest('[data-name]');
+  const row = !e.target.closest('.bf-star') && e.target.closest('[data-name]');
   if (row) await checkout(row.dataset.name, row.dataset.remote === 'true');
 }));
 
@@ -56,8 +91,8 @@ function rowHtml(r, i) {
   const b = r.type === 'branch' ? branchNamed(r.name) : null;
   const cls = `item bp-${r.type}${r.depth ? ' bp-child' : ''}${r.disabled ? ' disabled' : ''}${b?.current ? ' current' : ''}`;
   return `<div class="${cls}" data-i="${i}"${r.name ? ` data-name="${esc(r.name)}"` : ''}>` +
-    (r.type === 'group' ? `<span class="bp-arrow">${r.open ? '▾' : '▸'}</span> ` : '') +
-    marked(r.label, r.match) + (b?.track ? ` <span class="dim">${esc(b.track)}</span>` : '') + '</div>';
+    (r.type === 'group' ? `<span class="bp-arrow">${r.open ? '▾' : '▸'}</span> ` : '') + (b ? star(b) : '') +
+    marked(r.label, r.match) + counts(b) + '</div>';
 }
 
 function paint() {
@@ -72,7 +107,7 @@ function renderBranchPopup(keep = false) {
   actions = ['New Branch…', 'Checkout Tag or Revision…'].map(mainItem).filter(Boolean);
   const recent = refs.recent.filter((n) => state.branches.some((b) => b.name === n && !b.remote && !b.current)).slice(0, 5);
   rows = [...(t ? [{ type: 'new', key: 'new', label: t }] : []),
-    ...popupRows({ actions, branches: state.branches, current: state.currentBranch, recent, tags: refs.tags }, t, toggled)];
+    ...popupRows({ actions, branches: state.branches, current: state.currentBranch, recent, tags: refs.tags }, t, toggled, favorites)];
   active = key ? rows.findIndex((r) => r.key === key) : -1;
   if (active < 0) active = rows.findIndex((r) => selectable(r) && r.type !== 'new');
   if (active < 0) active = rows.findIndex(selectable);
@@ -151,6 +186,8 @@ $('branchSearch').addEventListener('keydown', (e) => {
   nav();
 });
 $('branchList').addEventListener('click', (e) => {
+  const fav = e.target.closest('.bf-star');
+  if (fav) return run(toggleFavorite)(fav.dataset.ref);
   const el = e.target.closest('.item');
   if (!el) return;
   active = Number(el.dataset.i);
@@ -165,11 +202,14 @@ $('branchList').addEventListener('contextmenu', (e) => {
 // composedPath, not target.closest: a click that re-renders the list detaches its target before this runs.
 document.addEventListener('click', (e) => { if (!e.composedPath().some((el) => el.matches?.('#branchPopup, .ctxmenu'))) $('branchPopup').hidden = true; });
 
-onRefresh(() => {
-  $('branchBtn').textContent = state.currentBranch || 'detached HEAD';
+// A failed load is shown but does not fail the refresh, so an action's own error is not masked.
+onRefresh(async () => {
+  favorites = app.branchFavorites ? await app.branchFavorites.get().catch((e) => { showError(e); return null; }) : null;
+  $('branchBtn').innerHTML = esc(state.currentBranch || 'detached HEAD') + counts(branchNamed(state.currentBranch));
   renderBranchTree();
 });
 
 // The branches-popup-layout feature replaces both: recent branches and tags for the popup, and Checkout Tag or Revision….
 // checkoutRevision(ref?) null hides that action and a tag's Checkout.
-Object.assign(app, { checkout, branchPopupRefs: async () => ({ recent: [], tags: [] }), checkoutRevision: null });
+// branchFavorites { get(), set(refname, on) } stores favorites; the branch-favorites-tracking feature provides it, and null shows no stars.
+Object.assign(app, { checkout, branchPopupRefs: async () => ({ recent: [], tags: [] }), checkoutRevision: null, branchFavorites: null });

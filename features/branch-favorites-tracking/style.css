@@ -1,0 +1,8 @@
+.bf-star { width: 14px; margin: 0 2px 0 -16px; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; cursor: default; }
+.bf-star::before { content: '☆'; }
+.bf-star.on { color: var(--accent); }
+.bf-star.on::before { content: '★'; }
+.bf-star:not(.on) { visibility: hidden; }
+:hover > .bf-star { visibility: visible; }
+.bf-in { color: var(--modified); }
+.bf-out { color: var(--added); }
