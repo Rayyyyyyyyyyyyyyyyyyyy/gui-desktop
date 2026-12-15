@@ -54,9 +54,11 @@ if (repo) {
   renderDiffPane();
   await installFeatures().catch(showError);
   window.addEventListener('focus', run(refresh));
-  run(refresh)();
+  await refresh().catch(showError);
 } else {
   $('workspace').hidden = true;
   for (const el of $('toolbar').children) el.hidden = true;
   $('empty').hidden = false;
 }
+// Booted: features installed and the first refresh done (or failed). Tests wait for this.
+document.documentElement.dataset.ready = '';
