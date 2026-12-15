@@ -121,7 +121,6 @@ export async function commit(andPush) {
     if (hunks.length === all.length) files.push({ path: c.path });
     else if (hunks.length) files.push({ path: c.path, hunks });
   }
-  if (!files.length && !amend) throw new Error('No changes selected to commit');
   await api('commit', { message, amend, files });
   $('message').value = '';
   $('amend').checked = false;

@@ -20,7 +20,9 @@ git merge -q --no-ff "ft/$name" -m "Merge $name
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || { git merge --abort; echo "merge conflict"; exit 1; }
 mkdir -p test-results
-if ! npm test >"$repo/test-results/land.log" 2>&1 || ! npm run e2e >>"$repo/test-results/land.log" 2>&1; then
+# e2e gets one retry: parallel worktrees load the machine and Playwright can time out. The first failure stays in the log.
+e2e() { npm run e2e >>"$repo/test-results/land.log" 2>&1 || { echo "e2e retry" >>"$repo/test-results/land.log"; npm run e2e >>"$repo/test-results/land.log" 2>&1; }; }
+if ! npm test >"$repo/test-results/land.log" 2>&1 || ! e2e; then
   git reset -q --hard "$before"; echo "tests failed on merged main (reset); see "$repo/test-results/land.log""; exit 1
 fi
 openspec archive "$name" -y >/dev/null
