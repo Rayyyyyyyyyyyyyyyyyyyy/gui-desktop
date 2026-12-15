@@ -1,8 +1,9 @@
-// Localhost API that runs the system git. Importable as start({ token, featuresDir }) or run standalone.
+// Localhost API that runs the system git. Importable as start({ token, featuresDir, stateDir }) or run standalone.
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFile, writeFile, access, readdir } from 'node:fs/promises';
+import { readFile, writeFile, access, readdir, mkdir, rename } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseStatus, parseLog, parseBranches, parseNameStatus, splitDiff, buildPatch, LOG_FORMAT, BRANCH_FORMAT } from './git.js';
@@ -198,6 +199,37 @@ const SIMPLE = {
 };
 for (const [name, args] of Object.entries(SIMPLE)) ops[name] = async (cwd, body) => { await git(cwd, args(body)); return {}; };
 
+// Global settings in <dir>/settings.json, shared by every repo and window. These ops take no repo.
+const GLOBAL_OPS = ['settingsGet', 'settingsSet'];
+function settingsOps(dir) {
+  const file = path.join(dir, 'settings.json');
+  const key = (k) => (typeof k === 'string' && k && k.length <= 100 ? k : fail(`invalid settings key: ${k}`));
+  // A missing or corrupt file reads as empty and stays on disk until the next set replaces it.
+  const read = () => readFile(file, 'utf8').then(JSON.parse).then(
+    (s) => (s && typeof s === 'object' && !Array.isArray(s) ? s : {}),
+    (e) => (e.code === 'ENOENT' || e instanceof SyntaxError ? {} : Promise.reject(e)));
+  let queue = Promise.resolve(); // one read-modify-write at a time, so two concurrent sets both land
+  return {
+    async settingsGet(_, { key: k }) {
+      const s = await read();
+      return { value: Object.hasOwn(s, key(k)) ? s[k] : undefined };
+    },
+    settingsSet(_, { key: k, value }) {
+      key(k);
+      if (Buffer.byteLength(JSON.stringify(value) ?? '') > 65536) fail(`setting ${k} is larger than 64 KB`);
+      const write = async () => {
+        const next = JSON.stringify({ ...await read(), [k]: value }, null, 2);
+        await mkdir(dir, { recursive: true });
+        const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
+        await writeFile(tmp, next);
+        await rename(tmp, file); // atomic: a reader sees the old file or the new one
+        return {};
+      };
+      return (queue = queue.then(write, write));
+    },
+  };
+}
+
 // A feature op gets helpers bound to the request's repo and the same validators core ops use.
 const featureCtx = (cwd) => ({
   cwd, fail, splitDiff, ref, hash, relPath, paths, message,
@@ -209,9 +241,9 @@ const featureCtx = (cwd) => ({
 const exists = (f) => access(f).then(() => true, () => false);
 
 // Every directory in dir is a feature, loaded in name order. Its server.js may export ops; a name taken twice aborts startup.
-async function loadFeatures(dir) {
+async function loadFeatures(dir, core) {
   const entries = await readdir(dir, { withFileTypes: true }).catch((e) => (e.code === 'ENOENT' ? [] : Promise.reject(e)));
-  const table = { ...ops }, owner = new Map(Object.keys(ops).map((op) => [op, 'core'])), list = [];
+  const table = { ...core }, owner = new Map(Object.keys(core).map((op) => [op, 'core'])), list = [];
   for (const name of entries.filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
     const file = (f) => path.join(dir, name, f);
     if (await exists(file('server.js'))) {
@@ -229,6 +261,7 @@ async function loadFeatures(dir) {
 
 async function handleApi(table, op, body) {
   if (!Object.hasOwn(table, op)) fail(`unknown operation: ${op}`);
+  if (GLOBAL_OPS.includes(op)) return table[op](null, body);
   if (typeof body.repo !== 'string' || !path.isAbsolute(body.repo)) fail('repo must be an absolute path');
   const cwd = (await git(body.repo, ['rev-parse', '--show-toplevel'])).trim();
   return table[op](cwd, body);
@@ -257,8 +290,12 @@ function send(res, status, body, type = 'application/json') {
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
-export async function start({ token = randomBytes(24).toString('hex'), featuresDir = path.join(ROOT, 'features') } = {}) {
-  const { table, list } = await loadFeatures(featuresDir);
+// stateDir holds settings.json. The default, a fresh temp path created on the first write, keeps tests and `node server.js` apart.
+export async function start({
+  token = randomBytes(24).toString('hex'), featuresDir = path.join(ROOT, 'features'),
+  stateDir = path.join(os.tmpdir(), `gui-desktop-state-${randomBytes(6).toString('hex')}`),
+} = {}) {
+  const { table, list } = await loadFeatures(featuresDir, { ...ops, ...settingsOps(stateDir) });
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) {

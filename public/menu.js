@@ -215,19 +215,31 @@ const main = [
 
 export const MENUS = { change, commit, branch, changesBrowser, main };
 
-// IntelliJ add-to-group: insert items into MENUS[menuId] at position { anchor: 'first'|'last'|'before'|'after', relativeTo: label }.
+// The feature whose code is calling: the folder that holds its client.js or ui/.
+// shortcut: read from the stack because install(app) is not told its feature's name; pass the name from app.js if a stack ever lacks it.
+export const featureOf = () => new Error().stack.match(/\/([^/]+)\/(?:client\.js|ui\/)/)?.[1] ?? 'unknown feature';
+
+const replaced = new Map(); // 'menuId\0label' -> feature that replaced it
+
+// IntelliJ add-to-group: insert items into MENUS[menuId] at position { anchor: 'first'|'last'|'before'|'after'|'replace', relativeTo: label }.
 // relativeTo matches a plain-string label. When it matches nothing the items go last, a warning fires, and the result is false.
+// 'replace' puts the items in place of that item; replacing one label twice throws, naming both features.
 export function contribute(menuId, items, { anchor = 'last', relativeTo } = {}) {
   const menu = MENUS[menuId];
   if (!menu) throw new Error(`unknown menu: ${menuId}`);
   if (anchor === 'first') { menu.unshift(...items); return true; }
   if (anchor === 'last') { menu.push(...items); return true; }
+  if (anchor === 'replace') {
+    const key = `${menuId}\0${relativeTo}`, by = featureOf();
+    if (replaced.has(key)) throw new Error(`${menuId} item '${relativeTo}' replaced twice: ${replaced.get(key)} and ${by}`);
+    replaced.set(key, by);
+  }
   const at = menu.findIndex((it) => it.label === relativeTo);
   if (at < 0) {
     console.warn(`contribute: no item '${relativeTo}' in menu ${menuId}; added last`);
     menu.push(...items);
     return false;
   }
-  menu.splice(at + (anchor === 'after'), 0, ...items);
+  menu.splice(at + (anchor === 'after'), anchor === 'replace' ? 1 : 0, ...items);
   return true;
 }
