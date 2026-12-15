@@ -6,12 +6,12 @@
 
 ## 2. Client
 
-- [ ] 2.1 `features/repo-at-revision/ui/tree.js`: pure `buildTree(entries)` that turns flat paths into folders-first, name-sorted nodes, with a unit test
-- [ ] 2.2 `features/repo-at-revision/client.js`: `renderFile(el, file)` (line numbers, `app.esc`, `Binary file`, `Submodule at <short>`)
-- [ ] 2.3 Tree tab `Repository at <short>`: create or re-show, collapsible folders, file click loads `repoAtRevisionFile` into the content view
-- [ ] 2.4 `commit` menu: `Show Repository at Revision` after `Checkout`
-- [ ] 2.5 `changesBrowser` menu: `Open Repository Version` last, disabled when a selected file has kind `D`; one tab per file
-- [ ] 2.6 `features/repo-at-revision/style.css`: `.repo-*` classes on the theme variables; commit
+- [x] 2.1 `features/repo-at-revision/ui/tree.js`: pure `buildTree(entries)` that turns flat paths into folders-first, name-sorted nodes, with a unit test
+- [x] 2.2 `features/repo-at-revision/client.js`: `renderFile(el, file)` (line numbers, `app.esc`, `Binary file`, `Submodule at <short>`)
+- [x] 2.3 Tree tab `Repository at <short>`: create or re-show, collapsible folders, file click loads `repoAtRevisionFile` into the content view
+- [x] 2.4 `commit` menu: `Show Repository at Revision` after `Checkout`
+- [x] 2.5 `changesBrowser` menu: `Open Repository Version` last, disabled when a selected file has kind `D`; one tab per file
+- [x] 2.6 `features/repo-at-revision/style.css`: `.repo-*` classes on the theme variables; commit
 
 ## 3. Tests and ledger
 
