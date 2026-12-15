@@ -1,11 +1,11 @@
 ## 1. Server op
 
-- [ ] 1.1 `features/annotate/server.js`: export the pure `parseBlame(out)` and `ops.annotateFile` with the git args from design.md and `ctx.relPath`/`ctx.hash` on the body
-- [ ] 1.2 Unit test `parseBlame` on a fixed porcelain output with a repeated commit (headers printed once) and an uncommitted line; commit
+- [x] 1.1 `features/annotate/server.js`: export the pure `parseBlame(out)` and `ops.annotateFile` with the git args from design.md and `ctx.relPath`/`ctx.hash` on the body
+- [x] 1.2 Unit test `parseBlame` on a fixed porcelain output with a repeated commit (headers printed once) and an uncommitted line; commit
 
 ## 2. Annotate tab
 
-- [ ] 2.1 `features/annotate/ui/age.js`: pure `ageBuckets(annotation)` (rank → `floor(5r/n)`), with a unit test for 1, 2 and 6 commits
+- [x] 2.1 `features/annotate/ui/age.js`: pure `ageBuckets(annotation)` (rank → `floor(5r/n)`), with a unit test for 1, 2 and 6 commits
 - [ ] 2.2 `features/annotate/client.js`: `openAnnotate(path, hash?)` creates or re-shows the tab, renders gutter + line number + escaped text, sets `data-age`, shows `Not Committed Yet` for zero hashes
 - [ ] 2.3 Gutter click: `app.showTab('git', 'log')` + `app.selectCommit(hash)`, or the `is not in the log` error; zero-hash lines get no handler
 - [ ] 2.4 Gutter hover: `title` from core `commitDetails`, cached per hash
