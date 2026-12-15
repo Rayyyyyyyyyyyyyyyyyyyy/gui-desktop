@@ -11,11 +11,11 @@
 
 ## 3. `public/branches.js`
 
-- [ ] 3.1 `app.branchFavorites = null`; load favorites in the refresh hook when set
-- [ ] 3.2 Popup rows: star button, favorites ordering, ↙/↗ spans instead of raw `track`
-- [ ] 3.3 Toolbar button: name plus the current branch's counts
-- [ ] 3.4 Log branch tree: prefix groups (collapsible, session state), stars, favorites first; branch rows keep click, double-click and context menu
-- [ ] 3.5 `npm test` and `npm run e2e` pass (core e2e: no stars without the feature); commit
+- [x] 3.1 `app.branchFavorites = null`; load favorites in the refresh hook when set
+- [x] 3.2 Popup rows: star button, favorites ordering, ↙/↗ spans instead of raw `track`
+- [x] 3.3 Toolbar button: name plus the current branch's counts
+- [x] 3.4 Log branch tree: prefix groups (collapsible, session state), stars, favorites first; branch rows keep click, double-click and context menu
+- [x] 3.5 `npm test` and `npm run e2e` pass (core e2e: no stars without the feature); commit
 
 ## 4. Feature client
 
