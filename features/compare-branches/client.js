@@ -1,4 +1,5 @@
 // Compare branches: Compare with '<current>' opens a tab with the commits only on each side and the files between the tips.
+// Show Diff with Working Tree and Git ▸ Compare with Branch or Tag… list the files between a ref and the working tree.
 export function install(app) {
   const tabs = new Map(); // tab id -> { panel, branch, current, data, selected }
 
@@ -56,4 +57,20 @@ export function install(app) {
     try { t.data = await load(t.branch, t.current); } catch (e) { return app.showError(e); }
     if (!t.panel.hidden) await draw(t);
   })));
+
+  // The ref's version is on the left and the working tree on the right.
+  async function compareWithLocal(ref) {
+    const files = await app.api('compareBranchesFiles', { from: ref });
+    app.showChanges({ title: `Compare ${ref} with Local`, files, diffFor: (f) => app.api('compareBranchesDiff', { from: ref, path: f.path }) });
+  }
+
+  app.contribute('branch', [
+    { label: (ctx) => `Compare with '${ctx.current}'`, visible: (ctx) => !!ctx.current && ctx.branch.name !== ctx.current, run: (ctx) => openCompare(ctx.branch.name, ctx.current) },
+    { label: 'Show Diff with Working Tree', visible: (ctx) => ctx.branch.name !== ctx.current, run: (ctx) => compareWithLocal(ctx.branch.name) },
+    '-',
+  ], { anchor: 'before', relativeTo: 'Update' });
+  app.contribute('main', ['-', { label: 'Compare with Branch or Tag…', run: async () => {
+    const v = await app.dialog({ title: 'Compare with Branch or Tag', fields: [{ name: 'ref', type: 'text', label: 'Branch or tag:', value: '' }], ok: 'Compare' });
+    if (v) await compareWithLocal(v.ref); // the server's ctx.ref is the only check
+  } }]);
 }
