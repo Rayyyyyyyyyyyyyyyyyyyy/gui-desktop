@@ -1,6 +1,6 @@
 // Shared client state, the server call, refresh and its hooks. Every other module builds on this one.
 import { layout } from './graph.js';
-import { resolve, MENUS, contribute } from './menu.js';
+import { resolve, MENUS, contribute, featureOf } from './menu.js';
 
 const params = new URLSearchParams(location.search);
 export const repo = params.get('repo');
@@ -64,10 +64,26 @@ export const branchNamed = (name) => state.branches.find((b) => b.name === name)
 
 // The object menu items see as ctx.app and features receive in install(app). Each area module adds its own part.
 // docs/features.md lists every member.
+const services = new Map(); // name -> { value, by: feature }
+
 export const app = {
   repo, state, api, refresh, onRefresh, run, showError, esc, contribute, resolve,
   copy: (text) => navigator.clipboard.writeText(text),
   open: (url) => window.open(url),
+  // Global settings, shared by every repo and window, kept by the server in its stateDir.
+  settings: {
+    get: async (key) => (await api('settingsGet', { key })).value,
+    set: (key, value) => api('settingsSet', { key, value }),
+  },
+  // main.js sees the navigation and records the repo as this window's and in Open Recent.
+  openRepo: (path) => { location.search = new URLSearchParams({ repo: path, token }); },
+  // One feature calls another through a named service. use() runs at call time: features install in name order.
+  provide(name, value) {
+    const by = featureOf();
+    if (services.has(name)) throw new Error(`service ${name} provided twice: ${services.get(name).by} and ${by}`);
+    services.set(name, { value, by });
+  },
+  use: (name) => services.get(name)?.value,
 };
 
 export const ctx = (extra) => ({
@@ -84,8 +100,8 @@ export function menuKey(menuId, keys, extra) {
 // ---------- keymap ----------
 
 const MODS = ['Ctrl', 'Alt', 'Shift', 'Meta'];
-const SCOPES = { changes: '#changeTree', log: '#logScroll' };
-const keymap = { changes: new Map(), log: new Map(), global: new Map() };
+const SCOPES = { changes: '#changeTree', log: '#logScroll', message: '#message' };
+const keymap = { changes: new Map(), log: new Map(), message: new Map(), global: new Map() };
 const normCombo = (combo) => { const parts = combo.split('+'), code = parts.pop(); return [...MODS.filter((m) => parts.includes(m)), code].join('+'); };
 
 // combo is modifiers plus a KeyboardEvent.code: 'Meta+KeyD', 'Alt+Meta+KeyA', 'Backspace', 'Shift+F7'. Codes, not keys, because ⌥ changes e.key.

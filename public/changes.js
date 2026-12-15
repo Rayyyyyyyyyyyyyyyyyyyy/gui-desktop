@@ -1,8 +1,7 @@
 // Commit tool window: the Changes tree, hunk selection, commit and rollback.
-import { $, esc, kindClass, state, api, run, refresh, onRefresh, app, ctx, pick, plainClick, bindKey, menuKey } from './core.js';
-import { openMenu, dialog, showTab } from './components.js';
+import { $, esc, kindClass, state, api, run, refresh, onRefresh, app, pick, plainClick, bindKey, menuKey } from './core.js';
+import { openMenuById, dialog, showTab } from './components.js';
 import { renderDiffPane } from './diff.js';
-import { resolve, MENUS } from './menu.js';
 
 function fileState(path) {
   const s = state.sel.get(path);
@@ -12,22 +11,30 @@ function fileState(path) {
 }
 
 const box = (st, label) => `<input type="checkbox" data-state="${st}" ${st === 'on' ? 'checked' : ''} aria-label="${esc(label)}">`;
-const GROUPS = [['changes', 'Changes', (c) => c.kind !== '?'], ['unversioned', 'Unversioned Files', (c) => c.kind === '?']];
-const groupFiles = (key) => state.changes.filter(GROUPS.find((g) => g[0] === key)[2]);
-const shown = () => GROUPS.flatMap(([, , pred]) => state.changes.filter(pred)); // display order
+// Tree groups in display order. A feature group (addChangesGroup) claims its files first; core groups take the rest.
+const groups = [
+  { id: 'changes', title: 'Changes', match: (c) => c.kind !== '?', core: true },
+  { id: 'unversioned', title: 'Unversioned Files', match: (c) => c.kind === '?', core: true },
+];
+const groupOf = (c) => groups.find((g) => !g.core && g.match(c)) ?? groups.find((g) => g.match(c));
+const members = (g) => state.changes.filter((c) => groupOf(c) === g);
+const groupFiles = (id) => members(groups.find((g) => g.id === id));
+// Files in a checkable: false group keep an off state.sel entry (the diff pane reads it) but are never committed.
+const checkable = (c) => groupOf(c).checkable !== false;
+const shown = () => groups.flatMap(members); // display order
 export const selectedFiles = () => shown().filter((c) => state.selectedFiles.has(c.path));
 
 export function renderChanges() {
-  const html = GROUPS.map(([key, title, pred]) => {
-    const list = state.changes.filter(pred);
+  const html = groups.map((group) => {
+    const list = members(group), cb = group.checkable !== false;
     if (!list.length) return '';
     const states = list.map((c) => fileState(c.path));
     const g = states.every((s) => s === 'on') ? 'on' : states.every((s) => s === 'off') ? 'off' : 'partial';
-    return `<div class="group" data-group="${key}">${box(g, title)}${title} <span class="dim">${list.length} file${list.length > 1 ? 's' : ''}</span></div>` +
+    return `<div class="group" data-group="${esc(group.id)}">${cb ? box(g, group.title) : ''}${esc(group.title)} <span class="dim">${list.length} file${list.length > 1 ? 's' : ''}</span></div>` +
       list.map((c, i) => {
         const slash = c.path.lastIndexOf('/');
         const selected = state.selectedFiles.has(c.path) ? ' selected' : '';
-        return `<div class="file${selected}" data-path="${esc(c.path)}">${box(states[i], c.path)}<span class="${kindClass(c.kind)}">${esc(c.path.slice(slash + 1))}</span> <span class="dim">${esc(c.path.slice(0, Math.max(slash, 0)))}</span></div>`;
+        return `<div class="file${selected}" data-path="${esc(c.path)}">${cb ? box(states[i], c.path) : ''}<span class="${kindClass(c.kind)}">${esc(c.path.slice(slash + 1))}</span> <span class="dim">${esc(c.path.slice(0, Math.max(slash, 0)))}</span></div>`;
       }).join('');
   }).join('');
   $('changeTree').innerHTML = html || '<div class="dim pad">No local changes</div>';
@@ -59,7 +66,8 @@ $('changeTree').addEventListener('contextmenu', (e) => {
     renderChanges();
   }
   const files = row.dataset.group ? groupFiles(row.dataset.group) : selectedFiles();
-  openMenu(resolve(MENUS.change, ctx({ files })), e.clientX, e.clientY);
+  const group = row.dataset.group ?? groupOf(state.changes.find((c) => c.path === row.dataset.path)).id;
+  openMenuById('change', { files, group }, e.clientX, e.clientY);
 });
 // The Changes menu shortcuts, on the selected files while the tree has focus.
 for (const [combo, keys] of [['Meta+KeyD', '⌘D'], ['Meta+ArrowDown', '⌘↓'], ['Backspace', '⌫'], ['Alt+Meta+KeyA', '⌥⌘A']]) {
@@ -84,6 +92,7 @@ $('diffBody').addEventListener('change', (e) => {
   const tr = e.target.closest('tr.hunk');
   if (!tr || state.current?.source !== 'local') return;
   const { path, diff } = state.current, s = state.sel.get(path), h = diff.hunks[tr.dataset.hunk];
+  if (!checkable(state.changes.find((c) => c.path === path))) { renderDiffPane(); return; }
   if (e.target.checked) {
     if (!s.on) Object.assign(s, { on: true, excluded: new Set(diff.hunks) });
     s.excluded.delete(h);
@@ -103,7 +112,7 @@ export async function commit(andPush) {
   const message = $('message').value, amend = $('amend').checked;
   if (!message.trim()) throw new Error('Commit message is empty');
   const files = [];
-  for (const c of state.changes) {
+  for (const c of state.changes.filter(checkable)) {
     const s = state.sel.get(c.path);
     if (!s.on) continue;
     if (!s.excluded.size) { files.push({ path: c.path }); continue; }
@@ -120,7 +129,7 @@ export async function commit(andPush) {
   if (andPush) await app.push(); // app.push, not push: a feature may replace it with a Push dialog
 }
 
-export async function rollback(paths = state.changes.filter((c) => c.kind !== '?' && state.sel.get(c.path).on).map((c) => c.path)) {
+export async function rollback(paths = state.changes.filter((c) => c.kind !== '?' && checkable(c) && state.sel.get(c.path).on).map((c) => c.path)) {
   if (!paths.length) throw new Error('No tracked files selected to roll back');
   if (!await dialog({ title: `Roll back ${paths.length} file(s)?`, message: `Local changes in them will be lost.\n\n${paths.join('\n')}`, ok: 'Rollback' })) return;
   await api('rollback', { paths });
@@ -142,7 +151,7 @@ onRefresh(async () => {
   const present = new Set(state.changes.map((c) => c.path));
   for (const p of state.sel.keys()) if (!present.has(p)) state.sel.delete(p);
   for (const p of state.selectedFiles) if (!present.has(p)) state.selectedFiles.delete(p);
-  for (const c of state.changes) if (!state.sel.has(c.path)) state.sel.set(c.path, { on: c.kind !== '?', excluded: new Set() });
+  for (const c of state.changes) if (!state.sel.has(c.path)) state.sel.set(c.path, { on: c.kind !== '?' && checkable(c), excluded: new Set() });
   state.diffs.clear();
   renderChanges();
   if (state.current?.source === 'local') {
@@ -151,8 +160,35 @@ onRefresh(async () => {
   }
 });
 
+// The message box toolbar (WebStorm Vcs.MessageActionGroup): icon buttons above the message, hidden while empty.
+const messageBar = Object.assign(document.createElement('div'), { hidden: true, className: 'message-actions' });
+messageBar.style.cssText = 'display:flex;justify-content:flex-end;gap:2px;margin:6px 8px 0';
+$('message').before(messageBar);
+
+function addMessageAction({ id, title, icon, run: fn }) {
+  const btn = Object.assign(document.createElement('button'), { title, textContent: icon, onclick: run(fn) });
+  btn.dataset.action = id;
+  btn.setAttribute('aria-label', title);
+  const old = [...messageBar.children].find((b) => b.dataset.action === id);
+  if (old) old.replaceWith(btn); else messageBar.append(btn);
+  messageBar.hidden = false;
+}
+
+// A group added after a refresh shows from the next one, so add groups in install.
+function addChangesGroup({ id, title, order = 'last', match, checkable: cb = true }) {
+  if (groups.some((g) => g.id === id)) throw new Error(`duplicate Changes group: ${id}`);
+  const g = { id, title, match, checkable: cb };
+  if (order === 'first') groups.unshift(g); else groups.push(g);
+}
+
 Object.assign(app, {
-  rollback, push, focusMessage, selectedFiles,
+  rollback, push, focusMessage, selectedFiles, addMessageAction, addChangesGroup,
+  getMessage: () => $('message').value,
+  setMessage(text) {
+    const m = $('message');
+    m.value = text;
+    m.setSelectionRange(text.length, text.length);
+  },
   showDiff: showLocalDiff,
   include: (paths) => { for (const p of paths) state.sel.get(p).on = true; },
   commitOnly(paths) {

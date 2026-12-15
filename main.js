@@ -40,6 +40,11 @@ function openRepo(repo) {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.on('closed', () => repoOf.delete(win));
+  // app.openRepo navigates in place (Clone opens the new repo this way): follow it so Open Recent and window reuse stay right.
+  win.webContents.on('did-navigate', (_, url) => {
+    const repo = new URL(url).searchParams.get('repo');
+    if (repo && path.isAbsolute(repo) && repoOf.get(win) !== repo) { repoOf.set(win, repo); addRecent(repo); }
+  });
   load(win, repo);
 }
 
@@ -76,7 +81,7 @@ app.on('web-contents-created', (_, contents) => {
 });
 
 app.whenReady().then(async () => {
-  server = await start();
+  server = await start({ stateDir: app.getPath('userData') });
   buildMenu();
   const last = readRecent().find((r) => fs.existsSync(r));
   openRepo(last ?? null);

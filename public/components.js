@@ -1,5 +1,6 @@
 // Shared UI components: popup menu, dialog, tool-window tabs and banners.
-import { $, esc, run, app } from './core.js';
+import { $, esc, run, app, ctx } from './core.js';
+import { resolve, MENUS } from './menu.js';
 
 // ---------- popup menu (WebStorm dark popup) ----------
 
@@ -28,6 +29,12 @@ export function openMenu(items, x, y, depth = 0, altX = x) {
   });
   el.addEventListener('click', (e) => { const row = e.target.closest('.mi'); if (row) choose(depth, Number(row.dataset.i)); });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+// Opens MENUS[menuId] with every contribution, for the ctx core builds plus extra.
+export function openMenuById(menuId, extra, x, y) {
+  if (!MENUS[menuId]) throw new Error(`unknown menu: ${menuId}`);
+  openMenu(resolve(MENUS[menuId], ctx(extra)), x, y);
 }
 
 function highlight(depth, i, openSub) {
@@ -179,4 +186,4 @@ export function banner(id, html) {
   return el;
 }
 
-Object.assign(app, { dialog, openMenu, closeMenus, addTab, showTab, closeTab, banner });
+Object.assign(app, { dialog, openMenu, openMenuById, closeMenus, addTab, showTab, closeTab, banner });
