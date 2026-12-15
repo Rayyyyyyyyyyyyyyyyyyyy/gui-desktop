@@ -1,7 +1,7 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/diff-chunk-revert/server.js`: `chunkRevert` and `chunkRevertUndo` per the ops table
-- [ ] 1.2 `npm test` passes; commit
+- [x] 1.1 `features/diff-chunk-revert/server.js`: `chunkRevert` and `chunkRevertUndo` per the ops table
+- [x] 1.2 `npm test` passes; commit
 
 ## 2. Viewer hook
 
