@@ -1,7 +1,7 @@
 // Diff viewer (side-by-side or unified, with WebStorm's diff toolbar settings) and the main diff pane.
 import { $, esc, state, app, run, showError } from './core.js';
 import { openMenu } from './components.js';
-import { rows, pairs, wordRanges, sameIgnoring, fragments, paint, VIEW_OPTIONS } from './diffmodel.js';
+import { rows, pairs, wordRanges, sameIgnoring, fragments, paint, hunkState, VIEW_OPTIONS } from './diffmodel.js';
 
 // Row -> { cls, html } for one hunk's rows (or an expanded fragment's): line colour, word marks, whitespace-only pairs.
 function decorate(rs, view) {
@@ -20,19 +20,22 @@ function decorate(rs, view) {
   return info;
 }
 
-const side = (ln, i) => (i ? `<td class="ln">${ln}</td><td class="${i.cls}">${i.html}</td>` : '<td class="ln"></td><td class="blank"></td>');
+// A line-number cell; with box(row) -> html, a changed row's own side also gets its include checkbox.
+const ln = (r, key, box) => `<td class="ln">${box && r && r.kind === (key === 'old' ? 'del' : 'add') ? box(r) : ''}${r?.[key] ?? ''}</td>`;
+const side = (r, key, i, box) => (i ? `${ln(r, key, box)}<td class="${i.cls}">${i.html}</td>` : '<td class="ln"></td><td class="blank"></td>');
 
-function rowsHtml(rs, view) {
+function rowsHtml(rs, view, box) {
   const info = decorate(rs, view);
   if (view.viewer === 'unified') {
-    return rs.map((r) => `<tr><td class="ln">${r.old ?? ''}</td><td class="ln">${r.new ?? ''}</td><td class="${info.get(r).cls}">${info.get(r).html}</td></tr>`).join('');
+    return rs.map((r) => `<tr>${ln(r, 'old', box)}${ln(r, 'new', box)}<td class="${info.get(r).cls}">${info.get(r).html}</td></tr>`).join('');
   }
-  return pairs(rs).map(([l, r]) => `<tr>${side(l?.old, info.get(l))}${side(r?.new, info.get(r))}</tr>`).join('');
+  return pairs(rs).map(([l, r]) => `<tr>${side(l, 'old', info.get(l), box)}${side(r, 'new', info.get(r), box)}</tr>`).join('');
 }
 
-// Renders diff ({ hunks, binary }) into el with app.diffView. With opts.checked(hunk) -> bool, each hunk header gets an include checkbox.
+// Renders diff ({ hunks, binary }) into el with app.diffView. With opts.checked(hunk) -> bool | 'partial', each hunk header gets an
+// include checkbox; with opts.lineChecked(hunk, idx) -> bool, so does each removed and added line (data-hunk, data-line = row idx).
 // opts.lines (the new file's lines) makes unchanged fragments expandable; opts.open holds the indexes of expanded fragments.
-export function renderDiff(el, diff, { checked, lines = null, open = new Set() } = {}) {
+export function renderDiff(el, diff, { checked, lineChecked, lines = null, open = new Set() } = {}) {
   const scroll = el.scrollTop;
   if (diff.binary) { el.innerHTML = '<div class="dim pad">Binary file</div>'; return; }
   if (!diff.hunks.length) { el.innerHTML = '<div class="dim pad">No content changes</div>'; return; }
@@ -47,11 +50,13 @@ export function renderDiff(el, diff, { checked, lines = null, open = new Set() }
     return `<tr class="fold" data-fragment="${k}"${lines ? '' : ' aria-disabled="true"'}><td colspan="${span}">${f.count} unchanged line${f.count === 1 ? '' : 's'}</td></tr>`;
   };
   const cols = unified ? '<col class="ln"><col class="ln"><col>' : '<col class="ln"><col><col class="ln"><col>';
-  el.innerHTML = `<table class="sbs${unified ? ' unified' : ''}"><colgroup>${cols}</colgroup><tbody>` +
+  el.innerHTML = `<table class="sbs${unified ? ' unified' : ''}${lineChecked ? ' line-boxes' : ''}"><colgroup>${cols}</colgroup><tbody>` +
     diff.hunks.map((h, i) => {
-      const cb = checked ? `<input type="checkbox" ${checked(h) ? 'checked' : ''} aria-label="Include hunk ${i + 1}">` : '';
-      return `${fold(i)}<tr class="hunk" data-hunk="${i}"><td colspan="${span}">${cb}${esc(h.split('\n', 1)[0])}</td></tr>${rowsHtml(rows(h), view)}`;
+      const st = checked?.(h), cb = checked ? `<input type="checkbox" ${st === true ? 'checked' : st === 'partial' ? 'data-state="partial"' : ''} aria-label="Include hunk ${i + 1}">` : '';
+      const box = lineChecked && ((r) => `<input type="checkbox" data-hunk="${i}" data-line="${r.idx}" ${lineChecked(h, r.idx) ? 'checked' : ''} aria-label="Include ${r.kind === 'del' ? 'removed' : 'added'} line ${r.old ?? r.new}">`);
+      return `${fold(i)}<tr class="hunk" data-hunk="${i}"><td colspan="${span}">${cb}${esc(h.split('\n', 1)[0])}</td></tr>${rowsHtml(rows(h), view, box)}`;
     }).join('') + fold(diff.hunks.length) + '</tbody></table>';
+  for (const cb of el.querySelectorAll('input[data-state=partial]')) cb.indeterminate = true;
   el.scrollTop = scroll;
 }
 
@@ -102,7 +107,11 @@ export function renderDiffPane() {
   if (cur.source === 'local' && cur.diff.hunks.length && !cur.textLoad) loadText(cur);
   const change = cur.source === 'local' && state.changes.find((c) => c.path === cur.path);
   const s = state.sel.get(cur.path);
-  renderDiff(body, cur.diff, { ...(change?.kind === 'M' && { checked: (h) => s.on && !s.excluded.has(h) }), lines: cur.lines, open: cur.open });
+  const sel = change?.kind === 'M' && {
+    checked: (h) => ({ on: true, off: false, partial: 'partial' })[hunkState(s, h)],
+    lineChecked: (h, i) => hunkState(s, h) !== 'off' && !s.lines.get(h)?.has(i),
+  };
+  renderDiff(body, cur.diff, { ...sel, lines: cur.lines, open: cur.open });
 }
 
 export function jumpHunk(dir) {

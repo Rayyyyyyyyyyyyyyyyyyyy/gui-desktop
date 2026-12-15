@@ -18,10 +18,10 @@
 
 ## 4. Viewer
 
-- [ ] 4.1 `public/diff.js`: the `lineChecked` option, the three-state `checked`, and the labels `Include removed line <n>` / `Include added line <n>` in both viewers
-- [ ] 4.2 `public/changes.js`: the `#diffBody` `change` listener handles `[data-line]`
-- [ ] 4.3 `docs/features.md`: update the `state.sel` row and the `renderDiff` row
-- [ ] 4.4 `npm test` and `npm run e2e` pass; commit
+- [x] 4.1 `public/diff.js`: the `lineChecked` option, the three-state `checked`, and the labels `Include removed line <n>` / `Include added line <n>` in both viewers
+- [x] 4.2 `public/changes.js`: the `#diffBody` `change` listener handles `[data-line]`
+- [x] 4.3 `docs/features.md`: update the `state.sel` row and the `renderDiff` row
+- [x] 4.4 `npm test` and `npm run e2e` pass; commit
 
 ## 5. Verification
 
