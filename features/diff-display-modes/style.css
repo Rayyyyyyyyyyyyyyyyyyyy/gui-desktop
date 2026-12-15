@@ -1,0 +1,7 @@
+table.sbs td.del .word { background: color-mix(in srgb, var(--removed) 38%, transparent); border-radius: 2px; }
+table.sbs td.add .word { background: color-mix(in srgb, var(--added) 30%, transparent); border-radius: 2px; }
+table.sbs td.ws-same { background: none; }
+table.sbs tr.fold td { background: var(--panel); color: var(--dim); padding: 1px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+table.sbs tr.fold:not([aria-disabled]) td { cursor: pointer; }
+table.sbs tr.fold:not([aria-disabled]):hover td { color: var(--text); }
+#diffToolbar .diff-toggle[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }

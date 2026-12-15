@@ -1,16 +1,11 @@
 // Pure diff model shared by the diff viewer and node tests: hunk rows, pairing, word diff, fragments, painting. No imports, no DOM.
 
-// The diff view settings, WebStorm labels in menu order. The first option of each is the default.
+// The diff toolbar dropdowns: [value, WebStorm label] in menu order.
 export const VIEW_OPTIONS = {
   viewer: [['side-by-side', 'Side-by-side viewer'], ['unified', 'Unified viewer']],
   whitespace: [['none', 'Do not ignore'], ['trim', 'Trim whitespaces'], ['all', 'Ignore whitespaces']],
   highlight: [['words', 'Highlight words'], ['lines', 'Highlight lines']],
-  collapse: [[true], [false]],
 };
-
-// Parses a stored DiffView field by field: an illegal or missing field gets its default.
-export const parseView = (v) => Object.fromEntries(Object.entries(VIEW_OPTIONS).map(([k, opts]) =>
-  [k, opts.some(([o]) => o === v?.[k]) ? v[k] : opts[0][0]]));
 
 const header = (hunk) => {
   const m = hunk.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))?/);

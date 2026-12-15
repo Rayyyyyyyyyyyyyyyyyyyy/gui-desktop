@@ -15,10 +15,10 @@
 
 ## 3. Feature folder
 
-- [ ] 3.1 `features/diff-display-modes/server.js`: `diffDisplayText` per the ops table
-- [ ] 3.2 `features/diff-display-modes/client.js`: wrap `app.setDiffView` to persist with `app.settings.set('diffDisplay', …)`, replace `app.diffText`, load and parse `app.settings.get('diffDisplay')` in the first `app.onRefresh` hook. No top-level DOM access
-- [ ] 3.3 `features/diff-display-modes/style.css`: `.word` mark and `.ws-same` colours from the theme variables (word mark: stronger `--removed`/`--added` tint)
-- [ ] 3.4 Commit
+- [x] 3.1 `features/diff-display-modes/server.js`: `diffDisplayText` per the ops table
+- [x] 3.2 `features/diff-display-modes/client.js`: wrap `app.setDiffView` to persist with `app.settings.set('diffDisplay', …)`, replace `app.diffText`, load and parse `app.settings.get('diffDisplay')` in the first `app.onRefresh` hook. No top-level DOM access
+- [x] 3.3 `features/diff-display-modes/style.css`: `.word` mark and `.ws-same` colours from the theme variables (word mark: stronger `--removed`/`--added` tint)
+- [x] 3.4 Commit
 
 ## 4. Verification
 

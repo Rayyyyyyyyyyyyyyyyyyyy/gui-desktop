@@ -1,7 +1,7 @@
 // Diff viewer (side-by-side or unified, with WebStorm's diff toolbar settings) and the main diff pane.
 import { $, esc, state, app, run, showError } from './core.js';
 import { openMenu } from './components.js';
-import { rows, pairs, wordRanges, sameIgnoring, fragments, paint, parseView, VIEW_OPTIONS } from './diffmodel.js';
+import { rows, pairs, wordRanges, sameIgnoring, fragments, paint, VIEW_OPTIONS } from './diffmodel.js';
 
 // Row -> { cls, html } for one hunk's rows (or an expanded fragment's): line colour, word marks, whitespace-only pairs.
 function decorate(rs, view) {
@@ -114,7 +114,7 @@ export function jumpHunk(dir) {
 
 Object.assign(app, {
   renderDiff,
-  diffView: parseView(), // read-only for features: change it with setDiffView
+  diffView: { viewer: 'side-by-side', whitespace: 'none', highlight: 'words', collapse: true }, // read-only for features: change it with setDiffView
   // Merges partial into the view and re-renders the pane. A feature may wrap it, for example to persist the view.
   setDiffView(partial) {
     if ('collapse' in partial && state.current) state.current.open = new Set();

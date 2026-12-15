@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rows, pairs, wordRanges, sameIgnoring, fragments, paint, parseView } from '../../../public/diffmodel.js';
+import { rows, pairs, wordRanges, sameIgnoring, fragments, paint } from '../../../public/diffmodel.js';
 
 // a.txt has line1…line40; lines 5 and 35 changed.
 const ctx = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => ` line${a + k}\n`).join('');
@@ -57,10 +57,4 @@ test('paint escapes text and nests overlapping ranges', () => {
   assert.equal(paint('a<b', []), 'a&#60;b');
   assert.equal(paint('abcd', [{ start: 0, end: 3, cls: 'x' }, { start: 2, end: 4, cls: 'y' }]),
     '<span class="x">ab</span><span class="x"><span class="y">c</span></span><span class="y">d</span>');
-});
-
-test('parseView keeps legal stored fields and defaults the rest', () => {
-  assert.deepEqual(parseView({ viewer: 'tabs', collapse: false }), { viewer: 'side-by-side', whitespace: 'none', highlight: 'words', collapse: false });
-  assert.deepEqual(parseView(undefined), { viewer: 'side-by-side', whitespace: 'none', highlight: 'words', collapse: true });
-  assert.deepEqual(parseView({ viewer: 'unified', whitespace: 'all', highlight: 'lines', collapse: 'no' }), { viewer: 'unified', whitespace: 'all', highlight: 'lines', collapse: true });
 });
