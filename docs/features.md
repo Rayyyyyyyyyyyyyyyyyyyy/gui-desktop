@@ -213,6 +213,8 @@ Core bindings: global `Escape`, `F7`, `Shift+F7`, `Meta+KeyK`, `Shift+Meta+KeyK`
 
 The code is strict TypeScript (`npx tsc -p .`). Import the shared shapes with `import type`, which is erased, so a feature never loads core at runtime. Do not redeclare them.
 
+A validator narrows its argument only when you use its result: `const h = ctx.hash(body.hash)`. To narrow with `ctx.fail`, write `return ctx.fail(...)`, or annotate the op's parameter as `ctx: FeatureCtx`. TypeScript ignores a `never` call on a parameter whose type is only inferred from `Ops`.
+
 | From | Types |
 |---|---|
 | `../../git.ts` | `Change`, `ChangeKind`, `Commit`, `Branch`, `Remote`, `CommitDetails`, `FileDiff` |
