@@ -25,7 +25,7 @@ test('branches popup: sections, groups, speed search, keyboard, tags and Checkou
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
     await page.locator('#branchBtn', { hasText: 'main' }).waitFor();

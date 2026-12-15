@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { speedMatch, groupByPrefix, popupRows } from '../../../public/branchmodel.ts';
+import type { PopupRow } from '../../../public/branchmodel.ts';
 
 const ACTIONS = [{ label: 'New Branch…', enabled: true }, { label: 'Checkout Tag or Revision…', enabled: true }];
 const data = (over = {}) => ({
@@ -8,7 +9,7 @@ const data = (over = {}) => ({
   branches: [{ name: 'dev', remote: false }, { name: 'feature/a', remote: false }, { name: 'feature/b', remote: false }, { name: 'main', remote: false }, { name: 'origin/main', remote: true }],
   current: 'main', recent: ['dev'], tags: ['v1'], ...over,
 });
-const view = (rows) => rows.map((r) => (r.type === 'head' ? `# ${r.label}` : r.type === 'group' ? `${r.open ? '▾' : '▸'} ${r.label}` : `${' '.repeat(r.depth * 2)}${r.label}`));
+const view = (rows: PopupRow[]) => rows.map((r) => (r.type === 'head' ? `# ${r.label}` : r.type === 'group' ? `${r.open ? '▾' : '▸'} ${r.label}` : `${' '.repeat(r.depth! * 2)}${r.label}`)); // item rows have a depth
 
 test('speedMatch prefers a contiguous run, then a subsequence, case-insensitive', () => {
   assert.deepEqual(speedMatch('ma', 'feature/many'), [8, 9]);

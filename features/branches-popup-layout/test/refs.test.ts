@@ -2,13 +2,14 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
 // Commits and annotated tags at fixed dates, so "newest first" does not depend on the clock or on names.
-const at = (date, fn) => { process.env.GIT_COMMITTER_DATE = date; try { fn(); } finally { delete process.env.GIT_COMMITTER_DATE; } };
+const at = (date: string, fn: () => void) => { process.env.GIT_COMMITTER_DATE = date; try { fn(); } finally { delete process.env.GIT_COMMITTER_DATE; } };
 
 function repoWithHistory() {
   return tempRepo(({ git: g, write }) => {
@@ -50,7 +51,7 @@ test('branchPopupCheckout refuses to overwrite local changes and leaves HEAD alo
   const repo = repoWithHistory();
   const head = git(repo, 'rev-parse', 'HEAD');
   fs.writeFileSync(`${repo}/a.txt`, 'dirty\n');
-  const { status, body } = await callOp('branchPopupCheckout', { repo, ref: 'z-old' });
+  const { status, body } = await callOp<{ error: string }>('branchPopupCheckout', { repo, ref: 'z-old' });
   assert.equal(status, 400);
   assert.match(body.error, /would be overwritten by checkout/);
   assert.equal(git(repo, 'rev-parse', 'HEAD'), head);

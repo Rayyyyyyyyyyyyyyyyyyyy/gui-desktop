@@ -2,9 +2,11 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
 import { parseHistory } from '../server.ts';
+import type { HistoryRow } from '../server.ts';
+import type { RunningServer } from '../../../server.ts';
 
 test('parseHistory reads a rename and a root commit', () => {
-  const rec = (hash, parents, subject, files) => `\x1e${hash}\x1f${parents}\x1fTest\x1ft@example.com\x1f100\x1f\x1f${subject}\0\n${files}`;
+  const rec = (hash: string, parents: string, subject: string, files: string) => `\x1e${hash}\x1f${parents}\x1fTest\x1ft@example.com\x1f100\x1f\x1f${subject}\0\n${files}`;
   const out = rec('c3', 'c2', 'rename', 'R100\0a.txt\0b.txt\0') + rec('c2', 'c1', 'edit a', 'M\0a.txt\0') + rec('c1', '', 'add a', 'A\0a.txt\0');
   assert.deepEqual(parseHistory(out, 'b.txt').map(({ hash, parents, subject, path, kind }) => ({ hash, parents, subject, path, kind })), [
     { hash: 'c3', parents: ['c2'], subject: 'rename', path: 'b.txt', kind: 'M' },
@@ -14,7 +16,7 @@ test('parseHistory reads a rename and a root commit', () => {
   assert.deepEqual(parseHistory('', 'x'), []);
 });
 
-let srv, repo;
+let srv: RunningServer, repo: string;
 before(async () => {
   srv = await startServer();
   repo = tempRepo(({ git, write }) => {
@@ -26,7 +28,7 @@ before(async () => {
 after(() => srv.close());
 
 test('fileHistoryList follows a rename', async () => {
-  const { status, body } = await callOp('fileHistoryList', { repo, path: 'b.txt' });
+  const { status, body } = await callOp<HistoryRow[]>('fileHistoryList', { repo, path: 'b.txt' });
   assert.equal(status, 200);
   assert.deepEqual(body.map((r) => [r.subject, r.path, r.kind]), [['rename', 'b.txt', 'M'], ['edit a', 'a.txt', 'M'], ['add a', 'a.txt', 'A']]);
   assert.equal(body[0].hash, git(repo, 'rev-parse', 'HEAD').trim());
@@ -35,7 +37,7 @@ test('fileHistoryList follows a rename', async () => {
 
 test('fileHistoryList starts at a commit', async () => {
   const hash = git(repo, 'rev-parse', 'HEAD~1').trim();
-  const { body } = await callOp('fileHistoryList', { repo, path: 'a.txt', hash });
+  const { body } = await callOp<HistoryRow[]>('fileHistoryList', { repo, path: 'a.txt', hash });
   assert.deepEqual(body.map((r) => r.subject), ['edit a', 'add a']);
 });
 
@@ -46,7 +48,7 @@ test('fileHistoryList returns [] for a path no commit touched', async () => {
 test('fileHistoryList validates path and hash', async () => {
   assert.deepEqual(await callOp('fileHistoryList', { repo, path: '../x' }), { status: 400, body: { error: 'invalid path: ../x' } });
   assert.deepEqual(await callOp('fileHistoryList', { repo, path: 'a.txt', hash: '-x' }), { status: 400, body: { error: 'invalid hash: -x' } });
-  const { status, body } = await callOp('fileHistoryList', { repo, path: 'a.txt', hash: 'deadbeef' });
+  const { status, body } = await callOp<{ error: string }>('fileHistoryList', { repo, path: 'a.txt', hash: 'deadbeef' });
   assert.equal(status, 400);
   assert.match(body.error, /deadbeef/);
 });

@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
 const repoWithCommit = () => tempRepo(({ git: g, write }) => { write('a.txt', '1\n'); g('add', '.'); g('commit', '-q', '-m', 'one'); });
-const file = (repo) => path.join(repo, '.git', 'gui-desktop.json');
-const set = (repo, refname, on) => callOp('branchFavoritesSet', { repo, refname, on });
+const file = (repo: string) => path.join(repo, '.git', 'gui-desktop.json');
+const set = (repo: string, refname: unknown, on: unknown) => callOp<string[]>('branchFavoritesSet', { repo, refname, on });
 
 test('branchFavoritesGet gives main and master until the first save, and Set adds, removes and persists', async () => {
   const repo = repoWithCommit();
@@ -52,5 +53,5 @@ test('from a linked worktree the file lands in the common dir', async () => {
   assert.equal((await set(fs.realpathSync(wt), 'refs/heads/side', true)).status, 200);
   assert.deepEqual(JSON.parse(fs.readFileSync(file(repo), 'utf8')).favorites.at(-1), 'refs/heads/side');
   assert.equal(fs.existsSync(path.join(repo, '.git', 'worktrees', 'side', 'gui-desktop.json')), false);
-  assert.deepEqual((await callOp('branchFavoritesGet', { repo })).body.at(-1), 'refs/heads/side');
+  assert.deepEqual((await callOp<string[]>('branchFavoritesGet', { repo })).body.at(-1), 'refs/heads/side');
 });

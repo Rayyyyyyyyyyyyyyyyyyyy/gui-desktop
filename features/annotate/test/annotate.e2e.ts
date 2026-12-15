@@ -20,14 +20,14 @@ test('annotate: Changes ▸ Annotate, gutters and ages, hover, click to log, rev
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
-    const tab = (id) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const tab = (id: string) => page.locator(`[data-window="git"] .tab[data-tab="${id}"]`);
     const panel = page.locator('.tabpanel[data-tab="annotate:a.txt"]');
-    const line = (n) => panel.locator('.annotate-line').nth(n);
-    const annotateChange = async (file) => {
+    const line = (n: number) => panel.locator('.annotate-line').nth(n);
+    const annotateChange = async (file: string) => {
       await page.click(`#changeTree .file[data-path="${file}"]`, { button: 'right' });
       await item('Annotate').click();
     };
@@ -40,7 +40,7 @@ test('annotate: Changes ▸ Annotate, gutters and ages, hover, click to log, rev
     // Changes ▸ Annotate: one gutter per line, newest tinted strongest, the local line Not Committed Yet.
     await annotateChange('a.txt');
     await line(2).waitFor();
-    assert.ok((await tab('annotate:a.txt').textContent()).startsWith('Annotate: a.txt'));
+    assert.ok((await tab('annotate:a.txt').textContent())!.startsWith('Annotate: a.txt'));
     assert.equal(await tab('annotate:a.txt').locator('[role="tab"]').getAttribute('aria-selected'), 'true');
     const gutters = await panel.locator('.annotate-gutter').allTextContents();
     assert.match(gutters[0], new RegExp(`^${c1.slice(0, 8)} Alice 2024-01-01$`));
@@ -60,8 +60,8 @@ test('annotate: Changes ▸ Annotate, gutters and ages, hover, click to log, rev
 
     // Hover C2's gutter: the tooltip has the full hash, author and body.
     await line(1).locator('.annotate-gutter').hover();
-    await page.waitForFunction((h) => document.querySelector(`.annotate-gutter[data-hash="${h}"]`)?.title.includes('Longer reason'), c2);
-    const title = await line(1).locator('.annotate-gutter').getAttribute('title');
+    await page.waitForFunction((h) => document.querySelector<HTMLElement>(`.annotate-gutter[data-hash="${h}"]`)?.title.includes('Longer reason'), c2);
+    const title = (await line(1).locator('.annotate-gutter').getAttribute('title'))!;
     assert.ok(title.includes(c2) && title.includes('Bob'), title);
 
     // Click C1's hash: Log is active, C1 alone is selected and shown.
@@ -75,7 +75,7 @@ test('annotate: Changes ▸ Annotate, gutters and ages, hover, click to log, rev
     await item('Annotate').click();
     const rev = page.locator(`.tabpanel[data-tab="annotate:a.txt@${c1}"]`);
     await rev.locator('.annotate-line').nth(1).waitFor();
-    assert.ok((await tab(`annotate:a.txt@${c1}`).textContent()).startsWith(`Annotate: a.txt (${c1.slice(0, 8)})`));
+    assert.ok((await tab(`annotate:a.txt@${c1}`).textContent())!.startsWith(`Annotate: a.txt (${c1.slice(0, 8)})`));
     assert.deepEqual(await rev.locator('.annotate-text').allTextContents(), ['one', 'two']);
     assert.deepEqual(await rev.locator('.annotate-gutter').evaluateAll((g) => g.map((el) => el.dataset.hash)), [c1, c1]);
     await page.locator('[data-window="git"] .tab[data-tab="log"] [role="tab"]').click();
