@@ -1,10 +1,10 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/stash/server.js`: the stash ref validator, `stashList` with subject parsing
-- [ ] 1.2 `stashPush` with the before/after `refs/stash` check
-- [ ] 1.3 `stashUnstash` (apply, pop, `--index`, branch), `stashDrop`, `stashClear`
-- [ ] 1.4 `stashFiles` and `stashDiff`, including untracked files from `^3`
-- [ ] 1.5 API tests for 1.1 to 1.4 pass; commit
+- [x] 1.1 `features/stash/server.js`: the stash ref validator, `stashList` with subject parsing
+- [x] 1.2 `stashPush` with the before/after `refs/stash` check
+- [x] 1.3 `stashUnstash` (apply, pop, `--index`, branch), `stashDrop`, `stashClear`
+- [x] 1.4 `stashFiles` and `stashDiff`, including untracked files from `^3`
+- [x] 1.5 API tests for 1.1 to 1.4 pass; commit
 
 ## 2. Client
 
