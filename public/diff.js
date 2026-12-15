@@ -35,7 +35,8 @@ function rowsHtml(rs, view, box) {
 // Renders diff ({ hunks, binary }) into el with app.diffView. With opts.checked(hunk) -> bool | 'partial', each hunk header gets an
 // include checkbox; with opts.lineChecked(hunk, idx) -> bool, so does each removed and added line (data-hunk, data-line = row idx).
 // opts.lines (the new file's lines) makes unchanged fragments expandable; opts.open holds the indexes of expanded fragments.
-export function renderDiff(el, diff, { checked, lineChecked, lines = null, open = new Set() } = {}) {
+// opts.revert puts a » Revert button in each hunk header (it calls app.revertChunk).
+export function renderDiff(el, diff, { checked, lineChecked, revert, lines = null, open = new Set() } = {}) {
   const scroll = el.scrollTop;
   if (diff.binary) { el.innerHTML = '<div class="dim pad">Binary file</div>'; return; }
   if (!diff.hunks.length) { el.innerHTML = '<div class="dim pad">No content changes</div>'; return; }
@@ -54,7 +55,7 @@ export function renderDiff(el, diff, { checked, lineChecked, lines = null, open 
     diff.hunks.map((h, i) => {
       const st = checked?.(h), cb = checked ? `<input type="checkbox" ${st === true ? 'checked' : st === 'partial' ? 'data-state="partial"' : ''} aria-label="Include hunk ${i + 1}">` : '';
       const box = lineChecked && ((r) => `<input type="checkbox" data-hunk="${i}" data-line="${r.idx}" ${lineChecked(h, r.idx) ? 'checked' : ''} aria-label="Include ${r.kind === 'del' ? 'removed' : 'added'} line ${r.old ?? r.new}">`);
-      return `${fold(i)}<tr class="hunk" data-hunk="${i}"><td colspan="${span}">${cb}${esc(h.split('\n', 1)[0])}</td></tr>${rowsHtml(rows(h), view, box)}`;
+      return `${fold(i)}<tr class="hunk" data-hunk="${i}"><td colspan="${span}">${revert ? '<button class="chunk-revert" aria-label="Revert">»</button>' : ''}${cb}${esc(h.split('\n', 1)[0])}</td></tr>${rowsHtml(rows(h), view, box)}`;
     }).join('') + fold(diff.hunks.length) + '</tbody></table>';
   for (const cb of el.querySelectorAll('input[data-state=partial]')) cb.indeterminate = true;
   el.scrollTop = scroll;
@@ -79,6 +80,14 @@ bar.addEventListener('click', run((e) => {
   const r = b.getBoundingClientRect();
   openMenu(VIEW_OPTIONS[k].map(([value, label]) => ({ label, enabled: true, run: () => app.setDiffView({ [k]: value }) })), r.left, r.bottom + 2);
 }));
+
+// » on a local hunk reverts it through the feature's hook, with the hunk's new-side [first, last] lines.
+$('diffBody').addEventListener('click', (e) => {
+  const i = e.target.closest('button.chunk-revert')?.closest('tr.hunk').dataset.hunk, cur = state.current;
+  if (i === undefined || cur?.source !== 'local') return;
+  const hunk = cur.diff.hunks[i], ns = rows(hunk).map((r) => r.new).filter((n) => n != null);
+  run(() => app.revertChunk(cur.path, hunk, [ns[0], ns.at(-1)]))();
+});
 
 // A fold row of a diff whose file text is known expands on click.
 $('diffBody').addEventListener('click', (e) => {
@@ -111,7 +120,9 @@ export function renderDiffPane() {
     checked: (h) => ({ on: true, off: false, partial: 'partial' })[hunkState(s, h)],
     lineChecked: (h, i) => hunkState(s, h) !== 'off' && !s.lines.get(h)?.has(i),
   };
-  renderDiff(body, cur.diff, { ...sel, lines: cur.lines, open: cur.open });
+  // Only a file in HEAD and on disk (--- a/ and +++ b/, quoted or not) has chunks to revert.
+  const revert = typeof app.revertChunk === 'function' && change?.kind === 'M' && /^--- "?a\//m.test(cur.diff.header) && /^\+\+\+ "?b\//m.test(cur.diff.header);
+  renderDiff(body, cur.diff, { ...sel, revert, lines: cur.lines, open: cur.open });
 }
 
 export function jumpHunk(dir) {
@@ -132,4 +143,6 @@ Object.assign(app, {
   },
   // The new-side text of a local file, or null when it is not known. The diff-display-modes feature replaces it.
   diffText: async () => null,
+  // (path, hunk, [first, last]) reverts one hunk of a local diff; null shows no » button. The diff-chunk-revert feature assigns it.
+  revertChunk: null,
 });
