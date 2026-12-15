@@ -29,7 +29,9 @@ ANON = {
     'Vcs.OpenRepositoryVersion': 'Open Repository Version', 'Git.BranchOperationGroup': "Branch '",
 }
 # The UI shows a shorter label than the action's text, as WebStorm's own toolbar does.
-ALIASES = {'Vcs.ToggleAmendCommitMode': 'Amend'}
+ALIASES = {'Vcs.ToggleAmendCommitMode': 'Amend', 'Git.Add': 'Add to VCS'}
+# Left edge: a quote, an HTML tag end, or a template's '} '. Right edge: a quote, '…', a tag start, or ' ${' (maybe quoted).
+LABEL_EDGE = (r"(?:['\"`]|>\s*|\} )", r"(?:['\"`…<]| ['\"]?\$\{)")
 # Deliberate non-goals: IDE features with no meaning outside an editor, or IntelliJ-only models.
 EXCLUDED = {
     'ChangesView.Move': 'changelists', 'ChangesView.NewChangeList': 'changelists', 'ChangesView.RemoveChangeList': 'changelists',
@@ -114,7 +116,8 @@ def main():
             if a in EXCLUDED:
                 if EXCLUDED[a] is None: continue
                 status = f'excluded: {EXCLUDED[a]}'; k = 'excluded'
-            elif (m := ALIASES.get(key, label)) and (m in src if m.endswith('…') else m.rstrip('…') in src):  # 'Pull…' must not match 'Pull into…'
+            # A label counts only as a whole UI string or template segment: 'Compare with' must not match 'Compare with Local'.
+            elif (m := ALIASES.get(key, label)) and re.search(LABEL_EDGE[0] + re.escape(m) + LABEL_EDGE[1], src):
                 status = 'done'; k = 'done'
             else:
                 status = '**missing**'; k = 'missing'

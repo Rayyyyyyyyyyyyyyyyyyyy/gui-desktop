@@ -57,3 +57,19 @@ export function buildPatch(header, hunks) {
   const p = header + hunks.join('');
   return p.endsWith('\n') ? p : p + '\n';
 }
+
+// The hunk with only the body lines in include (indexes after the @@ line) changed: an excluded '+' is dropped with its
+// '\ No newline' marker, an excluded '-' stays as context. The new count is recomputed; git apply places hunks by the old side.
+export function selectLines(hunk, include) {
+  const [head, ...body] = hunk.replace(/\n$/, '').split('\n'), out = [];
+  for (let i = 0; i < body.length; i++) {
+    const l = body[i];
+    if (l[0] === '+' && !include.has(i)) { if (body[i + 1]?.[0] === '\\') i++; continue; }
+    if (l[0] !== '-' || include.has(i)) { out.push(l); continue; }
+    // Context cannot gain a newline, and git would glue an added line onto the old last line that lacks one: re-add it instead.
+    if (body[i + 1]?.[0] === '\\' && body.some((m, k) => k > i && m[0] === '+' && include.has(k))) out.push(l, body[++i], `+${l.slice(1)}`);
+    else out.push(` ${l.slice(1)}`);
+  }
+  const count = out.filter((l) => l[0] === ' ' || l[0] === '+').length;
+  return `${head.replace(/^(@@ -\S+ \+\d+)(,\d+)?/, `$1,${count}`)}\n${out.join('\n')}\n`;
+}

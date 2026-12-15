@@ -12,6 +12,7 @@ Goal: WebStorm Git parity for this personal Electron Git GUI. 24 OpenSpec change
 - Edit only `features/<name>/**`, `openspec/changes/<name>/**`, and the core files listed by `python3 -I tools/gen_changes.py --files <name>`. Any other path is rejected and your branch will not land.
 - Do not edit `docs/parity.md`. The landing script regenerates it.
 - If the spec needs something core does not offer, do not edit core. Implement the closest spec-compliant option, and report the gap.
+- One exception: when your spec changes behaviour that another feature's test asserts, edit that test (the smallest change, a comment naming your change), commit it, and list the path under "Out-of-scope edits" in your report. Landing then names it with `EXTRA_SCOPE`. Do not edit that feature's code.
 
 ## How
 
