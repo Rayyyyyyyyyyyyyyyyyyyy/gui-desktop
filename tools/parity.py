@@ -28,6 +28,8 @@ ANON = {
     'Git.ChangesView.Merge': 'Merge…', 'Git.ChangesView.AcceptTheirs': 'Accept Theirs', 'Git.ChangesView.AcceptYours': 'Accept Yours',
     'Vcs.OpenRepositoryVersion': 'Open Repository Version', 'Git.BranchOperationGroup': "Branch '",
 }
+# The UI shows a shorter label than the action's text, as WebStorm's own toolbar does.
+ALIASES = {'Vcs.ToggleAmendCommitMode': 'Amend'}
 # Deliberate non-goals: IDE features with no meaning outside an editor, or IntelliJ-only models.
 EXCLUDED = {
     'ChangesView.Move': 'changelists', 'ChangesView.NewChangeList': 'changelists', 'ChangesView.RemoveChangeList': 'changelists',
@@ -112,7 +114,7 @@ def main():
             if a in EXCLUDED:
                 if EXCLUDED[a] is None: continue
                 status = f'excluded: {EXCLUDED[a]}'; k = 'excluded'
-            elif label and (label in src if label.endswith('…') else label.rstrip('…') in src):  # 'Pull…' must not match 'Pull into…'
+            elif (m := ALIASES.get(key, label)) and (m in src if m.endswith('…') else m.rstrip('…') in src):  # 'Pull…' must not match 'Pull into…'
                 status = 'done'; k = 'done'
             else:
                 status = '**missing**'; k = 'missing'
