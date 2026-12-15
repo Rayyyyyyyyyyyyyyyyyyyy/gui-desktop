@@ -15,7 +15,15 @@ const repo = () => tempRepo(({ git, write }) => {
   git('commit', '-q', '-am', 'edit');
   write('app.js', "var a = 1;\nconst total = 2;\nconst s = 'hi'; // greet\n");
 });
-const color = (loc) => loc.evaluate((el) => getComputedStyle(el).color);
+// A refresh can repaint the pane between resolving and evaluating, and a detached span has no computed colour: read again.
+const color = async (loc) => {
+  for (let i = 0; i < 50; i++) {
+    const c = await loc.evaluate((el) => (el.isConnected ? getComputedStyle(el).color : ''));
+    if (c) return c;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return '';
+};
 
 test('diff syntax: token colours under line backgrounds and word marks, local and commit diffs', async () => {
   fs.mkdirSync(OUT, { recursive: true });
