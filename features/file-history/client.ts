@@ -64,5 +64,5 @@ export function install(app: App) {
     const v = await app.dialog<{ path: string }>({ title: 'Show History', fields: [{ name: 'path', type: 'text', label: 'File path:', value: '' }], ok: 'Show' });
     if (v) await openHistory(v.path); // the server's relPath is the only check
   } }]);
-  app.contribute('changesBrowser', [{ label: 'History Up to Here', enabled: oneFile, run: (ctx) => openHistory(ctx.files[0].path, ctx.commit!.hash) }]); // a tab opened without a commit throws here, as before
+  app.contribute('changesBrowser', [{ label: 'History Up to Here', enabled: (ctx) => !!ctx.commit && oneFile(ctx), run: (ctx) => openHistory(ctx.files[0].path, ctx.commit!.hash) }]); // enabled checks ctx.commit
 }

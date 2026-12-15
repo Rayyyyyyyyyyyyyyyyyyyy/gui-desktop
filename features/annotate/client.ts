@@ -75,6 +75,6 @@ export function install(app: App) {
     '-',
   ], { anchor: 'before', relativeTo: 'Refresh' });
   app.contribute('changesBrowser', [
-    { label: 'Annotate', enabled: (ctx) => one(ctx) && ctx.files[0].kind !== 'D', run: (ctx) => openAnnotate(ctx.files[0].path, ctx.commit!.hash) }, // a tab opened without a commit throws here, as before
+    { label: 'Annotate', enabled: (ctx) => !!ctx.commit && one(ctx) && ctx.files[0].kind !== 'D', run: (ctx) => openAnnotate(ctx.files[0].path, ctx.commit!.hash) }, // enabled checks ctx.commit: a tab opened without one has nothing to annotate at
   ]);
 }
