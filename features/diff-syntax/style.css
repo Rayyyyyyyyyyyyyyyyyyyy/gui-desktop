@@ -1,0 +1,9 @@
+/* Material Darker token colours. Colour only, so the added/removed backgrounds and word marks stay visible. */
+.tk-keyword { color: #C792EA; }
+.tk-string { color: #C3E88D; }
+.tk-number { color: #F78C6C; }
+.tk-comment { color: #616161; }
+.tk-type, .tk-attr { color: #FFCB6B; }
+.tk-tag { color: #F07178; }
+.tk-heading { color: #82AAFF; }
+.tk-op { color: #89DDFF; }
