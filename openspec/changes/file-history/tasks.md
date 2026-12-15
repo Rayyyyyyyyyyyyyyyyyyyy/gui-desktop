@@ -5,10 +5,10 @@
 
 ## 2. History tab
 
-- [ ] 2.1 `features/file-history/client.js`: `openHistory(path, hash?)` creates or re-shows the `History: <file name>` tab (id per design.md), lists the rows, selects the newest one and draws its diff with `app.renderDiff` from core `commitDiff`
-- [ ] 2.2 Row click selects the row and redraws the diff; empty result shows `No history for <path>`
-- [ ] 2.3 `app.onRefresh` re-renders connected History panels and keeps the selected hash
-- [ ] 2.4 `features/file-history/style.css`: `.history-*` classes on the theme variables (`--panel`, `--line`, `--accent` for the selected row); commit
+- [x] 2.1 `features/file-history/client.js`: `openHistory(path, hash?)` creates or re-shows the `History: <file name>` tab (id per design.md), lists the rows, selects the newest one and draws its diff with `app.renderDiff` from core `commitDiff`
+- [x] 2.2 Row click selects the row and redraws the diff; empty result shows `No history for <path>`
+- [x] 2.3 `app.onRefresh` re-renders connected History panels and keeps the selected hash
+- [x] 2.4 `features/file-history/style.css`: `.history-*` classes on the theme variables (`--panel`, `--line`, `--accent` for the selected row); commit
 
 ## 3. Entry points
 

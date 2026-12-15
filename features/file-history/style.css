@@ -1,0 +1,6 @@
+.history { display: flex; flex-direction: column; height: 100%; }
+.history-list { max-height: 40%; overflow: auto; border-bottom: 1px solid var(--line); background: var(--panel); }
+.history-row { padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.history-row.selected { background: var(--accent); color: #FFFFFF; }
+.history-row.selected .dim { color: inherit; }
+.history-diff { flex: 1; min-height: 0; overflow: auto; }
