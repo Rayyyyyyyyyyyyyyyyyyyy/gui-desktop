@@ -32,8 +32,7 @@ test('compare commits: Compare Versions, Compare with Local, Before with Local, 
     const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
     const disabled = (label) => item(label).evaluate((el) => el.classList.contains('disabled'));
     const row = (h) => page.locator(`#logTable tr[data-hash="${h}"]`);
-    // Core showChanges sets the panel's class to `browser`, dropping `tabpanel`, so a reopened title leaves the old panel behind: take the newest.
-    const panel = (title) => page.locator(`[data-window="git"] > [data-tab="changes:${title}"]`).last();
+    const panel = (title) => page.locator(`[data-window="git"] > .tabpanel[data-tab="changes:${title}"]`);
     const files = (title) => panel(title).locator('.file').allTextContents();
     const showDiff = async (title, file, del, add) => {
       await panel(title).locator(`.file[data-path="${file}"]`).click();
@@ -41,7 +40,12 @@ test('compare commits: Compare Versions, Compare with Local, Before with Local, 
       assert.deepEqual(await page.locator('#diffBody td.del').allTextContents(), [del]);
       assert.deepEqual(await page.locator('#diffBody td.add').allTextContents(), [add]);
     };
-    const open = async (title) => { await panel(title).waitFor(); return files(title); };
+    // Selects the tab first: of several tabs opened at once only the last one shows.
+    const open = async (title) => {
+      await page.locator(`[data-window="git"] .tab[data-tab="changes:${title}"] [role="tab"]`).click();
+      await panel(title).waitFor();
+      return files(title);
+    };
     const toLog = () => page.locator('[data-window="git"] .tab[data-tab="log"] [role="tab"]').click();
 
     // One selected commit: Compare Versions is disabled.
