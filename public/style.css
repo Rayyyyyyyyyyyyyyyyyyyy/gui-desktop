@@ -89,7 +89,7 @@ table.sbs tr.hunk td { background: #262A33; color: var(--modified); padding: 3px
 #branchList .item.current { color: var(--accent); }
 #branchList .item.new { padding-left: 12px; color: var(--added); }
 
-.ctxmenu { position: fixed; z-index: 20; min-width: 180px; padding: 4px 0; background: #2B2B2B; border: 1px solid #3A3A3A; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); user-select: none; }
+.ctxmenu { position: fixed; z-index: 40; /* above .modal: a dialog can open a menu */ min-width: 180px; padding: 4px 0; background: #2B2B2B; border: 1px solid #3A3A3A; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); user-select: none; }
 .ctxmenu .mi { display: flex; gap: 28px; padding: 3px 12px 3px 14px; margin: 0 4px; border-radius: 4px; white-space: nowrap; cursor: default; }
 .ctxmenu .mi.active { background: #2F65CA; color: #FFFFFF; }
 .ctxmenu .mi.disabled { color: var(--dim); }
