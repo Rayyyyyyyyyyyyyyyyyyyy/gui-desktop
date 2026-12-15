@@ -8,11 +8,11 @@
 
 ## 2. Client
 
-- [ ] 2.1 `features/stash/client.js`: the Uncommitted Changes ▸ submenu after `New Tag…` with Show Git Stash, Stash Changes…, Unstash Changes…
-- [ ] 2.2 Stash and Unstash dialogs through `app.dialog`, including `There are no stashes`
-- [ ] 2.3 `Stash` tab: list, `No stashes`, refresh hook, selection opens `app.showChanges`
-- [ ] 2.4 Tab menu Pop, Apply, Unstash…, Drop, Clear through `app.openMenu`; ⌫ on the list; Drop and Clear confirms
-- [ ] 2.5 `style.css` under `.stash-*`; `npm test` passes; commit
+- [x] 2.1 `features/stash/client.js`: the Uncommitted Changes ▸ submenu after `New Tag…` with Show Git Stash, Stash Changes…, Unstash Changes…
+- [x] 2.2 Stash and Unstash dialogs through `app.dialog`, including `There are no stashes`
+- [x] 2.3 `Stash` tab: list, `No stashes`, refresh hook, selection opens `app.showChanges`
+- [x] 2.4 Tab menu Pop, Apply, Unstash…, Drop, Clear through `app.openMenu`; ⌫ on the list; Drop and Clear confirms
+- [x] 2.5 `style.css` under `.stash-*`; `npm test` passes; commit
 
 ## 3. Verification
 
