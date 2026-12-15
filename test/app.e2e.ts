@@ -138,3 +138,28 @@ test('right-click on an unselected commit makes it the menu selection; dialogs s
     srv.close();
   }
 });
+
+test('← and → in the log go to the child and parent commit with every feature loaded', async () => {
+  const dir = tempRepo(({ git, write }) => {
+    for (const n of ['one', 'two', 'three']) { write(`${n}.txt`, `${n}\n`); git('add', '.'); git('commit', '-q', '-m', n); }
+  });
+  const srv = await startServer();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await openApp(page, dir);
+    const rows = page.locator('#logTable tr[data-hash]');
+    const selected = () => page.locator('#logTable tr.selected').getAttribute('data-hash');
+    await rows.nth(1).click();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction((h) => document.querySelector('#logTable tr.selected')?.getAttribute('data-hash') === h, await rows.nth(0).getAttribute('data-hash'));
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((h) => document.querySelector('#logTable tr.selected')?.getAttribute('data-hash') === h, await rows.nth(2).getAttribute('data-hash'));
+    assert.equal(await selected(), await rows.nth(2).getAttribute('data-hash'));
+    assert.equal(await page.isVisible('#errorBar'), false);
+  } finally {
+    await browser.close();
+    srv.close();
+  }
+});
