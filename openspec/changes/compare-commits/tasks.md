@@ -5,10 +5,10 @@
 
 ## 2. Client actions
 
-- [ ] 2.1 `features/compare-commits/client.js`: one `compare({ title, from, to, paths, commit })` helper that calls `compareCommitsFiles` and `app.showChanges`
-- [ ] 2.2 Commit menu after `Checkout`: `Compare Versions` (two selected, older → newer) and `Compare with Local` (at most one selected)
-- [ ] 2.3 `changesBrowser`: `Compare with Local` and `Compare Before with Local` after `Show Diff`, `Show Changes to Parents` last and visible only for merges; guard on `ctx.commit`
-- [ ] 2.4 `change` menu before `Refresh`: `Compare with the Same Repository Version` (core `diff`) and `Compare with Revision…` (radio dialog from `compareCommitsRevisions`); commit
+- [x] 2.1 `features/compare-commits/client.js`: one `compare({ title, from, to, paths, commit })` helper that calls `compareCommitsFiles` and `app.showChanges`
+- [x] 2.2 Commit menu after `Checkout`: `Compare Versions` (two selected, older → newer) and `Compare with Local` (at most one selected)
+- [x] 2.3 `changesBrowser`: `Compare with Local` and `Compare Before with Local` after `Show Diff`, `Show Changes to Parents` last and visible only for merges; guard on `ctx.commit`
+- [x] 2.4 `change` menu before `Refresh`: `Compare with the Same Repository Version` (core `diff`) and `Compare with Revision…` (radio dialog from `compareCommitsRevisions`); commit
 
 ## 3. Tests and ledger
 
