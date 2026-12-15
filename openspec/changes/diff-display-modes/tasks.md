@@ -22,7 +22,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Unit test: the stored-value parser keeps legal fields and defaults the rest (`{ viewer: 'tabs', collapse: false }` → default viewer, collapse off). API tests `features/diff-display-modes/test/text.test.js`: `diffDisplayText` returns the text of a file, `{ text: null }` for a symlink and for a path through a symlinked directory, and 400 `invalid path: ../x`
-- [ ] 4.2 e2e `features/diff-display-modes/test/display.e2e.js` on the 40-line fixture: fold rows read `1 unchanged line`, `23 unchanged lines`, `2 unchanged lines`; click the middle fold and see line 20; F7 twice puts hunk 2 at the top; pick `Unified viewer` and `Ignore whitespaces`, restart the server with the same `stateDir`, open a different repo, and the toolbar keeps both. Screenshots (≤2): collapsed side-by-side with word marks, unified expanded
-- [ ] 4.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
-- [ ] 4.4 `npm test` and `npm run e2e` pass; commit
+- [x] 4.1 Unit test: the stored-value parser keeps legal fields and defaults the rest (`{ viewer: 'tabs', collapse: false }` → default viewer, collapse off). API tests `features/diff-display-modes/test/text.test.js`: `diffDisplayText` returns the text of a file, `{ text: null }` for a symlink and for a path through a symlinked directory, and 400 `invalid path: ../x`
+- [x] 4.2 e2e `features/diff-display-modes/test/display.e2e.js` on the 40-line fixture: fold rows read `1 unchanged line`, `23 unchanged lines`, `2 unchanged lines`; click the middle fold and see line 20; F7 twice puts hunk 2 at the top; pick `Unified viewer` and `Ignore whitespaces`, restart the server with the same `stateDir`, open a different repo, and the toolbar keeps both. Screenshots (≤2): collapsed side-by-side with word marks, unified expanded
+- [x] 4.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
+- [x] 4.4 `npm test` and `npm run e2e` pass; commit
