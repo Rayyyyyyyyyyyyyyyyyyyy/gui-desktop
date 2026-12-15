@@ -11,10 +11,10 @@
 
 ## 3. Dialog
 
-- [ ] 3.1 `client.js`: the commit menu item before `Push All up to Here…` with the `linearRange` enablement, and `app.provide('rebase.interactive', (onto) => openRebaseDialog(app, { onto }))`
-- [ ] 3.2 `ui/dialog.js`: `Rebasing Commits` modal, newest on top, toolbar actions, drag and ⌥↑/⌥↓, inline message editor (⌘↩ / Esc), Squash/Fixup disabled on the oldest row, Reset, Cancel, Start Rebasing
-- [ ] 3.3 `ui/run.js`: `runPlan` with the Drop Commits and Rebasing Published Commit confirms, refresh in `finally`
-- [ ] 3.4 `style.css` under `.rebase-*`; `npm test` passes; commit
+- [x] 3.1 `client.js`: the commit menu item before `Push All up to Here…` with the `linearRange` enablement, and `app.provide('rebase.interactive', (onto) => openRebaseDialog(app, { onto }))`
+- [x] 3.2 `ui/dialog.js`: `Rebasing Commits` modal, newest on top, toolbar actions, drag and ⌥↑/⌥↓, inline message editor (⌘↩ / Esc), Squash/Fixup disabled on the oldest row, Reset, Cancel, Start Rebasing
+- [x] 3.3 `ui/run.js`: `runPlan` with the Drop Commits and Rebasing Published Commit confirms, refresh in `finally`
+- [x] 3.4 `style.css` under `.rebase-*`; `npm test` passes; commit
 
 ## 4. Verification
 

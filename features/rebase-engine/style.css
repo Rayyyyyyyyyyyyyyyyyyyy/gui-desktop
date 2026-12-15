@@ -1,0 +1,15 @@
+.rebase-dialog { width: 640px; }
+.rebase-toolbar { display: flex; gap: 4px; flex-wrap: wrap; }
+.rebase-list { max-height: 50vh; overflow: auto; border: 1px solid var(--line); background: var(--panel); }
+.rebase-list:focus { outline: 1px solid var(--accent); }
+.rebase-row { display: flex; gap: 10px; padding: 3px 8px; white-space: nowrap; cursor: default; }
+.rebase-row.selected { background: #323232; }
+.rebase-action { width: 56px; color: var(--modified); }
+.rebase-hash { width: 64px; color: var(--dim); font-family: ui-monospace, Menlo, monospace; }
+.rebase-subject { overflow: hidden; text-overflow: ellipsis; }
+.rebase-drop .rebase-subject { text-decoration: line-through; color: var(--dim); }
+.rebase-drop .rebase-action { color: var(--removed); }
+.rebase-editor { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px 8px 74px; }
+.rebase-editor textarea { resize: vertical; font: 12px/18px ui-monospace, Menlo, monospace; }
+.rebase-error { color: var(--removed); }
+.rebase-dialog [data-reset] { margin-right: auto; }
