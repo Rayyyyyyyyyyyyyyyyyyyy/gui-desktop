@@ -128,7 +128,7 @@ $('logTable').addEventListener('contextmenu', (e) => {
 });
 // ← and → run Go to Child / Go to Parent Commit, like the log in WebStorm.
 for (const [code, keys] of [['ArrowLeft', '←'], ['ArrowRight', '→']]) {
-  bindKey('log', code, () => state.selectedHash && menuKey('commit', keys, { commit: commitOf(state.selectedHash) }));
+  bindKey('log', code, () => { const commit = state.selectedHash && commitOf(state.selectedHash); if (commit) return menuKey('commit', keys, { commit, selectedCommits: selectedCommits() }); });
 }
 
 onRefresh(renderLog);

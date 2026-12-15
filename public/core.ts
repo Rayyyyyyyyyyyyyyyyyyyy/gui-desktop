@@ -180,9 +180,8 @@ export const ctx = <E extends object = Record<never, never>>(extra?: E): BaseCtx
 });
 
 // Runs the enabled item of MENUS[menuId] that shows these keys, so a shortcut and its menu item stay one action.
-// shortcut: extra may lack fields the menu's items read (log ←/→ passes no selectedCommits), and such an item throws; pass the full ctx if that bites.
-export function menuKey<M extends MenuId>(menuId: M, keys: string, extra: Partial<MenuExtras[M]>) {
-  const it = resolve(MENUS[menuId], ctx(extra as MenuExtras[M])).find((i): i is ResolvedItem => i !== '-' && i.keys === keys && i.enabled);
+export function menuKey<M extends MenuId>(menuId: M, keys: string, extra: MenuExtras[M]) {
+  const it = resolve(MENUS[menuId], ctx(extra)).find((i): i is ResolvedItem => i !== '-' && i.keys === keys && i.enabled);
   return it?.run!(); // an item without run throws, as before
 }
 
