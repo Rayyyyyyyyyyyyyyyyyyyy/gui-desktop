@@ -96,7 +96,8 @@ test('annotate: Changes ▸ Annotate, gutters and ages, hover, click to log, rev
     // C1 is outside a log filtered to the unrelated branch.
     await page.locator('[data-window="git"] .tab[data-tab="log"] [role="tab"]').click();
     await page.click('#branchTree [data-name="other"]');
-    await page.locator('#logTable tr[data-hash]', { hasText: 'unrelated' }).waitFor();
+    // The unfiltered log already lists 'unrelated' (all branches): wait for the filter to drop C2 instead.
+    await page.locator(`#logTable tr[data-hash="${c2}"]`).waitFor({ state: 'detached' });
     await tab('annotate:a.txt').locator('[role="tab"]').click();
     await line(1).locator('.annotate-hash').click();
     await page.locator('#errorText', { hasText: `commit ${c2.slice(0, 8)} is not in the log` }).waitFor();
