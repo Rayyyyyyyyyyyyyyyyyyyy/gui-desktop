@@ -16,7 +16,7 @@
 
 ## 3. Verification
 
-- [ ] 3.1 API tests `features/stash/test/stash.test.js` cover every op family: list (two, none), push (message, keep index, untracked only gives nothing to save), unstash (apply, pop, branch, conflict keeps the stash, local changes block), drop, clear, files and diff (tracked and untracked), and each validator's 400
-- [ ] 3.2 E2E `features/stash/test/stash.e2e.js`: modify `f.txt`; Git ▸ Uncommitted Changes ▸ `Stash Changes…` with message `wip`; the Changes tree no longer lists `f.txt`; `Show Git Stash` lists `wip`; right-click ▸ `Pop` brings `f.txt` back. At most 2 screenshots (Stash dialog, Stash tab with its menu)
-- [ ] 3.3 `python3 -I tools/parity.py` shows Show Git Stash, Stash Changes… and Unstash Changes… as done
-- [ ] 3.4 `npm test` and `npm run e2e` pass; commit
+- [x] 3.1 API tests `features/stash/test/stash.test.js` cover every op family: list (two, none), push (message, keep index, untracked only gives nothing to save), unstash (apply, pop, branch, conflict keeps the stash, local changes block), drop, clear, files and diff (tracked and untracked), and each validator's 400
+- [x] 3.2 E2E `features/stash/test/stash.e2e.js`: modify `f.txt`; Git ▸ Uncommitted Changes ▸ `Stash Changes…` with message `wip`; the Changes tree no longer lists `f.txt`; `Show Git Stash` lists `wip`; right-click ▸ `Pop` brings `f.txt` back. At most 2 screenshots (Stash dialog, Stash tab with its menu)
+- [x] 3.3 `python3 -I tools/parity.py` shows Show Git Stash, Stash Changes… and Unstash Changes… as done
+- [x] 3.4 `npm test` and `npm run e2e` pass; commit
