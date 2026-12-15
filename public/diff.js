@@ -1,49 +1,108 @@
-// Side-by-side diff viewer and the main diff pane.
-import { $, esc, state, app } from './core.js';
+// Diff viewer (side-by-side or unified, with WebStorm's diff toolbar settings) and the main diff pane.
+import { $, esc, state, app, run, showError } from './core.js';
+import { openMenu } from './components.js';
+import { rows, pairs, wordRanges, sameIgnoring, fragments, paint, VIEW_OPTIONS } from './diffmodel.js';
 
-const cell = (side, cls) => side ? `<td class="ln">${side[0]}</td><td class="${cls}">${esc(side[1])}</td>` : '<td class="ln"></td><td class="blank"></td>';
-
-function hunkRows(hunk) {
-  const lines = hunk.replace(/\n$/, '').split('\n');
-  const m = lines[0].match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/);
-  let o = Number(m?.[1] ?? 0), n = Number(m?.[2] ?? 0), dels = [], adds = [], html = '';
-  // Pair a run of '-' lines with the run of '+' lines that follows it.
-  const flush = () => {
-    for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
-      html += `<tr>${cell(k < dels.length && [o + k, dels[k]], 'del')}${cell(k < adds.length && [n + k, adds[k]], 'add')}</tr>`;
+// Row -> { cls, html } for one hunk's rows (or an expanded fragment's): line colour, word marks, whitespace-only pairs.
+function decorate(rs, view) {
+  const info = new Map();
+  for (const [l, r] of pairs(rs)) {
+    if (l === r) info.set(l, { cls: '', html: esc(l.text) });
+    else if (l && r && view.whitespace !== 'none' && sameIgnoring(l.text, r.text, view.whitespace)) {
+      info.set(l, { cls: 'ws-same', html: esc(l.text) });
+      info.set(r, { cls: 'ws-same', html: esc(r.text) });
+    } else {
+      const [ra, rb] = l && r && view.highlight === 'words' ? wordRanges(l.text, r.text, view.whitespace) : [[], []];
+      if (l) info.set(l, { cls: 'del', html: paint(l.text, ra) });
+      if (r) info.set(r, { cls: 'add', html: paint(r.text, rb) });
     }
-    o += dels.length; n += adds.length; dels = []; adds = [];
-  };
-  for (const l of lines.slice(1)) {
-    if (l[0] === '-') { if (adds.length) flush(); dels.push(l.slice(1)); }
-    else if (l[0] === '+') adds.push(l.slice(1));
-    else if (l[0] !== '\\') { flush(); html += `<tr>${cell([o++, l.slice(1)], '')}${cell([n++, l.slice(1)], '')}</tr>`; }
   }
-  flush();
-  return { head: lines[0], html };
+  return info;
 }
 
-// Renders diff ({ hunks, binary }) into el. With opts.checked(hunk) -> bool, each hunk header gets an include checkbox.
-export function renderDiff(el, diff, { checked } = {}) {
+const side = (ln, i) => (i ? `<td class="ln">${ln}</td><td class="${i.cls}">${i.html}</td>` : '<td class="ln"></td><td class="blank"></td>');
+
+function rowsHtml(rs, view) {
+  const info = decorate(rs, view);
+  if (view.viewer === 'unified') {
+    return rs.map((r) => `<tr><td class="ln">${r.old ?? ''}</td><td class="ln">${r.new ?? ''}</td><td class="${info.get(r).cls}">${info.get(r).html}</td></tr>`).join('');
+  }
+  return pairs(rs).map(([l, r]) => `<tr>${side(l?.old, info.get(l))}${side(r?.new, info.get(r))}</tr>`).join('');
+}
+
+// Renders diff ({ hunks, binary }) into el with app.diffView. With opts.checked(hunk) -> bool, each hunk header gets an include checkbox.
+// opts.lines (the new file's lines) makes unchanged fragments expandable; opts.open holds the indexes of expanded fragments.
+export function renderDiff(el, diff, { checked, lines = null, open = new Set() } = {}) {
   const scroll = el.scrollTop;
   if (diff.binary) { el.innerHTML = '<div class="dim pad">Binary file</div>'; return; }
   if (!diff.hunks.length) { el.innerHTML = '<div class="dim pad">No content changes</div>'; return; }
-  el.innerHTML = '<table class="sbs"><colgroup><col class="ln"><col><col class="ln"><col></colgroup><tbody>' +
+  const view = app.diffView, unified = view.viewer === 'unified', span = unified ? 3 : 4;
+  const frags = fragments(diff.hunks, lines?.length ?? null);
+  const fold = (before) => {
+    const k = frags.findIndex((f) => f.before === before), f = frags[k];
+    if (!f) return '';
+    if (lines && (!view.collapse || open.has(k))) {
+      return rowsHtml(Array.from({ length: f.count }, (_, j) => ({ kind: 'ctx', old: f.oldStart + j, new: f.newStart + j, text: lines[f.newStart - 1 + j] })), view);
+    }
+    return `<tr class="fold" data-fragment="${k}"${lines ? '' : ' aria-disabled="true"'}><td colspan="${span}">${f.count} unchanged line${f.count === 1 ? '' : 's'}</td></tr>`;
+  };
+  const cols = unified ? '<col class="ln"><col class="ln"><col>' : '<col class="ln"><col><col class="ln"><col>';
+  el.innerHTML = `<table class="sbs${unified ? ' unified' : ''}"><colgroup>${cols}</colgroup><tbody>` +
     diff.hunks.map((h, i) => {
-      const { head, html } = hunkRows(h);
       const cb = checked ? `<input type="checkbox" ${checked(h) ? 'checked' : ''} aria-label="Include hunk ${i + 1}">` : '';
-      return `<tr class="hunk" data-hunk="${i}"><td colspan="4">${cb}${esc(head)}</td></tr>${html}`;
-    }).join('') + '</tbody></table>';
+      return `${fold(i)}<tr class="hunk" data-hunk="${i}"><td colspan="${span}">${cb}${esc(h.split('\n', 1)[0])}</td></tr>${rowsHtml(rows(h), view)}`;
+    }).join('') + fold(diff.hunks.length) + '</tbody></table>';
   el.scrollTop = scroll;
+}
+
+// The diff toolbar (WebStorm's diff viewer settings): three dropdowns and the collapse toggle, all through app.setDiffView.
+const bar = Object.assign(document.createElement('div'), { id: 'diffToolbar', hidden: true });
+bar.style.cssText = 'display:flex;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line)';
+$('diffBody').before(bar);
+const labelOf = (k) => VIEW_OPTIONS[k].find(([v]) => v === app.diffView[k])[1];
+
+function renderToolbar() {
+  bar.hidden = !state.current;
+  bar.innerHTML = ['viewer', 'whitespace', 'highlight'].map((k) => `<button data-setting="${k}" aria-haspopup="menu">${esc(labelOf(k))} ▾</button>`).join('') +
+    `<button data-setting="collapse" class="diff-toggle" aria-pressed="${app.diffView.collapse}">Collapse Unchanged Fragments</button>`;
+}
+
+bar.addEventListener('click', run((e) => {
+  const b = e.target.closest('button[data-setting]'), k = b?.dataset.setting;
+  if (!k) return;
+  if (k === 'collapse') return app.setDiffView({ collapse: !app.diffView.collapse });
+  const r = b.getBoundingClientRect();
+  openMenu(VIEW_OPTIONS[k].map(([value, label]) => ({ label, enabled: true, run: () => app.setDiffView({ [k]: value }) })), r.left, r.bottom + 2);
+}));
+
+// A fold row of a diff whose file text is known expands on click.
+$('diffBody').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr.fold'), cur = state.current;
+  if (!tr || !cur?.lines) return;
+  cur.open.add(Number(tr.dataset.fragment));
+  renderDiffPane();
+});
+
+// The new-side text of a shown local diff, fetched once per state.current (a refresh replaces it).
+function loadText(cur) {
+  cur.textLoad = app.diffText(cur.path).catch((e) => { showError(e); return null; }).then((text) => {
+    if (text == null) return;
+    cur.lines = text.split('\n');
+    if (cur.lines.at(-1) === '') cur.lines.pop();
+    if (state.current === cur) renderDiffPane();
+  });
 }
 
 export function renderDiffPane() {
   const cur = state.current, body = $('diffBody');
   $('diffTitle').textContent = !cur ? '' : cur.label ? `${cur.path}  ·  ${cur.label}` : cur.path;
+  renderToolbar();
   if (!cur) { body.innerHTML = '<div class="dim pad">Select a file to view changes</div>'; return; }
+  cur.open ??= new Set();
+  if (cur.source === 'local' && cur.diff.hunks.length && !cur.textLoad) loadText(cur);
   const change = cur.source === 'local' && state.changes.find((c) => c.path === cur.path);
   const s = state.sel.get(cur.path);
-  renderDiff(body, cur.diff, change?.kind === 'M' ? { checked: (h) => s.on && !s.excluded.has(h) } : {});
+  renderDiff(body, cur.diff, { ...(change?.kind === 'M' && { checked: (h) => s.on && !s.excluded.has(h) }), lines: cur.lines, open: cur.open });
 }
 
 export function jumpHunk(dir) {
@@ -53,4 +112,15 @@ export function jumpHunk(dir) {
   if (target !== undefined) body.scrollTop += target;
 }
 
-Object.assign(app, { renderDiff });
+Object.assign(app, {
+  renderDiff,
+  diffView: { viewer: 'side-by-side', whitespace: 'none', highlight: 'words', collapse: true }, // read-only for features: change it with setDiffView
+  // Merges partial into the view and re-renders the pane. A feature may wrap it, for example to persist the view.
+  setDiffView(partial) {
+    if ('collapse' in partial && state.current) state.current.open = new Set();
+    app.diffView = { ...app.diffView, ...partial };
+    renderDiffPane();
+  },
+  // The new-side text of a local file, or null when it is not known. The diff-display-modes feature replaces it.
+  diffText: async () => null,
+});

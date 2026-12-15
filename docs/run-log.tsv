@@ -5,3 +5,7 @@ ts	phase	decision	why	evidence	result
 2026-12-15T01:49:23Z	core-hooks	conflicted files get kind U in parseStatus; loader names each feature during install instead of parsing the stack	core-hooks left both as shortcuts that conflict-list and every replace/provide error would build on	git.js, public/app.js, public/menu.js	npm test 35/35, e2e 3/3
 2026-12-15T01:54:54Z	conflict-list	landed conflict-list; removed the client guard that blocked an empty commit for a resolved merge	the server is the boundary and already rejects empty commits outside a merge	768f3a2, public/changes.js	npm test 47/47, e2e 4/4
 2026-12-15T01:54:54Z	harness	land.sh retries e2e once	one e2e timed out while four agents ran e2e in parallel, then passed twice	tools/land.sh	flaky under load, logged
+2026-12-15T01:57:21Z	branches-popup-layout	landed	'-	174be44	npm test 57/57, e2e 6/6 after one retry
+2026-12-15T01:57:21Z	diff-display-modes	landed	'-	b94438b	npm test 65/65, e2e 7/7
+2026-12-15T01:57:21Z	harness	keep one land log per change; 'commit one hunk' e2e flaked once, 6 isolated reruns passed	the overwritten log lost the failure detail needed to find the race	tools/land.sh	open: watching for a repeat
+2026-12-15T01:58:09Z	rebase-engine	landed; editor command is a fixed string, plan data passes via env and files	checked for shell injection in GIT_EDITOR	features/rebase-engine/server.js:10	see land log
