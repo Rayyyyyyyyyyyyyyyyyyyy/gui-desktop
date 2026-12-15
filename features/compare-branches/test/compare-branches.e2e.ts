@@ -95,6 +95,10 @@ test('compare branches: Compare with current, file diff, refresh, Show Diff with
     assert.deepEqual(await local.locator('.file').allTextContents(), ['f.txt', 'm.txt']);
     await local.locator('.file[data-path="m.txt"]').click();
     await page.locator('#diffBody', { hasText: 'main file' }).waitFor();
+    // No commit behind this tab: the changesBrowser items that need one are disabled instead of throwing.
+    await local.locator('.file[data-path="m.txt"]').click({ button: 'right' });
+    for (const label of ['Annotate', 'History Up to Here']) assert.equal(await page.locator('.ctxmenu .mi.disabled', { hasText: label }).count(), 1, label);
+    await page.keyboard.press('Escape');
 
     // Git ▸ Compare with Branch or Tag…: a tag, an unknown ref, an empty one.
     await compareWithRef('v1');
