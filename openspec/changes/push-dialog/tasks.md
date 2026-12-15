@@ -1,7 +1,7 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/push-dialog/server.js`: `pushPreview` (branch, unborn, remotes, upstream split, `isNew`, outgoing commits via `parseLog`) with the three failure messages
-- [ ] 1.2 `pushRun` with `ctx.ref` on `remote` and `target`, `tags` in `none|all|current` (`invalid tags mode: <x>`), boolean `force`, `-u` when no upstream
+- [x] 1.1 `features/push-dialog/server.js`: `pushPreview` (branch, unborn, remotes, upstream split, `isNew`, outgoing commits via `parseLog`) with the three failure messages
+- [x] 1.2 `pushRun` with `ctx.ref` on `remote` and `target`, `tags` in `none|all|current` (`invalid tags mode: <x>`), boolean `force`, `-u` when no upstream
 
 ## 2. Dialog
 
