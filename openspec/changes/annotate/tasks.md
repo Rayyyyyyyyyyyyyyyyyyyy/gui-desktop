@@ -6,16 +6,16 @@
 ## 2. Annotate tab
 
 - [x] 2.1 `features/annotate/ui/age.js`: pure `ageBuckets(annotation)` (rank → `floor(5r/n)`), with a unit test for 1, 2 and 6 commits
-- [ ] 2.2 `features/annotate/client.js`: `openAnnotate(path, hash?)` creates or re-shows the tab, renders gutter + line number + escaped text, sets `data-age`, shows `Not Committed Yet` for zero hashes
-- [ ] 2.3 Gutter click: `app.showTab('git', 'log')` + `app.selectCommit(hash)`, or the `is not in the log` error; zero-hash lines get no handler
-- [ ] 2.4 Gutter hover: `title` from core `commitDetails`, cached per hash
-- [ ] 2.5 `app.onRefresh` re-renders working-tree tabs only
-- [ ] 2.6 `features/annotate/style.css`: `.annotate-*` classes, 5 `data-age` tints of `--accent`; commit
+- [x] 2.2 `features/annotate/client.js`: `openAnnotate(path, hash?)` creates or re-shows the tab, renders gutter + line number + escaped text, sets `data-age`, shows `Not Committed Yet` for zero hashes
+- [x] 2.3 Gutter click: `app.showTab('git', 'log')` + `app.selectCommit(hash)`, or the `is not in the log` error; zero-hash lines get no handler
+- [x] 2.4 Gutter hover: `title` from core `commitDetails`, cached per hash
+- [x] 2.5 `app.onRefresh` re-renders working-tree tabs only
+- [x] 2.6 `features/annotate/style.css`: `.annotate-*` classes, 5 `data-age` tints of `--accent`; commit
 
 ## 3. Entry points
 
-- [ ] 3.1 `change` menu: `Annotate` before `Refresh`, enabled for exactly one file of kind `M`
-- [ ] 3.2 `changesBrowser` menu: `Annotate` last, enabled for exactly one file whose kind is not `D`, annotates at `ctx.commit.hash`; commit
+- [x] 3.1 `change` menu: `Annotate` before `Refresh`, enabled for exactly one file of kind `M`
+- [x] 3.2 `changesBrowser` menu: `Annotate` last, enabled for exactly one file whose kind is not `D`, annotates at `ctx.commit.hash`; commit
 
 ## 4. Tests and ledger
 
