@@ -11,7 +11,7 @@ export const kindClass = (k) => `k-${k === '?' ? 'U' : k}`;
 
 export const state = {
   changes: [],          // [{ path, kind }]
-  sel: new Map(),       // path -> { on, excluded: Set<hunkText> }
+  sel: new Map(),       // path -> { on, excluded: Set<hunkText>, lines: Map<hunkText, Set<body index left out>> }
   diffs: new Map(),     // path -> last fetched worktree diff, cleared on refresh
   current: null,        // { source: 'local' | 'browser', path, label?, diff }: what the diff pane shows
   logRef: null,         // null = all refs
