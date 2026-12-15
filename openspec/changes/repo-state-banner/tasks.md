@@ -1,9 +1,9 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/repo-state-banner/server.js`: the state table (Decision 1) and `repoState` (git-path probes in table order, `head-name`, `REBASE_HEAD` subject, detached fallback)
-- [ ] 1.2 `repoStateAbort { op }` with the op validator and the `no <op> in progress` check
-- [ ] 1.3 `repoStateContinue` with the substituting `GIT_EDITOR` passed through `ctx.git(..., { env })`, and `repoStateSkip`
-- [ ] 1.4 API tests for 1.1 to 1.3 pass (`node --test features/repo-state-banner/test/*.test.js`); commit
+- [x] 1.1 `features/repo-state-banner/server.js`: the state table (Decision 1) and `repoState` (git-path probes in table order, `head-name`, `REBASE_HEAD` subject, detached fallback)
+- [x] 1.2 `repoStateAbort { op }` with the op validator and the `no <op> in progress` check
+- [x] 1.3 `repoStateContinue` with the substituting `GIT_EDITOR` passed through `ctx.git(..., { env })`, and `repoStateSkip`
+- [x] 1.4 API tests for 1.1 to 1.3 pass (`node --test features/repo-state-banner/test/*.test.js`); commit
 
 ## 2. Client
 
