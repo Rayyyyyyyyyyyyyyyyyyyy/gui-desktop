@@ -5,8 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
 import { drop, reword, squash } from '../ui/presets.ts';
+import type { Initial, Plan } from '../../rebase-engine/ui/plan.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
@@ -15,12 +17,12 @@ function linear() {
   const repo = tempRepo(({ git: g, write }) => {
     for (let i = 1; i <= 4; i++) { write(`f${i}`, `${i}\n`); g('add', '.'); g('commit', '-q', '-m', `c${i}`); }
   });
-  return { repo, c: [, ...git(repo, 'rev-list', '--reverse', 'main').trim().split('\n')] };
+  return { repo, c: [, ...git(repo, 'rev-list', '--reverse', 'main').trim().split('\n')] as string[] }; // the hole at 0 is never read
 }
-const subjects = (repo) => git(repo, 'log', '--format=%s').trim().split('\n');
-const tree = (repo) => git(repo, 'rev-parse', 'HEAD^{tree}').trim();
-async function apply(repo, oldest, preset) {
-  const plan = (await callOp('rebasePlan', { repo, hash: oldest })).body;
+const subjects = (repo: string) => git(repo, 'log', '--format=%s').trim().split('\n');
+const tree = (repo: string) => git(repo, 'rev-parse', 'HEAD^{tree}').trim();
+async function apply(repo: string, oldest: string, preset: (plan: Initial) => Plan) {
+  const plan = (await callOp<Initial>('rebasePlan', { repo, hash: oldest })).body;
   const { base, rows } = preset(plan);
   return callOp('rebaseRun', { repo, base, rows });
 }

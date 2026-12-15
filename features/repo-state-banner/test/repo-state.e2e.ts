@@ -5,17 +5,20 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer, openApp, git } from '../../../test/helpers.ts';
 import { mergeConflict, rebaseConflict, cherryPickConflict } from './repos.ts';
+import type { Locator, Page } from 'playwright';
 
 const SHOTS = path.join(import.meta.dirname, '../../../test-results');
-const has = (repo, p) => fs.existsSync(path.resolve(repo, git(repo, 'rev-parse', '--git-path', p).trim()));
+const has = (repo: string, p: string) => fs.existsSync(path.resolve(repo, git(repo, 'rev-parse', '--git-path', p).trim()));
 const OURS = ['Abort Merge', 'Abort Rebase', 'Continue Rebase', 'Skip Commit', 'Abort Cherry-Pick', 'Abort Revert', 'Merge', 'Rebase'];
 
-async function withPage(fn) {
+interface Ui { banner: Locator; text: Locator; button(label: string): Locator; dialog(title: string): Locator; menuLabels(i?: number): Promise<string[]> }
+
+async function withPage(fn: (page: Page, ui: Ui) => Promise<unknown>) {
   const srv = await startServer();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await fn(page, {
       banner: page.locator('.banner[data-id="repo-state"]'),

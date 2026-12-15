@@ -4,42 +4,44 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
+import type { Browser, Page } from 'playwright';
+import type { RunningServer } from '../../../server.ts';
 
-let srv, browser;
+let srv: RunningServer, browser: Browser;
 before(async () => { srv = await startServer(); browser = await chromium.launch(); });
 after(async () => { await browser.close(); await srv.close(); });
 
-const commits = (...specs) => tempRepo(({ git: g, write }) => {
+const commits = (...specs: [string, string, string][]) => tempRepo(({ git: g, write }) => {
   for (const [msg, file, text] of specs) { write(file, text); g('add', '.'); g('commit', '-q', '-m', msg); }
 });
 const linear = () => commits(['c1', 'f1', '1\n'], ['c2', 'f2', '2\n'], ['c3', 'f3', '3\n']);
-const hashOf = (repo, rev) => git(repo, 'rev-parse', rev).trim();
+const hashOf = (repo: string, rev: string) => git(repo, 'rev-parse', rev).trim();
 
-async function page(repo) {
+async function page(repo: string) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await openApp(p, repo);
   await p.locator('#logTable tr').first().waitFor();
   return p;
 }
 const ITEM = 'Interactively Rebase from Here…';
-async function rightClick(p, hash) {
+async function rightClick(p: Page, hash: string) {
   await p.click(`#logTable tr[data-hash="${hash}"] td.subject`, { button: 'right' });
   return p.locator('.ctxmenu .mi', { hasText: ITEM });
 }
-async function openDialog(p, hash) {
+async function openDialog(p: Page, hash: string) {
   await (await rightClick(p, hash)).click();
   await p.locator('.rebase-dialog').waitFor();
 }
-const rows = (p) => p.locator('.rebase-row').evaluateAll((els) => els.map((e) => [e.querySelector('.rebase-action').textContent, e.querySelector('.rebase-subject').textContent]));
-const row = (p, subject) => p.locator('.rebase-row').filter({ has: p.locator('.rebase-subject', { hasText: new RegExp(`^${subject}$`) }) });
-async function act(p, subject, action, message) {
+const rows = (p: Page) => p.locator('.rebase-row').evaluateAll((els) => els.map((e) => [e.querySelector('.rebase-action')!.textContent, e.querySelector('.rebase-subject')!.textContent]));
+const row = (p: Page, subject: string) => p.locator('.rebase-row').filter({ has: p.locator('.rebase-subject', { hasText: new RegExp(`^${subject}$`) }) });
+async function act(p: Page, subject: string, action: string, message?: string) {
   await row(p, subject).click();
   await p.click(`.rebase-toolbar [data-action="${action}"]`);
   if (message === undefined) return;
   await p.fill('.rebase-editor textarea', message);
   await p.keyboard.press('Meta+Enter');
 }
-const logSubjects = (p, n) => p.locator('#logTable tr td.subject').evaluateAll((tds, n) => tds.slice(0, n).map((td) => td.title), n);
+const logSubjects = (p: Page, n: number) => p.locator('#logTable tr td.subject').evaluateAll((tds: HTMLElement[], n) => tds.slice(0, n).map((td) => td.title), n);
 
 test('reorder with ⌥↓, reword inline, Start Rebasing', async () => {
   const repo = linear();
@@ -79,12 +81,12 @@ test('Reset, Squash on the oldest row, drop and published confirms, disabled acr
   assert.equal(await p.isDisabled('[data-action="squash"]'), true);
   assert.equal(await p.isDisabled('[data-action="fixup"]'), true);
 
-  const confirm = async (title) => {
+  const confirm = async (title: string) => {
     const d = p.locator(`.dialog[aria-label="${title}"]`);
     await d.waitFor();
     const msg = await d.locator('.msg').textContent();
     await d.locator('[data-cancel]').click();
-    return msg;
+    return msg!; // the confirm dialog has a message
   };
   await act(p, 'c2', 'reword', 'better');
   await p.click('[data-start]');
@@ -118,14 +120,15 @@ test('rebase.interactive service, and a conflict leaves the rebase to the banner
   git(repo, 'switch', '-q', '-c', 'feat', 'HEAD~1');
   for (const f of ['f1', 'f2']) { fs.writeFileSync(path.join(repo, f), f); git(repo, 'add', '.'); git(repo, 'commit', '-q', '-m', f); }
   let p = await page(repo);
-  await p.evaluate(async () => (await import('/core.ts')).app.use('rebase.interactive')('main'));
+  // public/ is served at the page root, which TypeScript cannot resolve; the annotation names the module. rebase-engine provides the service.
+  await p.evaluate(async () => { const { app }: typeof import('../../../public/core.ts') = await import('/core.ts' as string); return app.use<(onto: string) => unknown>('rebase.interactive')!('main'); });
   assert.deepEqual(await rows(p), [['Pick', 'f2'], ['Pick', 'f1']]);
   await p.click('[data-start]');
   await p.locator('.rebase-dialog').waitFor({ state: 'detached' });
   git(repo, 'merge-base', '--is-ancestor', 'main', 'feat');
   await p.close();
 
-  const lines = (first, last) => `${first}\nm1\nm2\nm3\n${last}\n`;
+  const lines = (first: string, last: string) => `${first}\nm1\nm2\nm3\n${last}\n`;
   const conflicting = commits(['c1', 'x', lines('a', 'z')], ['c2', 'x', lines('b', 'z')], ['c3', 'x', lines('c', 'y')]);
   p = await page(conflicting);
   await openDialog(p, hashOf(conflicting, 'HEAD~1'));

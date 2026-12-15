@@ -5,24 +5,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
 import { EDITOR } from '../server.ts';
+import type { Initial } from '../ui/plan.ts';
+import type { RepoSetup } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
 // main: c1..cn, commit i writes f<i>. Returns { repo, c: [, c1, c2, ...] } (1-based hashes).
-function linear(n, extra) {
+function linear(n: number, extra?: (g: RepoSetup['git'], write: RepoSetup['write']) => unknown) {
   const repo = tempRepo(({ git: g, write }) => {
     for (let i = 1; i <= n; i++) { write(`f${i}`, `${i}\n`); g('add', '.'); g('commit', '-q', '-m', `c${i}`); }
     extra?.(g, write);
   });
-  const c = [, ...git(repo, 'rev-list', '--reverse', 'main').trim().split('\n')];
+  const c = [, ...git(repo, 'rev-list', '--reverse', 'main').trim().split('\n')] as string[]; // the hole at 0 is never read
   return { repo, c };
 }
-const subjects = (repo, n) => git(repo, 'log', `-${n}`, '--format=%s').trim().split('\n');
-const ok = async (op, body) => { const r = await callOp(op, body); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body; };
-const err = async (op, body) => { const r = await callOp(op, body); assert.equal(r.status, 400); return r.body.error; };
-const run = (repo, base, ...rows) => callOp('rebaseRun', { repo, base, rows: rows.map(([action, hash, message = '']) => ({ action, hash, message })) });
+const subjects = (repo: string, n: number) => git(repo, 'log', `-${n}`, '--format=%s').trim().split('\n');
+const ok = async <T>(op: string, body: Record<string, unknown>) => { const r = await callOp<T>(op, body); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body; };
+const err = async (op: string, body: Record<string, unknown>) => { const r = await callOp<{ error: string }>(op, body); assert.equal(r.status, 400); return r.body.error; };
+// A 200 answers { stopped }, a 400 { error }.
+const run = (repo: string, base: string, ...rows: [string, string, string?][]) => callOp<{ stopped: boolean; error: string }>('rebaseRun', { repo, base, rows: rows.map(([action, hash, message = '']) => ({ action, hash, message })) });
 
 test('rebasePlan: linear range with full messages, pushed and moved', async () => {
   const { repo, c } = linear(2, (g, write) => { write('f3', '3\n'); g('add', '.'); g('commit', '-q', '-m', 'c3', '-m', 'body'); });
@@ -31,7 +35,7 @@ test('rebasePlan: linear range with full messages, pushed and moved', async () =
     base: c[1], rows: [{ action: 'pick', hash: c[2], message: 'c2' }, { action: 'pick', hash: h3, message: 'c3\n\nbody' }], pushed: [], moved: false,
   });
   git(repo, 'update-ref', 'refs/remotes/origin/main', c[2]);
-  assert.deepEqual((await ok('rebasePlan', { repo, hash: c[2] })).pushed, [c[2]]);
+  assert.deepEqual((await ok<Initial>('rebasePlan', { repo, hash: c[2] })).pushed, [c[2]]);
 });
 
 test('rebasePlan onto another branch: base is its commit and moved is true', async () => {
@@ -39,7 +43,7 @@ test('rebasePlan onto another branch: base is its commit and moved is true', asy
     g('switch', '-q', '-c', 'feat', 'HEAD~1');
     for (const f of ['f1x', 'f2x']) { write(f, `${f}\n`); g('add', '.'); g('commit', '-q', '-m', f.slice(0, 2)); }
   });
-  const plan = await ok('rebasePlan', { repo, onto: 'main' });
+  const plan = await ok<Initial>('rebasePlan', { repo, onto: 'main' });
   assert.equal(plan.base, c[2]);
   assert.deepEqual(plan.rows.map((r) => r.message), ['f1', 'f2']);
   assert.equal(plan.moved, true);
@@ -109,7 +113,7 @@ test('rebaseRun: edit stops', async () => {
 });
 
 test('rebaseRun: a conflict answers 400, and continue keeps a later reword', async () => {
-  const lines = (first, last) => `${first}\nm1\nm2\nm3\n${last}\n`;
+  const lines = (first: string, last: string) => `${first}\nm1\nm2\nm3\n${last}\n`;
   const repo = tempRepo(({ git: g, write }) => {
     for (const [msg, text] of [['c1', lines('a', 'z')], ['c2', lines('b', 'z')], ['c3', lines('c', 'y')]]) { write('x', text); g('add', '.'); g('commit', '-q', '-m', msg); }
   });

@@ -1,7 +1,7 @@
 // Repos stopped in each operation, shared by the API and e2e tests.
 import { tempRepo, git } from '../../../test/helpers.ts';
 
-export const fails = (repo, ...args) => { try { git(repo, ...args); } catch { return; } throw new Error(`expected git ${args.join(' ')} to fail`); };
+export const fails = (repo: string, ...args: string[]) => { try { git(repo, ...args); } catch { return; } throw new Error(`expected git ${args.join(' ')} to fail`); };
 
 // main and other both edit f.txt.
 export function diverged() {

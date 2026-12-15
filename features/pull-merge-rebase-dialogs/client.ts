@@ -1,4 +1,5 @@
 // Git ▸ Pull…, Merge…, Rebase… and Reset HEAD…: WebStorm's option dialogs. One radio group per option set, so conflicting flags cannot be picked.
+import type { App } from '../../public/core.ts';
 const NO_OPTIONS = { value: 'merge', label: 'No options', hint: '' };
 const PULL_MODES = [
   NO_OPTIONS,
@@ -21,9 +22,9 @@ const RESET_MODES = [
   { value: 'keep', label: 'Keep', hint: 'Files will be reverted to the state of the selected commit, but local changes will be kept intact.' },
 ];
 
-export function install(app) {
+export function install(app: App) {
   // A conflicting merge or rebase still changed the repo, so refresh on failure too.
-  const apply = async (op, body) => { try { await app.api(op, body); } finally { await app.refresh(); } };
+  const apply = async (op: string, body: Record<string, unknown>) => { try { await app.api(op, body); } finally { await app.refresh(); } };
 
   async function pull() {
     const { currentBranch: current, branches, remotes } = app.state;
@@ -31,7 +32,7 @@ export function install(app) {
     const up = branches.find((b) => b.current)?.upstream ?? '';
     // Longest match: remotes `a` and `a/b` both prefix `a/b/main`.
     const upRemote = remotes.map((r) => r.name).filter((r) => up.startsWith(`${r}/`)).sort((a, b) => b.length - a.length)[0];
-    const v = await app.dialog({
+    const v = await app.dialog<{ remote: string; branch: string; mode: string }>({
       title: current ? `Pull to ${current}` : 'Pull',
       fields: [
         { name: 'remote', type: 'radio', label: 'Remote:', options: remotes.map((r) => ({ value: r.name, label: r.name, hint: r.url })), value: upRemote ?? remotes[0].name },
@@ -44,7 +45,7 @@ export function install(app) {
   }
 
   async function merge() {
-    const v = await app.dialog({
+    const v = await app.dialog<{ name: string; mode: string; message: string }>({
       title: `Merge into ${app.state.currentBranch || 'HEAD'}`,
       fields: [
         { name: 'name', type: 'text', label: 'Branch:', value: '' },
@@ -57,14 +58,14 @@ export function install(app) {
   }
 
   async function rebase() {
-    const interactive = app.use('rebase.interactive');
-    const v = await app.dialog({
+    const interactive = app.use<(onto: string) => unknown>('rebase.interactive');
+    const v = await app.dialog<{ onto: string; branch: string; interactive?: boolean }>({
       title: 'Rebase',
       fields: [
         { name: 'onto', type: 'text', label: 'new base (branch or hash)', value: '' },
         { name: 'branch', type: 'text', label: 'source branch', value: '' },
         // app.dialog has no disabled field, so without the rebase engine the option is left out.
-        ...(interactive ? [{ name: 'interactive', type: 'checkbox', label: '--interactive', value: false }] : []),
+        ...(interactive ? [{ name: 'interactive', type: 'checkbox' as const, label: '--interactive', value: false }] : []),
       ],
       ok: 'Rebase',
     });
@@ -74,11 +75,11 @@ export function install(app) {
     if (!v.interactive) return apply('rebase', { onto, ...(branch ? { branch } : {}) });
     // What `git rebase -i <onto> <branch>` does first; the engine rebases the current branch.
     if (branch) await app.checkout(branch);
-    await interactive(onto);
+    await interactive!(onto); // the checkbox is only there with the engine
   }
 
   async function reset() {
-    const v = await app.dialog({
+    const v = await app.dialog<{ ref: string; mode: string }>({
       title: 'Reset Head',
       fields: [
         { name: 'ref', type: 'text', label: 'To Commit:', value: 'HEAD' },

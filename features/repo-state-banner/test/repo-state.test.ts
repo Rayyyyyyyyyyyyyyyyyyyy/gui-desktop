@@ -4,14 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
 import { diverged, mergeConflict, cherryPickConflict, revertConflict, rebaseConflict, fails } from './repos.ts';
+import type { RepoState } from '../ui/states.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const state = async (repo) => { const r = await callOp('repoState', { repo }); assert.equal(r.status, 200); return r.body; };
-const has = (repo, p) => fs.existsSync(path.resolve(repo, git(repo, 'rev-parse', '--git-path', p).trim()));
-const head = (repo) => git(repo, 'rev-parse', 'HEAD').trim();
+const state = async (repo: string) => { const r = await callOp<RepoState>('repoState', { repo }); assert.equal(r.status, 200); return r.body; };
+const has = (repo: string, p: string) => fs.existsSync(path.resolve(repo, git(repo, 'rev-parse', '--git-path', p).trim()));
+const head = (repo: string) => git(repo, 'rev-parse', 'HEAD').trim();
 
 test('repoState: clean, merge, cherry-pick, revert, rebase with stopped commit, detached', async () => {
   assert.deepEqual(await state(diverged()), { op: null });
@@ -52,7 +54,7 @@ test('repoStateAbort: each operation, validation, and nothing in progress', asyn
   assert.equal(git(rebase, 'branch', '--show-current'), 'topic\n');
   assert.equal(head(rebase), topic);
 
-  for (const [make, op, file] of [[cherryPickConflict, 'cherry-pick', 'CHERRY_PICK_HEAD'], [revertConflict, 'revert', 'REVERT_HEAD']]) {
+  for (const [make, op, file] of [[cherryPickConflict, 'cherry-pick', 'CHERRY_PICK_HEAD'], [revertConflict, 'revert', 'REVERT_HEAD']] as const) {
     const repo = make(), was = head(repo);
     assert.equal((await callOp('repoStateAbort', { repo, op })).status, 200);
     assert.ok(!has(repo, file));
@@ -63,7 +65,7 @@ test('repoStateAbort: each operation, validation, and nothing in progress', asyn
 
 test('repoStateContinue: 400 while unmerged, finishes after git add keeping the message', async () => {
   const repo = rebaseConflict();
-  const r = await callOp('repoStateContinue', { repo });
+  const r = await callOp<{ error: string }>('repoStateContinue', { repo });
   assert.equal(r.status, 400);
   assert.match(r.body.error, /git add/);
   assert.equal((await state(repo)).op, 'rebase');
@@ -78,7 +80,7 @@ test('repoStateContinue: 400 while unmerged, finishes after git add keeping the 
 test('repoStateContinue: substitutes the message planned under gui-rebase-messages/', async () => {
   const repo = rebaseConflict();
   const done = fs.readFileSync(path.resolve(repo, git(repo, 'rev-parse', '--git-path', 'rebase-merge/done').trim()), 'utf8');
-  const hash = done.trim().split('\n').at(-1).split(' ')[1];
+  const hash = done.trim().split('\n').at(-1)!.split(' ')[1]; // split always returns an element
   const dir = path.resolve(repo, git(repo, 'rev-parse', '--git-path', 'gui-rebase-messages').trim());
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, hash), 'reworded t1\n');
