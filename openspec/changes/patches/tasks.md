@@ -1,8 +1,8 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/patches/server.js`: `patchLocal` and `patchCommits` with the `--binary` diff args from design.md; `ctx.paths` and `ctx.hash` on input
-- [ ] 1.2 `patchCheck`: parse `git apply --numstat -z` (including the rename form), `ctx.relPath` every path, fail `patch is empty` on an empty or non-string body
-- [ ] 1.3 `patchApply`: touched paths → `git ls-files -z` → `git add -A --` → `git apply --3way -`
+- [x] 1.1 `features/patches/server.js`: `patchLocal` and `patchCommits` with the `--binary` diff args from design.md; `ctx.paths` and `ctx.hash` on input
+- [x] 1.2 `patchCheck`: parse `git apply --numstat -z` (including the rename form), `ctx.relPath` every path, fail `patch is empty` on an empty or non-string body
+- [x] 1.3 `patchApply`: touched paths → `git ls-files -z` → `git add -A --` → `git apply --3way -`
 
 ## 2. Client
 
