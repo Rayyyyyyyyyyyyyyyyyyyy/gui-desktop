@@ -1,8 +1,8 @@
 ## 1. Tokenizer
 
-- [ ] 1.1 `features/diff-syntax/ui/tokenize.js`: the extension map, one rule table per grammar, and `tokenize(path, lines)` with multi-line states and the 2000-character `shortcut:`
-- [ ] 1.2 `features/diff-syntax/test/tokenize.test.js`: one fixture line per grammar asserting its token classes (all ten); upper-case extension; unknown extension returns empty ranges; a block comment across three lines; a Python `"""` string across lines; a 2001-character line returns no ranges; 5000 JS lines tokenize in under 200 ms
-- [ ] 1.3 `npm test` passes; commit
+- [x] 1.1 `features/diff-syntax/ui/tokenize.js`: the extension map, one rule table per grammar, and `tokenize(path, lines)` with multi-line states and the 2000-character `shortcut:`
+- [x] 1.2 `features/diff-syntax/test/tokenize.test.js`: one fixture line per grammar asserting its token classes (all ten); upper-case extension; unknown extension returns empty ranges; a block comment across three lines; a Python `"""` string across lines; a 2001-character line returns no ranges; 5000 JS lines tokenize in under 200 ms
+- [x] 1.3 `npm test` passes; commit
 
 ## 2. Viewer hook
 
