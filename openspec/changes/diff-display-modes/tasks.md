@@ -1,8 +1,8 @@
 ## 1. Pure diff model
 
-- [ ] 1.1 Create `public/diffmodel.js` (no imports, no DOM) with `rows`, `pairs`, `wordRanges`, `sameIgnoring`, `fragments`, `paint` per design decisions 1–3, including the `shortcut:` comment on the word-diff cap
-- [ ] 1.2 `features/diff-display-modes/test/diffmodel.test.js`: rows and `idx` for a hunk with `\ No newline at end of file`; pairing of uneven runs; `wordRanges` marks only `1`/`2` in `const total = 1;`→`2;`; `sameIgnoring` for trim and all; `fragments` gives 1 / 23 / 2 for the 40-line fixture and omits the trailing fragment when the length is null; `paint` escapes `<` and nests overlapping ranges
-- [ ] 1.3 `npm test` passes; commit
+- [x] 1.1 Create `public/diffmodel.js` (no imports, no DOM) with `rows`, `pairs`, `wordRanges`, `sameIgnoring`, `fragments`, `paint` per design decisions 1–3, including the `shortcut:` comment on the word-diff cap
+- [x] 1.2 `features/diff-display-modes/test/diffmodel.test.js`: rows and `idx` for a hunk with `\ No newline at end of file`; pairing of uneven runs; `wordRanges` marks only `1`/`2` in `const total = 1;`→`2;`; `sameIgnoring` for trim and all; `fragments` gives 1 / 23 / 2 for the 40-line fixture and omits the trailing fragment when the length is null; `paint` escapes `<` and nests overlapping ranges
+- [x] 1.3 `npm test` passes; commit
 
 ## 2. Viewer in `public/diff.js`
 
