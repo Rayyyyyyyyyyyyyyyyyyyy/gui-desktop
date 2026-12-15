@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const ok = async (op, body) => {
-  const r = await callOp(op, body);
+// The fields these tests read from diff and chunkRevert.
+const ok = async <T = { hunks: string[]; patch: string }>(op: string, body: Record<string, unknown>) => {
+  const r = await callOp<T>(op, body);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   return r.body;
 };
@@ -19,7 +21,7 @@ const EDITED = LINES.replace('\n5\n', '\nfive\n').replace('\n35\n', '\nthirty-fi
 const repoWith = (file = 'a.txt') => tempRepo(({ git: g, write }) => {
   write(file, LINES); g('add', '.'); g('commit', '-q', '-m', 'init'); write(file, EDITED);
 });
-const read = (repo, f) => fs.readFileSync(path.join(repo, f), 'utf8');
+const read = (repo: string, f: string) => fs.readFileSync(path.join(repo, f), 'utf8');
 
 test('chunkRevert reverts one hunk in the working tree only; the undo patch restores the diff byte for byte', async () => {
   const repo = repoWith();
@@ -68,7 +70,7 @@ test('chunkRevertUndo refuses another file\'s patch and a patch that no longer a
 
   const mine = LINES.replace('\n5\n', '\nmine\n').replace('\n35\n', '\nthirty-five\n');
   fs.writeFileSync(path.join(repo, 'a.txt'), mine);
-  const r = await callOp('chunkRevertUndo', { repo, path: 'a.txt', patch });
+  const r = await callOp<{ error: string }>('chunkRevertUndo', { repo, path: 'a.txt', patch });
   assert.equal(r.status, 400);
   assert.match(r.body.error, /patch does not apply/);
   assert.equal(read(repo, 'a.txt'), mine);
@@ -76,7 +78,7 @@ test('chunkRevertUndo refuses another file\'s patch and a patch that no longer a
 
 test('both ops validate the path', async () => {
   const repo = repoWith();
-  for (const [op, body] of [['chunkRevert', { hunk: '' }], ['chunkRevertUndo', { patch: '' }]]) {
+  for (const [op, body] of [['chunkRevert', { hunk: '' }], ['chunkRevertUndo', { patch: '' }]] as const) {
     assert.deepEqual(await callOp(op, { repo, path: '../x', ...body }), { status: 400, body: { error: 'invalid path: ../x' } });
   }
 });

@@ -4,16 +4,18 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
+import type { MergeVersions } from '../server.ts';
 import { conflictRepo, mergeConflict, LINES, MAIN, OTHER } from './repos.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const versions = (repo, p) => callOp('mergeVersions', { repo, path: p });
-const bad = (error) => ({ status: 400, body: { error } });
-const read = (repo, f) => fs.readFileSync(path.join(repo, f), 'utf8');
-const unmerged = (repo) => git(repo, 'ls-files', '-u');
+const versions = (repo: string, p?: string) => callOp<MergeVersions>('mergeVersions', { repo, path: p });
+const bad = (error: string) => ({ status: 400, body: { error } });
+const read = (repo: string, f: string) => fs.readFileSync(path.join(repo, f), 'utf8');
+const unmerged = (repo: string) => git(repo, 'ls-files', '-u');
 
 test('mergeVersions: both modified', async () => {
   const repo = mergeConflict();
@@ -48,7 +50,7 @@ test('mergeVersions refuses what it cannot merge', async () => {
 
 test('mergeVersions and mergeSave refuse a symlink conflict', async () => {
   const repo = tempRepo(({ git: g, write }) => { write('a', 'a\n'); g('add', '.'); g('commit', '-q', '-m', 'init'); });
-  const blob = (s) => execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: repo, input: s, encoding: 'utf8' }).trim();
+  const blob = (s: string) => execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: repo, input: s, encoding: 'utf8' }).trim();
   const info = ['x', 'y', 'z'].map((t, i) => `120000 ${blob(t)} ${i + 1}\tlink`).join('\n');
   execFileSync('git', ['update-index', '--index-info'], { cwd: repo, input: `${info}\n` });
   assert.deepEqual(await versions(repo, 'link'), bad('cannot merge: link is not a regular file'));

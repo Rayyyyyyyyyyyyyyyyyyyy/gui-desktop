@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { Locator } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
 
 const OUT = path.join(import.meta.dirname, '..', '..', '..', 'test-results');
@@ -14,23 +15,23 @@ test('line checkboxes: partial hunk and file, commit with ⌘↩, unified viewer
     g('add', '.'); g('commit', '-q', '-m', 'init');
     write('a.txt', 'one\ntwo\nthree\n');
   });
-  const write = (text) => fs.writeFileSync(path.join(repo, 'a.txt'), text);
+  const write = (text: string) => fs.writeFileSync(path.join(repo, 'a.txt'), text);
   const head = () => git(repo, 'rev-parse', 'HEAD');
   const srv = await startServer();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const line = (label) => page.locator(`#diffBody input[aria-label="${label}"]`);
+    const line = (label: string) => page.locator(`#diffBody input[aria-label="${label}"]`);
     const hunkBox = page.locator('#diffBody input[aria-label="Include hunk 1"]');
     const fileBox = page.locator('#changeTree .file[data-path="a.txt"] input');
-    const indeterminate = (l) => l.evaluate((cb) => cb.indeterminate);
+    const indeterminate = (l: Locator) => l.evaluate((cb) => (cb as HTMLInputElement).indeterminate);
 
     await page.click('#changeTree .file[data-path="a.txt"] span');
     await line('Include added line 3').waitFor();
-    assert.deepEqual(await page.locator('#diffBody input[data-line]').evaluateAll((bs) => bs.map((b) => [b.getAttribute('aria-label'), b.checked])),
+    assert.deepEqual(await page.locator('#diffBody input[data-line]').evaluateAll((bs) => bs.map((b) => [b.getAttribute('aria-label'), (b as HTMLInputElement).checked])),
       [['Include added line 2', true], ['Include added line 3', true]]);
     await line('Include added line 3').uncheck();
     assert.equal(await indeterminate(hunkBox), true);

@@ -28,7 +28,7 @@ test('an excluded - line with no newline is re-added with a newline when added l
 });
 
 test('git apply --cached --check accepts two partial hunks of one file', () => {
-  const forty = (extra = {}) => Array.from({ length: 40 }, (_, i) => [`l${i + 1}`, ...(extra[i + 1] ?? [])]).flat().join('\n') + '\n';
+  const forty = (extra: Record<number, string[]> = {}) => Array.from({ length: 40 }, (_, i) => [`l${i + 1}`, ...(extra[i + 1] ?? [])]).flat().join('\n') + '\n';
   const repo = tempRepo(({ git: g, write }) => {
     write('f.txt', forty());
     g('add', '.'); g('commit', '-q', '-m', 'init');
@@ -36,7 +36,7 @@ test('git apply --cached --check accepts two partial hunks of one file', () => {
   });
   const d = splitDiff(git(repo, 'diff', '--no-color', 'HEAD', '--', 'f.txt'));
   assert.equal(d.hunks.length, 2);
-  const keep = (h, text) => new Set(h.split('\n').slice(1).flatMap((l, i) => (l === `+${text}` ? [i] : [])));
+  const keep = (h: string, text: string) => new Set<number>(h.split('\n').slice(1).flatMap((l, i) => (l === `+${text}` ? [i] : [])));
   const patch = buildPatch(d.header, [selectLines(d.hunks[0], keep(d.hunks[0], 'x1')), selectLines(d.hunks[1], keep(d.hunks[1], 'y2'))]);
   execFileSync('git', ['apply', '--cached', '--check', '-'], { cwd: repo, input: patch });
 });

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { Locator } from 'playwright';
 import { tempRepo, startServer, openApp } from '../../../test/helpers.ts';
 
 const OUT = path.join(import.meta.dirname, '..', '..', '..', 'test-results');
@@ -16,7 +17,7 @@ const repo = () => tempRepo(({ git, write }) => {
   write('app.js', "var a = 1;\nconst total = 2;\nconst s = 'hi'; // greet\n");
 });
 // A refresh can repaint the pane between resolving and evaluating, and a detached span has no computed colour: read again.
-const color = async (loc) => {
+const color = async (loc: Locator) => {
   for (let i = 0; i < 50; i++) {
     const c = await loc.evaluate((el) => (el.isConnected ? getComputedStyle(el).color : ''));
     if (c) return c;
@@ -31,7 +32,7 @@ test('diff syntax: token colours under line backgrounds and word marks, local an
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo(), srv);
     await page.click('#changeTree .file[data-path="app.js"] span');
@@ -43,7 +44,7 @@ test('diff syntax: token colours under line backgrounds and word marks, local an
     assert.equal(await greet.evaluate((td) => getComputedStyle(td).backgroundColor), 'rgba(195, 232, 141, 0.11)');
     // `2` sits in both a number token and the word mark.
     const two = await page.locator('#diffBody td.add', { hasText: 'const total = 2' }).evaluate((td) => {
-      const s = [...td.querySelectorAll('span')].find((x) => x.textContent === '2' && !x.children.length);
+      const s = [...td.querySelectorAll('span')].find((x) => x.textContent === '2' && !x.children.length)!;
       return { number: !!s.closest('.tk-number'), word: !!s.closest('.word'), color: getComputedStyle(s).color };
     });
     assert.deepEqual(two, { number: true, word: true, color: 'rgb(247, 140, 108)' });
@@ -56,7 +57,7 @@ test('diff syntax: token colours under line backgrounds and word marks, local an
     await page.click('#diffToolbar button[data-setting=viewer]');
     await page.locator('.ctxmenu .mi', { hasText: 'Unified viewer' }).click();
     await page.locator('#diffBody table.unified').waitFor();
-    const kw = (sel) => color(page.locator(`#diffBody table.unified ${sel} .tk-keyword`).first());
+    const kw = (sel: string) => color(page.locator(`#diffBody table.unified ${sel} .tk-keyword`).first());
     assert.equal(await kw('td.del'), 'rgb(199, 146, 234)');
     assert.equal(await kw('td.add'), 'rgb(199, 146, 234)');
     assert.equal(await kw('td:not(.ln):not(.del):not(.add)'), 'rgb(199, 146, 234)');
@@ -74,7 +75,7 @@ test('diff syntax: the core viewer without the feature has no token colours', as
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo(), srv);
     await page.click('#changeTree .file[data-path="app.js"] span');

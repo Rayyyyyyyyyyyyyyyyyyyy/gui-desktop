@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp } from '../../../test/helpers.ts';
 import { parseView } from '../client.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 

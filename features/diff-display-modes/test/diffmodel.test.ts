@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { rows, pairs, wordRanges, sameIgnoring, fragments, paint } from '../../../public/diffmodel.ts';
 
 // a.txt has line1…line40; lines 5 and 35 changed.
-const ctx = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => ` line${a + k}\n`).join('');
+const ctx = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, k) => ` line${a + k}\n`).join('');
 const HUNKS = [
   `@@ -2,7 +2,7 @@\n${ctx(2, 4)}-line5\n+line five\n${ctx(6, 8)}`,
   `@@ -32,7 +32,7 @@\n${ctx(32, 34)}-line35\n+line thirty-five\n${ctx(36, 38)}`,

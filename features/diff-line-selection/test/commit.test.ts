@@ -4,22 +4,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
 import { splitDiff } from '../../../git.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
 // A repo with `head` committed as f and `work` written over it.
-const repo = (head, work, f = 'a.txt') => tempRepo(({ git: g, write }) => {
+const repo = (head: string, work: string, f = 'a.txt') => tempRepo(({ git: g, write }) => {
   write(f, head);
   g('add', '.'); g('commit', '-q', '-m', 'init');
   write(f, work);
 });
-const hunksOf = (dir, f = 'a.txt') => splitDiff(git(dir, 'diff', '--no-color', 'HEAD', '--', f)).hunks;
+const hunksOf = (dir: string, f = 'a.txt') => splitDiff(git(dir, 'diff', '--no-color', 'HEAD', '--', f)).hunks;
 // { hunk, lines } keeping the body lines of hunk whose text (with its +/- sign) is in keep.
-const pick = (hunk, keep) => ({ hunk, lines: hunk.split('\n').slice(1).flatMap((l, i) => (keep.includes(l) ? [i] : [])) });
-const commit = (dir, hunks, f = 'a.txt') => callOp('commit', { repo: dir, message: 'm', files: [{ path: f, hunks }] });
-const read = (dir, f = 'a.txt') => fs.readFileSync(path.join(dir, f), 'utf8');
+const pick = (hunk: string, keep: string[]) => ({ hunk, lines: hunk.split('\n').slice(1).flatMap((l, i) => (keep.includes(l) ? [i] : [])) });
+const commit = (dir: string, hunks: unknown[], f = 'a.txt') => callOp<{ error: string }>('commit', { repo: dir, message: 'm', files: [{ path: f, hunks }] });
+const read = (dir: string, f = 'a.txt') => fs.readFileSync(path.join(dir, f), 'utf8');
 
 test('commit one of two added lines', async () => {
   const dir = repo('one\n', 'one\ntwo\nthree\n');
@@ -39,7 +40,7 @@ test('an excluded removed line stays in the commit', async () => {
 });
 
 test('two partial hunks in one file', async () => {
-  const forty = (extra = {}) => Array.from({ length: 40 }, (_, i) => [`l${i + 1}`, ...(extra[i + 1] ?? [])]).flat().join('\n') + '\n';
+  const forty = (extra: Record<number, string[]> = {}) => Array.from({ length: 40 }, (_, i) => [`l${i + 1}`, ...(extra[i + 1] ?? [])]).flat().join('\n') + '\n';
   const dir = repo(forty(), forty({ 5: ['x1', 'x2'], 35: ['y1', 'y2'] }), 'f.txt');
   const [h1, h2] = hunksOf(dir, 'f.txt');
   await commit(dir, [pick(h1, ['+x1']), pick(h2, ['+y2'])], 'f.txt');

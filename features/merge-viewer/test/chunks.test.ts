@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildChunks, createModel, isDone, apply, ignore, applyAllNonConflicting, result, counts, statusText } from '../ui/chunks.ts';
+import type { Model } from '../ui/chunks.ts';
 
 // Base lines l1..l5 (or l1..l25); edit(n, text) replaces line n. Hunks are the `git diff -U0` headers git prints.
 const base = (n = 5) => Array.from({ length: n }, (_, i) => `l${i + 1}\n`).join('');
-const edit = (text, edits) => text.split(/(?<=\n)/).map((l, i) => edits[i + 1] ?? l).join('');
-const status = (m) => statusText(counts(m));
-const chunkSeg = (m, i = 0) => m.segments.filter((s) => 'chunk' in s)[i];
+const edit = (text: string, edits: Record<number, string>) => text.split(/(?<=\n)/).map((l, i) => edits[i + 1] ?? l).join('');
+const status = (m: Model) => statusText(counts(m));
+const chunkSeg = (m: Model, i = 0) => m.segments.filter((s) => 'chunk' in s)[i];
 
 // Base line 3 is `b`, yours has `Y`, theirs has `T`.
 const conflict = () => {

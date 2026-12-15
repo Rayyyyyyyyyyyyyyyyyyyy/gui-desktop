@@ -21,7 +21,7 @@ test('» reverts a hunk with no dialog, Undo restores it, the banner expires; no
   let srv = await startServer();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.clock.install();
     await openApp(page, repo);

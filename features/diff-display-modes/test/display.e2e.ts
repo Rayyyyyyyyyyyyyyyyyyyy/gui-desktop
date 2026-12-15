@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { tempRepo, startServer, openApp } from '../../../test/helpers.ts';
 
 const OUT = path.join(import.meta.dirname, '..', '..', '..', 'test-results');
-const forty = (edit = {}) => Array.from({ length: 40 }, (_, i) => edit[i + 1] ?? `line${i + 1}`).join('\n') + '\n';
+const forty = (edit: Record<number, string> = {}) => Array.from({ length: 40 }, (_, i) => edit[i + 1] ?? `line${i + 1}`).join('\n') + '\n';
 // a.txt: line1…line40 in HEAD, lines 5 and 35 changed in the worktree.
 const fortyRepo = () => tempRepo(({ git, write }) => {
   write('a.txt', forty());
@@ -23,7 +23,7 @@ test('diff toolbar: folds, expand, F7 across folds, unified viewer, settings kep
   try {
     // Short viewport, so the collapsed diff is taller than the pane and F7 can scroll.
     const page = await browser.newPage({ viewport: { width: 1280, height: 340 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, fortyRepo());
     assert.equal(await page.isVisible('#diffToolbar'), false);
@@ -38,8 +38,8 @@ test('diff toolbar: folds, expand, F7 across folds, unified viewer, settings kep
     await page.screenshot({ path: path.join(OUT, 'diff-display-modes-1-collapsed.png') });
 
     // F7 twice from the top: the second hunk's header is at the top of the pane; folds are never a target.
-    const hunkTop = (i) => page.evaluate((n) => {
-      const body = document.getElementById('diffBody');
+    const hunkTop = (i: number) => page.evaluate((n) => {
+      const body = document.getElementById('diffBody')!;
       return document.querySelectorAll('#diffBody tr.hunk')[n].getBoundingClientRect().top - body.getBoundingClientRect().top;
     }, i);
     await page.keyboard.press('F7');
@@ -62,7 +62,7 @@ test('diff toolbar: folds, expand, F7 across folds, unified viewer, settings kep
     assert.deepEqual(await del.locator('td').allTextContents(), ['5', '', 'line5']);
     assert.deepEqual(await del.locator('xpath=following-sibling::tr[1]/td').allTextContents(), ['', '5', 'line five']);
     await page.locator('#diffBody input[aria-label="Include hunk 1"]').uncheck();
-    assert.equal(await page.$eval('#changeTree .file[data-path="a.txt"] input', (cb) => cb.indeterminate), true);
+    assert.equal(await page.$eval('#changeTree .file[data-path="a.txt"] input', (cb) => (cb as HTMLInputElement).indeterminate), true);
 
     // Collapse off: all 40 lines, no fold.
     await page.click('#diffToolbar button[data-setting=collapse]');

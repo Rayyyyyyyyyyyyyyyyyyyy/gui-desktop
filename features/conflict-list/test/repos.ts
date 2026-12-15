@@ -1,7 +1,7 @@
 // Conflict fixtures shared by the API and e2e tests. Each returns a repo stopped on a conflict.
 import { tempRepo, git } from '../../../test/helpers.ts';
 
-const fails = (repo, ...args) => { try { git(repo, ...args); } catch { return; } throw new Error(`expected git ${args.join(' ')} to fail`); };
+const fails = (repo: string, ...args: string[]) => { try { git(repo, ...args); } catch { return; } throw new Error(`expected git ${args.join(' ')} to fail`); };
 
 // main and other both edit f.txt (and g.txt when both), then `git merge other` stops.
 export function mergeConflict({ both = false } = {}) {

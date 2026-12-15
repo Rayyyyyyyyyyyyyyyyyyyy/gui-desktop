@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 import { mergeConflict, deletedByThem, rebaseConflict } from './repos.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const list = async (repo) => (await callOp('conflictList', { repo })).body;
-const read = (repo, f) => fs.readFileSync(path.join(repo, f), 'utf8');
+const list = async (repo: string) => (await callOp('conflictList', { repo })).body;
+const read = (repo: string, f: string) => fs.readFileSync(path.join(repo, f), 'utf8');
 
 test('conflictList: both modified, sorted', async () => {
   assert.deepEqual(await list(mergeConflict({ both: true })), [
@@ -62,7 +63,7 @@ test('conflictAccept yours during a rebase keeps the rebased commit', async () =
 
 test('conflictAccept validates side, paths and conflict state', async () => {
   const repo = mergeConflict();
-  const err = (error) => ({ status: 400, body: { error } });
+  const err = (error: string) => ({ status: 400, body: { error } });
   assert.deepEqual(await callOp('conflictAccept', { repo, paths: ['f.txt'], side: 'both' }), err('invalid side: both'));
   assert.deepEqual(await callOp('conflictAccept', { repo, paths: ['../x'], side: 'yours' }), err('invalid path: ../x'));
   assert.deepEqual(await callOp('conflictAccept', { repo, paths: 'f.txt', side: 'yours' }), err('paths must be an array'));

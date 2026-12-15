@@ -19,16 +19,16 @@ test('Cherry-Pick Selected Changes applies one file of a commit on another branc
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
 
     await page.locator(`#logTable tr[data-hash="${c}"] td.subject`).click();
     await page.locator('#details .meta', { hasText: c }).waitFor();
     await page.locator('#details .file[data-path="a.txt"]').click({ button: 'right' });
     const labels = await page.locator('.ctxmenu .mi > span:first-child').allTextContents();
-    const at = (l) => labels.indexOf(l);
+    const at = (l: string) => labels.indexOf(l);
     assert.ok(at('Show Diff') < at('Revert Selected Changes') && at('Revert Selected Changes') < at('Cherry-Pick Selected Changes'), labels.join(', '));
     await page.screenshot({ path: path.join(SHOTS, 'selected-changes-menu.png') });
     await item('Cherry-Pick Selected Changes').click();
