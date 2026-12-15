@@ -1,7 +1,7 @@
 ## 1. Plan model
 
-- [ ] 1.1 `features/rebase-engine/ui/plan.js` (pure): `todo`, `validate`, `messages`, `rewritten`, `linearRange`
-- [ ] 1.2 Unit tests `features/rebase-engine/test/plan.test.js` for every Plan model scenario plus `rewritten` and `linearRange` (merge in the chain, missing commit, filtered log); commit
+- [x] 1.1 `features/rebase-engine/ui/plan.js` (pure): `todo`, `validate`, `messages`, `rewritten`, `linearRange`
+- [x] 1.2 Unit tests `features/rebase-engine/test/plan.test.js` for every Plan model scenario plus `rewritten` and `linearRange` (merge in the chain, missing commit, filtered log); commit
 
 ## 2. Server ops
 
