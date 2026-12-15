@@ -14,3 +14,4 @@ ts	phase	decision	why	evidence	result
 2026-12-15T02:04:12Z	repo-state-banner	landed; abort op validated against the state table and the live state	'-	46b6549	npm test 90/90, e2e 15/15
 2026-12-15T02:06:40Z	stash	landed; stash refs must match stash@{n}, paths via relPath	'-	0feed53	npm test 97/97, e2e 17/17
 2026-12-15T02:06:40Z	push-dialog	landed; added configured-remote check to pushRun; moved menu-above-modal into core	ctx.ref let a URL or path through as the push target	e9fcfb1	npm test 106/106, e2e 20/20
+2026-12-15T02:09:00Z	rebase-log-actions	landed; client only, no new ops	'-	9e6c83b	npm test 116/116, e2e 22/22
