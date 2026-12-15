@@ -1,8 +1,8 @@
 ## 1. Pure model
 
-- [ ] 1.1 `public/branchmodel.js`: `parseTrack`, `refName`, `isFavorite`, and favorites ordering in `popupRows` and a tree row builder that reuses `groupByPrefix`
-- [ ] 1.2 `features/branch-favorites-tracking/test/model.test.js`: `parseTrack('[ahead 1, behind 2]')` gives `{ incoming: 2, outgoing: 1 }`; `[ahead 3]`, `[behind 1]`, `[gone]` and `''`; favorites come first with `main`/`master` leading; a favorite inside `feature/` leaves the group; a stale favorite is ignored
-- [ ] 1.3 `npm test` passes; commit
+- [x] 1.1 `public/branchmodel.js`: `parseTrack`, `refName`, `isFavorite`, and favorites ordering in `popupRows` and a tree row builder that reuses `groupByPrefix`
+- [x] 1.2 `features/branch-favorites-tracking/test/model.test.js`: `parseTrack('[ahead 1, behind 2]')` gives `{ incoming: 2, outgoing: 1 }`; `[ahead 3]`, `[behind 1]`, `[gone]` and `''`; favorites come first with `main`/`master` leading; a favorite inside `feature/` leaves the group; a stale favorite is ignored
+- [x] 1.3 `npm test` passes; commit
 
 ## 2. Server ops
 
