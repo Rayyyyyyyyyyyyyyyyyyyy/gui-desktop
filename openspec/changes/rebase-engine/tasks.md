@@ -5,9 +5,9 @@
 
 ## 2. Server ops
 
-- [ ] 2.1 `features/rebase-engine/server.js`: `rebasePlan` for `{ hash }` and `{ onto }`, with the refusals, `pushed` and `moved`
-- [ ] 2.2 `rebaseRun`: validation, range equality, the message folder, the temp todo, both editors through `ctx.git(..., { env })`, `stopped`
-- [ ] 2.3 API tests for 2.1 and 2.2 pass, including continue after a conflict through `repoStateContinue` when `repo-state-banner` is present (skip the test otherwise); commit
+- [x] 2.1 `features/rebase-engine/server.js`: `rebasePlan` for `{ hash }` and `{ onto }`, with the refusals, `pushed` and `moved`
+- [x] 2.2 `rebaseRun`: validation, range equality, the message folder, the temp todo, both editors through `ctx.git(..., { env })`, `stopped`
+- [x] 2.3 API tests for 2.1 and 2.2 pass, including continue after a conflict through `repoStateContinue` when `repo-state-banner` is present (skip the test otherwise); commit
 
 ## 3. Dialog
 
