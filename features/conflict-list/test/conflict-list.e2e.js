@@ -8,6 +8,11 @@ import { mergeConflict } from './repos.js';
 
 const SHOTS = path.join(import.meta.dirname, '../../../test-results');
 
+const expectEnabled = async (probe) => {
+  for (let i = 0; i < 50; i++) { if (await probe()) return; await new Promise((r) => setTimeout(r, 100)); }
+  assert.fail('Merge… never became enabled');
+};
+
 test('conflict list: group, Changes menu, Resolve Conflicts dialog, merge commit', async () => {
   const repo = mergeConflict({ both: true });
   const srv = await startServer();
@@ -31,9 +36,13 @@ test('conflict list: group, Changes menu, Resolve Conflicts dialog, merge commit
     assert.equal(await page.locator(`${file('g.txt')} input`).count(), 0);
 
     // The Changes menu starts with the conflict group; merge-viewer provides merge.tool, so Merge… is enabled.
-    await page.click(file('f.txt'), { button: 'right' });
+    // Merge… enables once the async conflictList arrives; reopen the menu until it has.
+    await expectEnabled(async () => {
+      await page.keyboard.press('Escape');
+      await page.click(file('f.txt'), { button: 'right' });
+      return page.locator('.ctxmenu .mi:not(.disabled)', { hasText: 'Merge…' }).count();
+    });
     assert.deepEqual((await menuLabels()).slice(0, 3), ['Merge…', 'Accept Theirs', 'Accept Yours']);
-    assert.ok(await page.locator('.ctxmenu .mi:not(.disabled)', { hasText: 'Merge…' }).count());
     await page.screenshot({ path: path.join(SHOTS, 'conflict-list-menu.png') });
     await page.keyboard.press('Escape');
 
