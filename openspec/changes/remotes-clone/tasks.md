@@ -13,8 +13,8 @@
 
 ## 3. Tests and verification
 
-- [ ] 3.1 API tests `features/remotes-clone/test/remotes-clone.test.js`: add, duplicate add error, set-url, remove deletes `refs/remotes/origin/*`; clone a local repo, non-empty directory error, `invalid directory: dst`, credential failure against a local node http server that answers 401; shallow detection and unshallow on a `--depth 1` clone of a `file://` URL; push one tag to a bare remote; 400s for `invalid url: --upload-pack=touch x`, `invalid url: ext::sh -c touch% x`, empty URL
-- [ ] 3.2 Unit test: `resolve` of the `branch` menu with this feature's contribution shows `Push Tag` ▸ `Push to origin`, `Push to backup` for `{ name: 'v1', tag: true }` and nothing for `main`
-- [ ] 3.3 E2E `features/remotes-clone/test/remotes-clone.e2e.js`: Git ▸ `Manage Remotes…`, `Add` `origin` with a bare repo path, assert the list row and `git remote get-url origin`; then `Remove` and confirm, assert the list is empty. At most 2 screenshots (Git Remotes dialog)
-- [ ] 3.4 `python3 -I tools/parity.py` shows `Git.Configure.Remotes`, `Git.Clone`, `Git.Unshallow` and `GitPushTagsActionGroup` as done
-- [ ] 3.5 `npm test` and `npm run e2e` pass
+- [x] 3.1 API tests `features/remotes-clone/test/remotes-clone.test.js`: add, duplicate add error, set-url, remove deletes `refs/remotes/origin/*`; clone a local repo, non-empty directory error, `invalid directory: dst`, credential failure against a local node http server that answers 401; shallow detection and unshallow on a `--depth 1` clone of a `file://` URL; push one tag to a bare remote; 400s for `invalid url: --upload-pack=touch x`, `invalid url: ext::sh -c touch% x`, empty URL
+- [x] 3.2 Unit test: `resolve` of the `branch` menu with this feature's contribution shows `Push Tag` ▸ `Push to origin`, `Push to backup` for `{ name: 'v1', tag: true }` and nothing for `main`
+- [x] 3.3 E2E `features/remotes-clone/test/remotes-clone.e2e.js`: Git ▸ `Manage Remotes…`, `Add` `origin` with a bare repo path, assert the list row and `git remote get-url origin`; then `Remove` and confirm, assert the list is empty. At most 2 screenshots (Git Remotes dialog)
+- [x] 3.4 `python3 -I tools/parity.py` shows `Git.Configure.Remotes`, `Git.Clone`, `Git.Unshallow` and `GitPushTagsActionGroup` as done
+- [x] 3.5 `npm test` and `npm run e2e` pass
