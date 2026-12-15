@@ -1,0 +1,17 @@
+.push-dialog { width: 760px; max-height: 90vh; }
+.push-dialog:focus { outline: none; }
+.push-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.push-branch { font-weight: 600; }
+.push-target { width: 200px; }
+.push-dialog select { background: var(--bg); color: var(--text); border: 1px solid #3A3A3A; border-radius: 4px; font: inherit; padding: 3px 4px; }
+.push-new { color: var(--added); font-size: 11px; }
+.push-panes { display: grid; grid-template-columns: 1fr 1fr; height: 180px; border: 1px solid var(--line); background: var(--panel); }
+.push-commits, .push-files { overflow: auto; }
+.push-commits { border-right: 1px solid var(--line); }
+.push-commit { padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.push-commit.selected { background: #323232; }
+.push-diff { height: 220px; overflow: auto; border: 1px solid var(--line); }
+.push-diff:empty { display: none; }
+.push-tags { display: flex; align-items: center; gap: 8px; }
+.push-split { display: inline-flex; gap: 1px; }
+.push-split [data-more] { padding-left: 6px; padding-right: 6px; }
