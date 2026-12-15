@@ -14,7 +14,7 @@
 
 ## 3. Tests and verification
 
-- [ ] 3.1 API tests `features/patches/test/patches.test.js`: local patch with modified, untracked and binary files applies in a clone; one and two commits; root commit; `patchCheck` file counts and `invalid path: ../evil`; `patchApply` clean 3-way with an unrelated local edit, conflict leaves `UU f`, `.git/hooks/x` rejected; 400s for `invalid hash: -x` and `patch is empty`
-- [ ] 3.2 E2E `features/patches/test/patches.e2e.js`: right-click a modified file → `Create Patch from Local Changes…` → download content matches; roll back; Git ▸ Patch ▸ `Apply Patch from Clipboard…` with that text → `Apply Patch` dialog lists the file → Apply → file shows as modified again. At most 2 screenshots (Patch submenu, Apply Patch dialog)
-- [ ] 3.3 `python3 -I tools/parity.py` shows `ChangesView.CreatePatch`, `ChangesView.CreatePatchFromChanges`, `ChangesView.ApplyPatch`, `ChangesView.ApplyPatchFromClipboard` as done
-- [ ] 3.4 `npm test` and `npm run e2e` pass
+- [x] 3.1 API tests `features/patches/test/patches.test.js`: local patch with modified, untracked and binary files applies in a clone; one and two commits; root commit; `patchCheck` file counts and `invalid path: ../evil`; `patchApply` clean 3-way with an unrelated local edit, conflict leaves `UU f`, `.git/hooks/x` rejected; 400s for `invalid hash: -x` and `patch is empty`
+- [x] 3.2 E2E `features/patches/test/patches.e2e.js`: right-click a modified file → `Create Patch from Local Changes…` → download content matches; roll back; Git ▸ Patch ▸ `Apply Patch from Clipboard…` with that text → `Apply Patch` dialog lists the file → Apply → file shows as modified again. At most 2 screenshots (Patch submenu, Apply Patch dialog)
+- [x] 3.3 `python3 -I tools/parity.py` shows `ChangesView.CreatePatch`, `ChangesView.CreatePatchFromChanges`, `ChangesView.ApplyPatch`, `ChangesView.ApplyPatchFromClipboard` as done
+- [x] 3.4 `npm test` and `npm run e2e` pass
