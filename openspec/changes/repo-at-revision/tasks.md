@@ -15,7 +15,7 @@
 
 ## 3. Tests and ledger
 
-- [ ] 3.1 API tests `features/repo-at-revision/test/repo.test.js` with `callOp`: tree at C1 excludes `c.txt`, file at C1, binary file, missing file gives 400 naming it, `HEAD` gives 400 `invalid hash: HEAD`, `../x` gives 400 `invalid path: ../x`
-- [ ] 3.2 E2E `features/repo-at-revision/test/repo.e2e.js`: repo C1 (`a.txt`, `src/b.js`, a `<script>` file), C2; right-click C1 ▸ `Show Repository at Revision`, expand `src`, click `a.txt` shows `one`, the `<script>` file shows as text; C2 file list ▸ `Open Repository Version` shows `two`; at most 2 screenshots
-- [ ] 3.3 `python3 -I tools/parity.py` shows `Show Repository at Revision` and `Open Repository Version` as done
-- [ ] 3.4 `npm test` and `npm run e2e` pass; commit
+- [x] 3.1 API tests `features/repo-at-revision/test/repo.test.js` with `callOp`: tree at C1 excludes `c.txt`, file at C1, binary file, missing file gives 400 naming it, `HEAD` gives 400 `invalid hash: HEAD`, `../x` gives 400 `invalid path: ../x`
+- [x] 3.2 E2E `features/repo-at-revision/test/repo.e2e.js`: repo C1 (`a.txt`, `src/b.js`, a `<script>` file), C2; right-click C1 ▸ `Show Repository at Revision`, expand `src`, click `a.txt` shows `one`, the `<script>` file shows as text; C2 file list ▸ `Open Repository Version` shows `two`; at most 2 screenshots
+- [x] 3.3 `python3 -I tools/parity.py` shows `Show Repository at Revision` and `Open Repository Version` as done
+- [x] 3.4 `npm test` and `npm run e2e` pass; commit
