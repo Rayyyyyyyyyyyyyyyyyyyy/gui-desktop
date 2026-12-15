@@ -209,6 +209,8 @@ const main = [
   { label: 'Update Project', keys: '⌘T', run: op('pull') },
   { label: 'Fetch', run: op('fetch') },
   '-',
+  // Git.Branches: the toolbar's branch popup. run() is deferred, so the menu's own click has finished and cannot close it.
+  { label: 'Branches…', run: () => document.getElementById('branchBtn').click() },
   { label: 'New Branch…', enabled: (ctx) => !!ctx.headHash, run: newBranch(() => 'HEAD') },
   { label: 'New Tag…', enabled: (ctx) => !!ctx.headHash, run: newTag((ctx) => ctx.headHash) },
 ];

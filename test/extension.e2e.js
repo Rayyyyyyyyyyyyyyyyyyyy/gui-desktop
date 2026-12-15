@@ -36,10 +36,18 @@ test('feature tabs and menu items, Git menu, multi-select and Changes shortcuts'
 
     // The Git menu holds core items in WebStorm order plus the contribution after Update Project.
     await page.click('#gitMenuBtn');
-    assert.deepEqual(await menuLabels(), ['Commit…', 'Push…', 'Update Project', 'Demo Action…', 'Fetch', 'New Branch…', 'New Tag…']);
-    assert.deepEqual(await page.locator('.ctxmenu .mi .keys').allTextContents(), ['⌘K', '⌘⇧K', '⌘T', '', '', '', '']);
+    assert.deepEqual(await menuLabels(), ['Commit…', 'Push…', 'Update Project', 'Demo Action…', 'Fetch', 'Branches…', 'New Branch…', 'New Tag…']);
+    assert.deepEqual(await page.locator('.ctxmenu .mi .keys').allTextContents(), ['⌘K', '⌘⇧K', '⌘T', '', '', '', '', '']);
     await page.locator('.ctxmenu .mi', { hasText: 'Demo Action…' }).click();
     await page.locator('.banner', { hasText: 'demo banner' }).waitFor();
+
+    // Git ▸ Branches… opens the toolbar's branch popup, and it stays open.
+    await page.click('#gitMenuBtn');
+    await page.locator('.ctxmenu .mi', { hasText: 'Branches…' }).click();
+    await page.locator('#branchPopup').waitFor();
+    await page.waitForTimeout(100);
+    assert.equal(await page.isVisible('#branchPopup'), true);
+    await page.keyboard.press('Escape');
 
     // ⌘-click two files; Rollback… from either acts on both.
     await page.click(file('a.txt'), { modifiers: ['Meta'] });

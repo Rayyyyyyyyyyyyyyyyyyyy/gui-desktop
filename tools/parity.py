@@ -26,7 +26,7 @@ ANON = {
     'GitCheckoutFromInputAction': 'Checkout Tag or Revision…', 'Git.Rename.Local.Branch': 'Rename…',
     'Vcs.CherryPick': 'Cherry-Pick', 'Git.Ignore.File': 'Add to .gitignore', 'Git.CheckoutGroup': 'Checkout',
     'Git.ChangesView.Merge': 'Merge…', 'Git.ChangesView.AcceptTheirs': 'Accept Theirs', 'Git.ChangesView.AcceptYours': 'Accept Yours',
-    'Vcs.OpenRepositoryVersion': 'Open Repository Version', 'Git.BranchOperationGroup': "Branch '",
+    'Vcs.OpenRepositoryVersion': 'Open Repository Version', 'Git.BranchOperationGroup': 'Branch',  # source label is `Branch ${q(name)}`; q adds the quotes
 }
 # The UI shows a shorter label than the action's text, as WebStorm's own toolbar does.
 ALIASES = {'Vcs.ToggleAmendCommitMode': 'Amend', 'Git.Add': 'Add to VCS'}

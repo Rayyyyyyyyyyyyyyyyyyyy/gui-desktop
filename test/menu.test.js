@@ -11,7 +11,7 @@ const labels = (items) => items.map((i) => (i === '-' ? '-' : i.label));
 test('the Git main menu lists core actions in WebStorm order', () => {
   const items = resolve(MENUS.main, { headHash: 'c1' });
   assert.deepEqual(items.map((i) => (i === '-' ? '-' : [i.label, i.keys ?? ''])), [
-    ['Commit…', '⌘K'], ['Push…', '⌘⇧K'], ['Update Project', '⌘T'], ['Fetch', ''], '-', ['New Branch…', ''], ['New Tag…', '']]);
+    ['Commit…', '⌘K'], ['Push…', '⌘⇧K'], ['Update Project', '⌘T'], ['Fetch', ''], '-', ['Branches…', ''], ['New Branch…', ''], ['New Tag…', '']]);
   assert.deepEqual(resolve(MENUS.main, { headHash: '' }).slice(-2).map((i) => i.enabled), [false, false]); // unborn repo
   assert.deepEqual(labels(resolve(MENUS.changesBrowser, {})), ['Show Diff']);
 });
