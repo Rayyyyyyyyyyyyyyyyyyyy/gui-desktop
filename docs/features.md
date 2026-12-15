@@ -66,7 +66,7 @@ export function install(app) {
 
 Rules:
 
-- `install` only registers things through `app`: menu items, tabs, key bindings, refresh hooks. DOM work goes in the callbacks it registers (`render`, `run`, hooks, handlers). Do not import core modules at the top of `client.js`; the only exceptions are the pure `../../menu.js` and `../../graph.js`. `test/menu.test.js` imports every `client.js` in node and runs `install` against a stub `app`, so a top-level DOM access or a throwing `install` fails `npm test`.
+- `install` only registers things through `app`: menu items, tabs, key bindings, refresh hooks. DOM work goes in the callbacks it registers (`render`, `run`, hooks, handlers). Do not import core modules from `client.js` or `ui/`: the page serves `public/` at the root, so `../../menu.js` works in the browser but resolves to a missing file in node. Reach core through `app`, and keep pure helpers in your own `ui/`. `test/menu.test.js` imports every `client.js` in node and runs `install` against a stub `app`, so a top-level DOM access or a throwing `install` fails `npm test`.
 - `app.state` is read-only. Change state through `app` methods.
 - Escape every repo-derived string you put into HTML with `app.esc`.
 - Wrap event handlers in `app.run(fn)` so failures reach the error bar. Menu `run` callbacks and `bindKey` handlers are already wrapped.
@@ -192,6 +192,18 @@ Core bindings: global `Escape`, `F7`, `Shift+F7`, `Meta+KeyK`, `Shift+Meta+KeyK`
 | `openRepo(path)` | Opens the repo at absolute `path` in this window, the way Clone does. Open Recent and window reuse follow it |
 | `push()` | Pushes and refreshes. The toolbar Push, ⌘⇧K, Git ▸ Push… and Commit and Push all call `app.push()`, so a feature can replace it by assignment (`app.push = openPushDialog`) |
 | `copy(text)`, `open(url)` | Clipboard write; open an external URL |
+
+**Hooks a feature fills in** (core supplies a default; one feature owns each, assigned in `install`)
+
+| Member | Default | What it does |
+|---|---|---|
+| `diffView` | `{ viewer: 'side-by-side', whitespace: 'none', highlight: 'words', collapse: true }` | The diff viewer's display settings. Read-only: change them with `setDiffView(partial)`, which re-renders (diff-display-modes stores them) |
+| `diffText(path)` | resolves `null` | Whole file text for expanding a collapsed fold; `null` keeps the fold |
+| `tokenize(path, lines)` | `null` | Syntax ranges per line, `[{ start, end, cls }][]`, painted under the word marks; `null` means no colours (diff-syntax) |
+| `revertChunk(path, hunk, [first, last])` | absent | Shows » on each hunk of a modified file and reverts that hunk (diff-chunk-revert) |
+| `branchPopupRefs()` | resolves `{ recent: [], tags: [] }` | The branch popup's Recent and Tags sections (branches-popup-layout) |
+| `checkoutRevision(ref?)` | `null` | Checkout Tag or Revision…, and a tag's Checkout; `null` hides both |
+| `branchFavorites` | `null` | `{ get(), set(refname, on) }` for ★ favorites; `null` shows no stars (branch-favorites-tracking) |
 
 ## Tests
 
