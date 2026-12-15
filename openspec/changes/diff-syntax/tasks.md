@@ -6,8 +6,8 @@
 
 ## 2. Viewer hook
 
-- [ ] 2.1 `public/diff.js`: `app.tokenize = null`; call it per block (hunk old side, hunk new side, expanded fragment) and merge its ranges with the word ranges in `paint`
-- [ ] 2.2 `npm test` and `npm run e2e` pass (core e2e: no `.tk-*` without the feature); commit
+- [x] 2.1 `public/diff.js`: `app.tokenize = null`; call it per block (hunk old side, hunk new side, expanded fragment) and merge its ranges with the word ranges in `paint`
+- [x] 2.2 `npm test` and `npm run e2e` pass (core e2e: no `.tk-*` without the feature); commit
 
 ## 3. Feature client
 

@@ -3,18 +3,29 @@ import { $, esc, state, app, run, showError } from './core.js';
 import { openMenu } from './components.js';
 import { rows, pairs, wordRanges, sameIgnoring, fragments, paint, hunkState, VIEW_OPTIONS } from './diffmodel.js';
 
-// Row -> { cls, html } for one hunk's rows (or an expanded fragment's): line colour, word marks, whitespace-only pairs.
-function decorate(rs, view) {
-  const info = new Map();
+// Row -> syntax ranges from app.tokenize, one call per side of the block: old = context + removed, new = context + added.
+// Context rows take the new side's ranges.
+function syntax(rs, path) {
+  const tk = new Map();
+  if (typeof app.tokenize !== 'function' || !path) return tk;
+  const block = (part, keep) => app.tokenize(path, part.map((r) => r.text)).forEach((ranges, i) => keep(part[i]) && tk.set(part[i], ranges));
+  if (rs.some((r) => r.kind === 'del')) block(rs.filter((r) => r.kind !== 'add'), (r) => r.kind === 'del');
+  block(rs.filter((r) => r.kind !== 'del'), () => true);
+  return tk;
+}
+
+// Row -> { cls, html } for one hunk's rows (or an expanded fragment's): line colour, syntax colours, word marks, whitespace-only pairs.
+function decorate(rs, view, path) {
+  const info = new Map(), tk = syntax(rs, path), html = (r, words = []) => paint(r.text, [...(tk.get(r) ?? []), ...words]);
   for (const [l, r] of pairs(rs)) {
-    if (l === r) info.set(l, { cls: '', html: esc(l.text) });
+    if (l === r) info.set(l, { cls: '', html: html(l) });
     else if (l && r && view.whitespace !== 'none' && sameIgnoring(l.text, r.text, view.whitespace)) {
-      info.set(l, { cls: 'ws-same', html: esc(l.text) });
-      info.set(r, { cls: 'ws-same', html: esc(r.text) });
+      info.set(l, { cls: 'ws-same', html: html(l) });
+      info.set(r, { cls: 'ws-same', html: html(r) });
     } else {
       const [ra, rb] = l && r && view.highlight === 'words' ? wordRanges(l.text, r.text, view.whitespace) : [[], []];
-      if (l) info.set(l, { cls: 'del', html: paint(l.text, ra) });
-      if (r) info.set(r, { cls: 'add', html: paint(r.text, rb) });
+      if (l) info.set(l, { cls: 'del', html: html(l, ra) });
+      if (r) info.set(r, { cls: 'add', html: html(r, rb) });
     }
   }
   return info;
@@ -24,8 +35,8 @@ function decorate(rs, view) {
 const ln = (r, key, box) => `<td class="ln">${box && r && r.kind === (key === 'old' ? 'del' : 'add') ? box(r) : ''}${r?.[key] ?? ''}</td>`;
 const side = (r, key, i, box) => (i ? `${ln(r, key, box)}<td class="${i.cls}">${i.html}</td>` : '<td class="ln"></td><td class="blank"></td>');
 
-function rowsHtml(rs, view, box) {
-  const info = decorate(rs, view);
+function rowsHtml(rs, view, box, path) {
+  const info = decorate(rs, view, path);
   if (view.viewer === 'unified') {
     return rs.map((r) => `<tr>${ln(r, 'old', box)}${ln(r, 'new', box)}<td class="${info.get(r).cls}">${info.get(r).html}</td></tr>`).join('');
   }
@@ -35,8 +46,8 @@ function rowsHtml(rs, view, box) {
 // Renders diff ({ hunks, binary }) into el with app.diffView. With opts.checked(hunk) -> bool | 'partial', each hunk header gets an
 // include checkbox; with opts.lineChecked(hunk, idx) -> bool, so does each removed and added line (data-hunk, data-line = row idx).
 // opts.lines (the new file's lines) makes unchanged fragments expandable; opts.open holds the indexes of expanded fragments.
-// opts.revert puts a » Revert button in each hunk header (it calls app.revertChunk).
-export function renderDiff(el, diff, { checked, lineChecked, revert, lines = null, open = new Set() } = {}) {
+// opts.revert puts a » Revert button in each hunk header (it calls app.revertChunk). opts.path turns on app.tokenize colours.
+export function renderDiff(el, diff, { checked, lineChecked, revert, path, lines = null, open = new Set() } = {}) {
   const scroll = el.scrollTop;
   if (diff.binary) { el.innerHTML = '<div class="dim pad">Binary file</div>'; return; }
   if (!diff.hunks.length) { el.innerHTML = '<div class="dim pad">No content changes</div>'; return; }
@@ -46,7 +57,7 @@ export function renderDiff(el, diff, { checked, lineChecked, revert, lines = nul
     const k = frags.findIndex((f) => f.before === before), f = frags[k];
     if (!f) return '';
     if (lines && (!view.collapse || open.has(k))) {
-      return rowsHtml(Array.from({ length: f.count }, (_, j) => ({ kind: 'ctx', old: f.oldStart + j, new: f.newStart + j, text: lines[f.newStart - 1 + j] })), view);
+      return rowsHtml(Array.from({ length: f.count }, (_, j) => ({ kind: 'ctx', old: f.oldStart + j, new: f.newStart + j, text: lines[f.newStart - 1 + j] })), view, null, path);
     }
     return `<tr class="fold" data-fragment="${k}"${lines ? '' : ' aria-disabled="true"'}><td colspan="${span}">${f.count} unchanged line${f.count === 1 ? '' : 's'}</td></tr>`;
   };
@@ -55,7 +66,7 @@ export function renderDiff(el, diff, { checked, lineChecked, revert, lines = nul
     diff.hunks.map((h, i) => {
       const st = checked?.(h), cb = checked ? `<input type="checkbox" ${st === true ? 'checked' : st === 'partial' ? 'data-state="partial"' : ''} aria-label="Include hunk ${i + 1}">` : '';
       const box = lineChecked && ((r) => `<input type="checkbox" data-hunk="${i}" data-line="${r.idx}" ${lineChecked(h, r.idx) ? 'checked' : ''} aria-label="Include ${r.kind === 'del' ? 'removed' : 'added'} line ${r.old ?? r.new}">`);
-      return `${fold(i)}<tr class="hunk" data-hunk="${i}"><td colspan="${span}">${revert ? '<button class="chunk-revert" aria-label="Revert">»</button>' : ''}${cb}${esc(h.split('\n', 1)[0])}</td></tr>${rowsHtml(rows(h), view, box)}`;
+      return `${fold(i)}<tr class="hunk" data-hunk="${i}"><td colspan="${span}">${revert ? '<button class="chunk-revert" aria-label="Revert">»</button>' : ''}${cb}${esc(h.split('\n', 1)[0])}</td></tr>${rowsHtml(rows(h), view, box, path)}`;
     }).join('') + fold(diff.hunks.length) + '</tbody></table>';
   for (const cb of el.querySelectorAll('input[data-state=partial]')) cb.indeterminate = true;
   el.scrollTop = scroll;
@@ -122,7 +133,7 @@ export function renderDiffPane() {
   };
   // Only a file in HEAD and on disk (--- a/ and +++ b/, quoted or not) has chunks to revert.
   const revert = typeof app.revertChunk === 'function' && change?.kind === 'M' && /^--- "?a\//m.test(cur.diff.header) && /^\+\+\+ "?b\//m.test(cur.diff.header);
-  renderDiff(body, cur.diff, { ...sel, revert, lines: cur.lines, open: cur.open });
+  renderDiff(body, cur.diff, { ...sel, revert, path: cur.path, lines: cur.lines, open: cur.open });
 }
 
 export function jumpHunk(dir) {
@@ -145,4 +156,6 @@ Object.assign(app, {
   diffText: async () => null,
   // (path, hunk, [first, last]) reverts one hunk of a local diff; null shows no » button. The diff-chunk-revert feature assigns it.
   revertChunk: null,
+  // (path, lines) -> Range[][] of { start, end, cls } syntax colours for one block of lines; null colours nothing. The diff-syntax feature assigns it.
+  tokenize: null,
 });
