@@ -5,8 +5,8 @@
 
 ## 2. Viewer hook
 
-- [ ] 2.1 `public/diff.js`: `app.revertChunk = null`; render the `»` `Revert` button per design decision 2 in both viewers; click calls the hook with `(path, hunk, range)`
-- [ ] 2.2 `npm test` and `npm run e2e` pass (core e2e: no `»` without the feature); commit
+- [x] 2.1 `public/diff.js`: `app.revertChunk = null`; render the `»` `Revert` button per design decision 2 in both viewers; click calls the hook with `(path, hunk, range)`
+- [x] 2.2 `npm test` and `npm run e2e` pass (core e2e: no `»` without the feature); commit
 
 ## 3. Feature client
 
