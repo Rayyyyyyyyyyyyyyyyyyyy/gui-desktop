@@ -25,7 +25,7 @@
 
 ## 5. Verification
 
-- [ ] 5.1 API tests `features/diff-line-selection/test/commit.test.js`: commit one of two added lines (`git show HEAD:a.txt` and `git diff`); keep a removed line; two partial hunks in one file; no-newline file; `invalid line selection: a.txt` for a context index, for `lines: []`, and for a non-integer; stale hunk → `a.txt: file changed, refresh` with `git log -1` unchanged
-- [ ] 5.2 e2e `features/diff-line-selection/test/lines.e2e.js`: select `a.txt`, uncheck `Include added line 3`, see the hunk checkbox and the Changes checkbox indeterminate, commit with ⌘↩, and assert `git show HEAD:a.txt` and that `a.txt` is still in Changes. Repeat the uncheck in `Unified viewer`. Screenshots (≤2): side-by-side with a partial hunk, unified with a partial hunk
-- [ ] 5.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
-- [ ] 5.4 `npm test` and `npm run e2e` pass; commit
+- [x] 5.1 API tests `features/diff-line-selection/test/commit.test.js`: commit one of two added lines (`git show HEAD:a.txt` and `git diff`); keep a removed line; two partial hunks in one file; no-newline file; `invalid line selection: a.txt` for a context index, for `lines: []`, and for a non-integer; stale hunk → `a.txt: file changed, refresh` with `git log -1` unchanged
+- [x] 5.2 e2e `features/diff-line-selection/test/lines.e2e.js`: select `a.txt`, uncheck `Include added line 3`, see the hunk checkbox and the Changes checkbox indeterminate, commit with ⌘↩, and assert `git show HEAD:a.txt` and that `a.txt` is still in Changes. Repeat the uncheck in `Unified viewer`. Screenshots (≤2): side-by-side with a partial hunk, unified with a partial hunk
+- [x] 5.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
+- [x] 5.4 `npm test` and `npm run e2e` pass; commit
