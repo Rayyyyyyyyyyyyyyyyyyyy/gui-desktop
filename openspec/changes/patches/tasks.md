@@ -6,11 +6,11 @@
 
 ## 2. Client
 
-- [ ] 2.1 `features/patches/client.js`: download helper (Blob + temporary `<a download>`) created inside callbacks only
-- [ ] 2.2 `Create Patch from Local Changes…` in `change` before `Copy as Patch to Clipboard`
-- [ ] 2.3 `Create Patch…` in `commit` after `Copy Revision Number`, on `ctx.selectedCommits`
-- [ ] 2.4 Apply flow: file picker or clipboard → `patchCheck` → `Apply Patch` dialog → `patchApply` → `app.refresh()` in `finally`
-- [ ] 2.5 Git menu: separator plus `Patch` submenu after `New Tag…`; Create disabled when nothing is checked
+- [x] 2.1 `features/patches/client.js`: download helper (Blob + temporary `<a download>`) created inside callbacks only
+- [x] 2.2 `Create Patch from Local Changes…` in `change` before `Copy as Patch to Clipboard`
+- [x] 2.3 `Create Patch…` in `commit` after `Copy Revision Number`, on `ctx.selectedCommits`
+- [x] 2.4 Apply flow: file picker or clipboard → `patchCheck` → `Apply Patch` dialog → `patchApply` → `app.refresh()` in `finally`
+- [x] 2.5 Git menu: separator plus `Patch` submenu after `New Tag…`; Create disabled when nothing is checked
 
 ## 3. Tests and verification
 
