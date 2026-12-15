@@ -4,16 +4,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
+import type { PushPreview } from '../server.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-const commit = (repo, msg, file = `${msg}.txt`) => { fs.writeFileSync(path.join(repo, file), `${msg}\n`); git(repo, 'add', '.'); git(repo, 'commit', '-q', '-m', msg); };
+const commit = (repo: string, msg: string, file = `${msg}.txt`) => { fs.writeFileSync(path.join(repo, file), `${msg}\n`); git(repo, 'add', '.'); git(repo, 'commit', '-q', '-m', msg); };
 const bare = () => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-bare-'))); git(d, 'init', '-q', '--bare', '-b', 'main'); return d; };
-const remoteHash = (remote, r) => git(remote, 'rev-parse', '-q', '--verify', r).trim();
-const head = (repo, r = 'HEAD') => git(repo, 'rev-parse', r).trim();
-const subjects = (body) => body.commits.map((c) => c.subject);
+const remoteHash = (remote: string, r: string) => git(remote, 'rev-parse', '-q', '--verify', r).trim();
+const head = (repo: string, r = 'HEAD') => git(repo, 'rev-parse', r).trim();
+const subjects = (body: PushPreview) => body.commits.map((c) => c.subject);
 
 // A clone of a bare remote whose main has one commit `base`, tracking origin/main.
 function cloned() {
@@ -22,13 +24,13 @@ function cloned() {
   fs.rmSync(seed, { recursive: true });
   return { remote, repo: clone(remote) };
 }
-function clone(remote) {
+function clone(remote: string) {
   const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-clone-')));
   git(repo, 'clone', '-q', remote, '.');
   return repo;
 }
-const preview = (repo, body = {}) => callOp('pushPreview', { repo, ...body });
-const push = (repo, body) => callOp('pushRun', { repo, remote: 'origin', tags: 'none', force: false, ...body });
+const preview = (repo: string, body: Record<string, unknown> = {}) => callOp<PushPreview>('pushPreview', { repo, ...body });
+const push = (repo: string, body: Record<string, unknown>) => callOp<{ error: string }>('pushRun', { repo, remote: 'origin', tags: 'none', force: false, ...body });
 
 test('preview with upstream lists the 2 outgoing commits, newest first', async () => {
   const { repo } = cloned();

@@ -13,11 +13,11 @@ test('stash: Stash Changes…, Show Git Stash, the stash files tab, Pop, and Uns
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
-    const uncommitted = async (label) => {
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const uncommitted = async (label: string) => {
       await page.click('#gitMenuBtn');
       await item('Uncommitted Changes').click();
       await item(label).click();
@@ -75,7 +75,7 @@ test('stash tab: Drop confirms, Cancel keeps the stash, Clear empties the list',
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
     const messages = () => git(repo, 'stash', 'list', '--format=%gs');
     await page.click('#gitMenuBtn');
     await item('Uncommitted Changes').click();

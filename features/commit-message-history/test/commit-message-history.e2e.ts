@@ -16,11 +16,11 @@ test('Commit Message History: session message survives Undo Commit, Esc keeps th
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
     const items = () => page.locator('.ctxmenu .mi > span:first-child').allTextContents();
-    const row = (subject) => page.locator('#logTable tr', { hasText: subject });
+    const row = (subject: string) => page.locator('#logTable tr', { hasText: subject });
 
     // Commit wip: try through the UI, then Undo Commit… from the log.
     await page.locator('#changeTree .file[data-path="a.txt"]').waitFor();
@@ -47,7 +47,7 @@ test('Commit Message History: session message survives Undo Commit, Esc keeps th
     await page.click('[data-action="history"][title="Commit Message History"]');
     await page.locator('.ctxmenu .mi', { hasText: 'feat: b' }).click();
     assert.equal(await page.inputValue('#message'), 'feat: b\n\nbody line');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'message');
+    assert.equal(await page.evaluate(() => document.activeElement!.id), 'message'); // a loaded page always has an active element
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

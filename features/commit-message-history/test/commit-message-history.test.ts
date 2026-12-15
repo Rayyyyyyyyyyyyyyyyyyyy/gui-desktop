@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { RunningServer } from '../../../server.ts';
 
 // test/helpers.ts pins GIT_AUTHOR_EMAIL before server.ts snapshots the env, which would hide the no-identity case.
 // So this file sets up its own env without it and gives each repo its identity through config.
@@ -11,19 +12,19 @@ Object.assign(process.env, { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM
 delete process.env.GIT_AUTHOR_EMAIL;
 const { start } = await import('../../../server.ts');
 
-function repo(config, commits) {
+function repo(config: Record<string, string>, commits: string[][]) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-test-')));
-  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
   git('init', '-q', '-b', 'main');
   for (const [k, v] of Object.entries(config)) git('config', k, v);
   for (const [email, message] of commits) git('commit', '-q', '--allow-empty', `--author=X <${email}>`, '-m', message);
   return dir;
 }
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await start(); });
 after(() => srv.close());
-const history = async (dir) => {
+const history = async (dir: string): Promise<string[]> => {
   const res = await fetch(`${srv.url}/api/commitMessageHistory`, { method: 'POST', headers: { 'x-token': srv.token }, body: JSON.stringify({ repo: dir }) });
   assert.equal(res.status, 200);
   return (await res.json()).messages;

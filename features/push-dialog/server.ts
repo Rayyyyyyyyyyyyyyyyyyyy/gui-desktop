@@ -1,16 +1,20 @@
 // Push dialog ops: what a push would send (pushPreview) and the push itself (pushRun).
 import { parseLog, LOG_FORMAT } from '../../git.ts';
+import type { Commit } from '../../git.ts';
+import type { FeatureCtx, Ops } from '../../server.ts';
 
-const TAGS = { none: [], all: ['--tags'], current: ['--follow-tags'] };
+const TAGS: Record<string, string[]> = { none: [], all: ['--tags'], current: ['--follow-tags'] };
 
-async function currentBranch(ctx) {
+async function currentBranch(ctx: FeatureCtx) {
   const branch = (await ctx.git(['branch', '--show-current'])).trim();
   return branch || ctx.fail('Cannot push: HEAD is detached');
 }
-const upstreamOf = async (ctx) => (await ctx.git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], { ok: [0, 128] })).trim();
-const exists = async (ctx, r) => !!(await ctx.git(['rev-parse', '-q', '--verify', r], { ok: [0, 1] })).trim();
+const upstreamOf = async (ctx: FeatureCtx) => (await ctx.git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], { ok: [0, 128] })).trim();
+const exists = async (ctx: FeatureCtx, r: string) => !!(await ctx.git(['rev-parse', '-q', '--verify', r], { ok: [0, 1] })).trim();
 
-export const ops = {
+export interface PushPreview { branch: string; remote: string; target: string; remotes: string[]; upstream: boolean; isNew: boolean; commits: Commit[] }
+
+export const ops: Ops = {
   // PushPreview: { branch, remote, target, remotes, upstream, isNew, commits }. Without remote/target, defaults to the upstream.
   async pushPreview(ctx, { remote, target }) {
     if (remote !== undefined) ctx.ref(remote);
@@ -30,10 +34,10 @@ export const ops = {
     return { branch, remote, target, remotes, upstream: !!up, isNew, commits };
   },
 
-  async pushRun(ctx, { remote, target, tags = 'none', force = false }) {
-    await ctx.remote(remote);
+  async pushRun(ctx: FeatureCtx, { remote: r, target, tags = 'none', force = false }) {
+    const remote = await ctx.remote(r);
     ctx.ref(target);
-    if (!Object.hasOwn(TAGS, tags)) ctx.fail(`invalid tags mode: ${tags}`);
+    if (typeof tags !== 'string' || !Object.hasOwn(TAGS, tags)) ctx.fail(`invalid tags mode: ${tags}`);
     if (typeof force !== 'boolean') ctx.fail(`invalid force: ${force}`);
     const branch = await currentBranch(ctx);
     const setUpstream = !await upstreamOf(ctx);

@@ -1,7 +1,9 @@
 // Commit Message History: the current author's recent commit messages, newest first.
+import type { Ops } from '../../server.ts';
+
 const MAX = 25;
 
-export const ops = {
+export const ops: Ops = {
   async commitMessageHistory(ctx) {
     if (!(await ctx.git(['rev-parse', '-q', '--verify', 'HEAD'], { ok: [0, 1] })).trim()) return { messages: [] };
     // git var exits 128 when no identity is configured; then there is no author to match.

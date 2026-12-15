@@ -4,16 +4,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { Browser } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 
-let srv, browser;
+let srv: RunningServer, browser: Browser;
 before(async () => { srv = await startServer(); browser = await chromium.launch(); });
 after(async () => { await browser.close(); await srv.close(); });
 
-const temp = (p) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), p)));
-const commit = (repo, msg, file) => { fs.writeFileSync(path.join(repo, file), `${msg}\n`); git(repo, 'add', '.'); git(repo, 'commit', '-q', '-m', msg); };
-const remoteMain = (remote) => git(remote, 'rev-parse', 'main').trim();
-const head = (repo) => git(repo, 'rev-parse', 'HEAD').trim();
+const temp = (p: string) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), p)));
+const commit = (repo: string, msg: string, file: string) => { fs.writeFileSync(path.join(repo, file), `${msg}\n`); git(repo, 'add', '.'); git(repo, 'commit', '-q', '-m', msg); };
+const remoteMain = (remote: string) => git(remote, 'rev-parse', 'main').trim();
+const head = (repo: string) => git(repo, 'rev-parse', 'HEAD').trim();
 
 // A clone of a local bare remote whose main has one commit `base`. Nothing here talks to a real remote.
 function cloned() {
@@ -25,7 +27,7 @@ function cloned() {
   return { remote, repo };
 }
 
-async function page(repo) {
+async function page(repo: string) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await openApp(p, repo);
   await p.locator('#logTable tr').first().waitFor();
@@ -49,7 +51,7 @@ test('⌘⇧K opens the Push dialog, shows files and diff, Push sends the commit
   await p.screenshot({ path: 'test-results/push-dialog.png' });
   await p.click('[data-push]');
   await p.locator('.push-dialog').waitFor({ state: 'detached' });
-  await p.waitForFunction(() => document.querySelector('#logTable tr td.subject')?.closest('tr').textContent.includes('origin/main'));
+  await p.waitForFunction(() => document.querySelector('#logTable tr td.subject')?.closest('tr')!.textContent!.includes('origin/main')); // a log cell sits in a row, and a row has text
   assert.equal(remoteMain(remote), head(repo));
   await p.close();
 });
@@ -87,7 +89,7 @@ test('Git ▸ Push…: target edit marks New, Force Push sits in the dropdown an
   await forcePush();
   await p.click('.dialog[aria-label="Force Push"] .primary');
   await p.locator('.push-dialog').waitFor({ state: 'detached' });
-  await p.waitForFunction(() => document.querySelector('#logTable tr td.subject')?.closest('tr').textContent.includes('origin/main'));
+  await p.waitForFunction(() => document.querySelector('#logTable tr td.subject')?.closest('tr')!.textContent!.includes('origin/main')); // a log cell sits in a row, and a row has text
   assert.equal(remoteMain(remote), head(repo));
   await p.close();
 });

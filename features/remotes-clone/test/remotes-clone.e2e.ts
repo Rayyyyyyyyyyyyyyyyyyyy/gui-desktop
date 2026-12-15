@@ -4,28 +4,31 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { tempRepo, startServer, openApp, git } from '../../../test/helpers.ts';
+import type { RepoSetup } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
 
 const SHOTS = path.join(import.meta.dirname, '../../../test-results');
-const commits = (n) => ({ git: g, write }) => { for (let i = 1; i <= n; i++) { write('f.txt', `${i}\n`); g('add', '.'); g('commit', '-q', '-m', `c${i}`); } };
+const commits = (n: number) => ({ git: g, write }: RepoSetup) => { for (let i = 1; i <= n; i++) { write('f.txt', `${i}\n`); g('add', '.'); g('commit', '-q', '-m', `c${i}`); } };
 const tempDir = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-clone-')));
 
-let srv, browser, page, errors;
+let srv: RunningServer, browser: Browser, page: Page, errors: string[];
 before(async () => {
   srv = await startServer();
   browser = await chromium.launch();
 });
 after(async () => { await browser.close(); await srv.close(); });
 
-async function open(repo, subject = 'c1') {
+async function open(repo: string, subject = 'c1') {
   page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await openApp(page, repo);
   await page.locator('#logTable tr', { hasText: subject }).first().waitFor();
 }
-const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
-async function gitMenu(label) {
+const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+async function gitMenu(label: string) {
   await page.click('#gitMenuBtn');
   await item(label).click();
 }
@@ -36,7 +39,7 @@ const menuLabels = async () => {
   return labels;
 };
 // The shallow flag arrives in an onRefresh hook after the log renders, so poll the menu until it settles.
-async function menuUntil(ok) {
+async function menuUntil(ok: (labels: string[]) => boolean) {
   for (let i = 0; i < 50; i++) { const labels = await menuLabels(); if (ok(labels)) return labels; await page.waitForTimeout(100); }
   throw new Error('menu never settled');
 }
