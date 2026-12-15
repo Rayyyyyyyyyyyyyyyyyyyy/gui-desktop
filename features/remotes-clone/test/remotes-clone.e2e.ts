@@ -110,3 +110,19 @@ test('Unshallow Repository shows after Fetch only for a shallow clone', async ()
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test('a tag row in the branches popup offers Push Tag ▸ Push to <remote>, which pushes that tag', async () => {
+  const bare = tempDir();
+  git(bare, 'init', '-q', '--bare');
+  const repo = tempRepo((s) => { commits(1)(s); s.git('tag', 'v1'); s.git('remote', 'add', 'origin', bare); });
+  await open(repo);
+  await page.click('#branchBtn');
+  await page.locator('#branchList .bp-tag', { hasText: 'v1' }).click();
+  await item('Push Tag').hover();
+  await item('Push to origin').click();
+  await page.waitForFunction(() => document.getElementById('branchPopup')!.hidden);
+  for (let i = 0; i < 50 && !git(bare, 'tag'); i++) await page.waitForTimeout(100);
+  assert.equal(git(bare, 'tag'), 'v1');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
