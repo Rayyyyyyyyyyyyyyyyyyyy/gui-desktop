@@ -1,7 +1,7 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/compare-commits/server.js`: `compareCommitsFiles` and `compareCommitsDiff` with the git args from design.md, `ctx.ref` on `from`/`to`, `ctx.paths`/`ctx.relPath` on paths, `parseNameStatus` from `../../git.js`
-- [ ] 1.2 `compareCommitsRevisions { path }` with `-n 50`; commit
+- [x] 1.1 `features/compare-commits/server.js`: `compareCommitsFiles` and `compareCommitsDiff` with the git args from design.md, `ctx.ref` on `from`/`to`, `ctx.paths`/`ctx.relPath` on paths, `parseNameStatus` from `../../git.js`
+- [x] 1.2 `compareCommitsRevisions { path }` with `-n 50`; commit
 
 ## 2. Client actions
 
