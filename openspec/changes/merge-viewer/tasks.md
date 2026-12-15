@@ -1,7 +1,7 @@
 ## 1. Chunk model
 
-- [ ] 1.1 `features/merge-viewer/ui/chunks.js` (pure): hunks → chunks, segments, apply / ignore / apply-all, result text, status line text
-- [ ] 1.2 Unit tests `features/merge-viewer/test/chunks.test.js` for every Chunk model and Apply and ignore scenario, including CRLF lines and typed text surviving apply-all; commit
+- [x] 1.1 `features/merge-viewer/ui/chunks.js` (pure): hunks → chunks, segments, apply / ignore / apply-all, result text, status line text
+- [x] 1.2 Unit tests `features/merge-viewer/test/chunks.test.js` for every Chunk model and Apply and ignore scenario, including CRLF lines and typed text surviving apply-all; commit
 
 ## 2. Server ops
 
