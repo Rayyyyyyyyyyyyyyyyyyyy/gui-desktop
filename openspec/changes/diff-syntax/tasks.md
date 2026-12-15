@@ -17,7 +17,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 API tests: this change adds no op. The unit tests of 1.2 cover the tokenizer, and `test/menu.test.js` checks that `install` runs in node
-- [ ] 4.2 e2e `features/diff-syntax/test/syntax.e2e.js`: a repo where `app.js` gains `const s = 'hi'; // greet` and `total = 1` → `2`. Assert the computed colours of `const`, `'hi'` and `// greet`, the added-line background on that cell, and that `2` has both `tk-number` and the word mark; then open a commit's `app.js` diff in `Unified viewer` and assert a coloured keyword. Screenshots (≤2): side-by-side JS diff, unified commit diff
-- [ ] 4.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
-- [ ] 4.4 `npm test` and `npm run e2e` pass; commit
+- [x] 4.1 API tests: this change adds no op. The unit tests of 1.2 cover the tokenizer, and `test/menu.test.js` checks that `install` runs in node
+- [x] 4.2 e2e `features/diff-syntax/test/syntax.e2e.js`: a repo where `app.js` gains `const s = 'hi'; // greet` and `total = 1` → `2`. Assert the computed colours of `const`, `'hi'` and `// greet`, the added-line background on that cell, and that `2` has both `tk-number` and the word mark; then open a commit's `app.js` diff in `Unified viewer` and assert a coloured keyword. Screenshots (≤2): side-by-side JS diff, unified commit diff
+- [x] 4.3 `python3 -I tools/parity.py` runs and the done count does not drop (this change has no ledger action)
+- [x] 4.4 `npm test` and `npm run e2e` pass; commit
