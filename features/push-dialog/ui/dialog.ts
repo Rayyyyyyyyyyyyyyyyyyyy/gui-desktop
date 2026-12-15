@@ -1,10 +1,14 @@
 // The Push Commits dialog: outgoing commits, their files and diffs, an editable target, Push tags, and Force Push in the Push dropdown.
 
-export async function openPushDialog(app) {
-  let preview = await app.api('pushPreview'); // fails before any DOM when detached, unborn or remote-less
-  let selected = null, seq = 0, confirming = false;
+import type { CommitDetails, FileDiff } from '../../../git.ts';
+import type { App } from '../../../public/core.ts';
+import type { PushPreview } from '../server.ts';
+
+export async function openPushDialog(app: App) {
+  let preview = await app.api<PushPreview>('pushPreview'); // fails before any DOM when detached, unborn or remote-less
+  let selected: string | null = null, seq = 0, confirming = false;
   const esc = app.esc;
-  const title = `Push Commits to ${app.repo.split('/').filter(Boolean).pop()}`;
+  const title = `Push Commits to ${app.repo!.split('/').filter(Boolean).pop()}`; // features install only with a repo open
 
   const overlay = document.createElement('div');
   overlay.className = 'modal push-modal';
@@ -16,7 +20,7 @@ export async function openPushDialog(app) {
     <div class="push-tags"><label class="check"><input type="checkbox" class="push-tags-on">Push tags</label><select class="push-tags-mode" aria-label="Tags to push"><option value="all">All</option><option value="current">Current Branch</option></select></div>
     <div class="buttons"><button type="button" data-cancel>Cancel</button><span class="push-split"><button type="button" class="primary" data-push>Push</button><button type="button" class="primary" data-more aria-label="Push options">▾</button></span></div></div>`;
   document.body.append(overlay);
-  const $ = (s) => overlay.querySelector(s);
+  const $ = <E extends Element = HTMLElement>(s: string) => overlay.querySelector<E>(s)!;
   const close = () => overlay.remove();
 
   function render() {
@@ -26,32 +30,32 @@ export async function openPushDialog(app) {
   }
 
   async function refetch() {
-    const target = $('.push-target').value, mine = ++seq;
+    const target = $<HTMLInputElement>('.push-target').value, mine = ++seq;
     if (!target) return;
-    const next = await app.api('pushPreview', { remote: $('.push-remote').value, target });
+    const next = await app.api<PushPreview>('pushPreview', { remote: $<HTMLSelectElement>('.push-remote').value, target });
     if (mine !== seq || !overlay.isConnected) return; // a newer edit or a close won
     preview = next;
     render();
   }
 
-  async function showCommit(hash) {
+  async function showCommit(hash: string) {
     selected = hash;
     render();
     $('.push-diff').innerHTML = '';
-    const { files } = await app.api('commitDetails', { hash });
+    const { files } = await app.api<CommitDetails>('commitDetails', { hash });
     if (selected !== hash) return;
     $('.push-files').innerHTML = files.map((f) => `<div class="file k-${esc(f.kind)}" data-path="${esc(f.path)}" title="${esc(f.path)}">${esc(f.path)}</div>`).join('');
   }
 
-  async function showFile(row) {
+  async function showFile(row: HTMLElement) {
     for (const r of overlay.querySelectorAll('.push-files .file')) r.classList.toggle('selected', r === row);
-    const hash = selected, diff = await app.api('commitDiff', { hash, path: row.dataset.path });
+    const hash = selected, diff = await app.api<FileDiff>('commitDiff', { hash, path: row.dataset.path });
     if (selected === hash) app.renderDiff($('.push-diff'), diff);
   }
 
-  async function push(force) {
-    const remote = $('.push-remote').value, target = $('.push-target').value;
-    const tags = $('.push-tags-on').checked ? $('.push-tags-mode').value : 'none';
+  async function push(force: boolean) {
+    const remote = $<HTMLSelectElement>('.push-remote').value, target = $<HTMLInputElement>('.push-target').value;
+    const tags = $<HTMLInputElement>('.push-tags-on').checked ? $<HTMLSelectElement>('.push-tags-mode').value : 'none';
     if (force) {
       confirming = true;
       const ok = await app.dialog({
@@ -69,17 +73,17 @@ export async function openPushDialog(app) {
     }
   }
 
-  overlay.addEventListener('click', app.run(async (e) => {
-    const b = e.target.closest('button');
+  overlay.addEventListener('click', app.run(async (e: MouseEvent) => {
+    const b = (e.target as Element).closest('button');
     if (b?.hasAttribute('data-cancel')) return close();
     if (b?.hasAttribute('data-push')) return push(false);
     if (b?.hasAttribute('data-more')) {
       const r = b.getBoundingClientRect();
       return app.openMenu(app.resolve([{ label: 'Force Push', run: () => push(true) }], {}), r.left, r.bottom + 2);
     }
-    const commit = e.target.closest('.push-commit');
-    if (commit) return showCommit(commit.dataset.hash);
-    const file = e.target.closest('.push-files .file');
+    const commit = (e.target as Element).closest<HTMLElement>('.push-commit');
+    if (commit) return showCommit(commit.dataset.hash!); // every commit row has data-hash
+    const file = (e.target as Element).closest<HTMLElement>('.push-files .file');
     if (file) return showFile(file);
   }));
   $('.push-target').addEventListener('input', app.run(refetch));

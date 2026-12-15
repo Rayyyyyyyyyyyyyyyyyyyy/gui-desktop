@@ -5,16 +5,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { tempRepo, startServer, callOp } from '../../../test/helpers.ts';
 import { resolve, MENUS, contribute, installing } from '../../../public/menu.ts';
+import type { MenuCtx, Resolved } from '../../../public/menu.ts';
 
-const labels = (items) => items.map((i) => (i === '-' ? '-' : i.label));
+const labels = (items: Resolved[]) => items.map((i) => (i === '-' ? '-' : i.label));
 // Mirrors app.ts: the loader names the feature around its install.
-const install = async (name) => {
+const install = async (name: string) => {
   installing.name = name;
   try { (await import(`./replace-fixtures/${name}/client.ts`)).install({ contribute }); } finally { installing.name = 'core'; }
 };
 
 test("anchor 'replace' takes the core item's place; a second replace names both features", async () => {
-  const ctx = { commit: { hash: 'c1', parents: [], refs: [] }, headHash: 'c1', branches: [], remotes: [], commits: [] };
+  // The commit menu reads only these ctx fields.
+  const ctx = { commit: { hash: 'c1', parents: [], refs: [] }, headHash: 'c1', branches: [], remotes: [], commits: [] } as unknown as MenuCtx<'commit'>;
   const before = labels(resolve(MENUS.commit, ctx));
   await install('one');
   const after = labels(resolve(MENUS.commit, ctx));

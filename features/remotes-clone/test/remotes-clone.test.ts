@@ -2,19 +2,25 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { tempRepo, startServer, callOp, git } from '../../../test/helpers.ts';
 import { resolve, MENUS, contribute } from '../../../public/menu.ts';
 import { install } from '../client.ts';
 import { repoName } from '../ui/remotes.ts';
+import type { RepoSetup } from '../../../test/helpers.ts';
+import type { RunningServer } from '../../../server.ts';
+import type { Branch } from '../../../git.ts';
+import type { App } from '../../../public/core.ts';
+import type { MenuCtx, Resolved, ResolvedItem } from '../../../public/menu.ts';
 
-let srv;
+let srv: RunningServer;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
 const ok = { status: 200, body: {} };
-const commits = (n) => ({ git: g, write }) => { for (let i = 1; i <= n; i++) { write('f.txt', `${i}\n`); g('add', '.'); g('commit', '-q', '-m', `c${i}`); } };
+const commits = (n: number) => ({ git: g, write }: RepoSetup) => { for (let i = 1; i <= n; i++) { write('f.txt', `${i}\n`); g('add', '.'); g('commit', '-q', '-m', `c${i}`); } };
 const tempDir = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gui-clone-')));
 const bare = () => { const d = tempDir(); git(d, 'init', '-q', '--bare'); return d; };
 
@@ -46,7 +52,7 @@ test('remotesClone clones a local repo and rejects a non-empty or relative direc
 
   fs.mkdirSync(path.join(tmp, 'full'));
   fs.writeFileSync(path.join(tmp, 'full', 'x'), '');
-  const full = await callOp('remotesClone', { repo, url: src, dir: path.join(tmp, 'full') });
+  const full = await callOp<{ error: string }>('remotesClone', { repo, url: src, dir: path.join(tmp, 'full') });
   assert.equal(full.status, 400);
   assert.match(full.body.error, /already exists and is not an empty directory/);
 
@@ -56,10 +62,11 @@ test('remotesClone clones a local repo and rejects a non-empty or relative direc
 
 test('remotesClone fails fast when an https-style remote asks for credentials', { timeout: 30000 }, async () => {
   const auth = http.createServer((req, res) => { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="r"' }); res.end(); });
-  await new Promise((r) => auth.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => auth.listen(0, '127.0.0.1', r));
   try {
     const repo = tempRepo(commits(1));
-    const { status, body } = await callOp('remotesClone', { repo, url: `http://127.0.0.1:${auth.address().port}/r.git`, dir: path.join(tempDir(), 'dst') });
+    // auth listens on a TCP port, so address() is an AddressInfo.
+    const { status, body } = await callOp<{ error: string }>('remotesClone', { repo, url: `http://127.0.0.1:${(auth.address() as AddressInfo).port}/r.git`, dir: path.join(tempDir(), 'dst') });
     assert.equal(status, 400);
     assert.match(body.error, /terminal prompts disabled/);
   } finally {
@@ -89,7 +96,7 @@ test('remotesPushTag pushes one tag only', async () => {
 
 test('URL, name and directory validation answers 400 before git runs', async () => {
   const repo = tempRepo(commits(1));
-  const bad = (body, error) => assert.deepEqual(body, { status: 400, body: { error } });
+  const bad = (body: unknown, error: string) => assert.deepEqual(body, { status: 400, body: { error } });
   bad(await callOp('remotesAdd', { repo, name: 'origin', url: '--upload-pack=touch x' }), 'invalid url: --upload-pack=touch x');
   bad(await callOp('remotesAdd', { repo, name: 'origin', url: '' }), 'invalid url: ');
   bad(await callOp('remotesAdd', { repo, name: 'origin', url: 'https://e.com/\nr' }), 'invalid url: https://e.com/\nr');
@@ -103,15 +110,17 @@ test('URL, name and directory validation answers 400 before git runs', async () 
 });
 
 test('the branch menu shows Push Tag ▸ Push to <remote> for a tag only', () => {
-  const stub = new Proxy({}, { get: (_, k) => (k === 'contribute' ? contribute : () => {}) });
+  // A stub app: contribute is real, every other member is a no-op.
+  const stub = new Proxy({} as App, { get: (_, k) => (k === 'contribute' ? contribute : () => {}) });
   install(stub);
   const remotes = [{ name: 'origin', url: 'o' }, { name: 'backup', url: 'b' }];
-  const ctx = (branch) => ({ branch, remotes, current: 'main', branches: [], commits: [] });
-  const labels = (items) => items.map((i) => (i === '-' ? '-' : i.label));
+  // The branch menu reads only these ctx fields, and the Tags section adds tag to a branch.
+  const ctx = (branch: Partial<Branch> & { tag?: boolean }) => ({ branch, remotes, current: 'main', branches: [], commits: [] }) as unknown as MenuCtx<'branch'>;
+  const labels = (items: Resolved[]) => items.map((i) => (i === '-' ? '-' : i.label));
   const tagMenu = resolve(MENUS.branch, ctx({ name: 'v1', tag: true }));
-  const at = tagMenu.findIndex((i) => i.label === 'Push Tag');
+  const at = tagMenu.findIndex((i) => i !== '-' && i.label === 'Push Tag');
   assert.deepEqual(labels(tagMenu.slice(at - 1, at + 2)), ['-', 'Push Tag', '-']);
-  assert.deepEqual(labels(tagMenu[at].items), ['Push to origin', 'Push to backup']);
+  assert.deepEqual(labels((tagMenu[at] as ResolvedItem).items!), ['Push to origin', 'Push to backup']); // tagMenu[at] is the Push Tag submenu
   assert.equal(labels(resolve(MENUS.branch, ctx({ name: 'main', remote: false, current: true }))).includes('Push Tag'), false);
 });
 

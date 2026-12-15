@@ -16,7 +16,7 @@ function conflictedRepo() {
     write('c.txt', 'c\n');
     g('add', '.');
     g('commit', '-q', '-m', 'init');
-    const blob = (text) => execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: dir, input: text, encoding: 'utf8' }).trim();
+    const blob = (text: string) => execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: dir, input: text, encoding: 'utf8' }).trim();
     const stages = [['0'.repeat(40), 0], [blob('base\n'), 1], [blob('ours\n'), 2], [blob('theirs\n'), 3]];
     const info = stages.map(([h, n]) => `${n ? '100644' : '0'} ${h}${n ? ` ${n}` : ''}\tconflict.txt\n`).join('');
     execFileSync('git', ['update-index', '--index-info'], { cwd: dir, input: info });
@@ -34,16 +34,16 @@ test('core hooks: Changes groups, message box, replace, openMenuById, services, 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const file = (p) => `#changeTree .file[data-path="${p}"]`;
+    const file = (p: string) => `#changeTree .file[data-path="${p}"]`;
     const menuLabels = () => page.locator('.ctxmenu .mi > span:first-child').allTextContents();
-    const gitMenu = async (label) => { await page.click('#gitMenuBtn'); await page.locator('.ctxmenu .mi', { hasText: label }).click(); };
+    const gitMenu = async (label: string) => { await page.click('#gitMenuBtn'); await page.locator('.ctxmenu .mi', { hasText: label }).click(); };
     await page.locator(file('c.txt')).waitFor();
 
     // A service provided twice fails the second feature's install, naming both.
-    assert.match(await page.textContent('#errorText'), /Feature beta failed to load: service alpha.greet provided twice: alpha and beta/);
+    assert.match((await page.textContent('#errorText'))!, /Feature beta failed to load: service alpha.greet provided twice: alpha and beta/);
     await page.click('#errorClose');
 
     // The feature group comes first, without checkboxes; the core group keeps the rest.
@@ -65,7 +65,7 @@ test('core hooks: Changes groups, message box, replace, openMenuById, services, 
     assert.equal(await page.locator('.message-actions button').count(), 1);
     await page.click('.message-actions button[title="Commit Message History"]');
     assert.equal(await page.inputValue('#message'), 'fixup! Add login');
-    assert.equal(await page.$eval('#message', (m) => m.selectionStart), 'fixup! Add login'.length);
+    assert.equal(await page.$eval('#message', (m: HTMLTextAreaElement) => m.selectionStart), 'fixup! Add login'.length);
     await page.focus('#message');
     await page.keyboard.press('Alt+Meta+ArrowDown');
     assert.equal(await page.inputValue('#message'), 'fixup! Add login!');

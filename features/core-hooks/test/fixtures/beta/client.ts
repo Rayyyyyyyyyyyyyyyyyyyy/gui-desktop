@@ -1,4 +1,6 @@
 // Provides a service alpha already provides, which must fail to install.
-export function install(app) {
+import type { App } from '../../../../../public/core.ts';
+
+export function install(app: App) {
   app.provide('alpha.greet', () => 'again');
 }

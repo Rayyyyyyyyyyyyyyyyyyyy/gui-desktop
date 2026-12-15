@@ -16,14 +16,14 @@ test('patches: create from a file and a commit, then apply from the clipboard', 
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: srv.url });
     const page = await context.newPage();
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openApp(page, repo);
-    const item = (label) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+    const item = (label: string) => page.locator('.ctxmenu .mi', { has: page.locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
     const patchMenu = async () => { await page.click('#gitMenuBtn'); await item('Patch').hover(); };
     // Escape closes one menu level at a time.
     const closeMenus = async () => { while (await page.locator('.ctxmenu').count()) await page.keyboard.press('Escape'); };
-    const saved = async (click) => {
+    const saved = async (click: () => Promise<unknown>) => {
       const [dl] = await Promise.all([page.waitForEvent('download'), click()]);
       return { name: dl.suggestedFilename(), text: fs.readFileSync(await dl.path(), 'utf8') };
     };
