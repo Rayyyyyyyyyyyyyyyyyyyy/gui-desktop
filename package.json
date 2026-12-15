@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "main.js",
+  "main": "main.ts",
   "scripts": {
     "start": "electron .",
-    "test": "node --test 'test/*.test.js' 'features/*/test/*.test.js'",
-    "e2e": "node --test 'test/*.e2e.js' 'features/*/test/*.e2e.js'"
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test 'test/*.test.ts' 'features/*/test/*.test.ts'",
+    "e2e": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test 'test/*.e2e.ts' 'features/*/test/*.e2e.ts'"
   },
   "devDependencies": {
     "electron": "^45.7.0",
