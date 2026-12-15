@@ -11,9 +11,9 @@
 
 ## 3. Feature client
 
-- [ ] 3.1 `features/diff-syntax/client.js`: `install(app)` assigns `app.tokenize`, with no other work at install
-- [ ] 3.2 `features/diff-syntax/style.css`: `.tk-*` colours from the token-colour requirement (`color` only)
-- [ ] 3.3 Commit
+- [x] 3.1 `features/diff-syntax/client.js`: `install(app)` assigns `app.tokenize`, with no other work at install
+- [x] 3.2 `features/diff-syntax/style.css`: `.tk-*` colours from the token-colour requirement (`color` only)
+- [x] 3.3 Commit
 
 ## 4. Verification
 
