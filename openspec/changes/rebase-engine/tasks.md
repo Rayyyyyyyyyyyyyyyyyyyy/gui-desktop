@@ -18,7 +18,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 API tests `features/rebase-engine/test/*.test.js` cover every op family: `rebasePlan` (linear, onto, pushed, each refusal) and `rebaseRun` (reorder, reword, squash plus fixup, drop, edit stop, conflict, unchanged, dirty, stale, invalid action and hash)
-- [ ] 4.2 E2E `features/rebase-engine/test/rebase-engine.e2e.js`: right-click `c2` ▸ `Interactively Rebase from Here…`; select `c3`, ⌥↓, set `c2` to Reword with message `better`, ⌘↩, `Start Rebasing`; the log's top two subjects are `better` and `c3`. At most 2 screenshots (dialog with the inline editor, log after)
-- [ ] 4.3 `python3 -I tools/parity.py` shows Interactively Rebase from Here… as done
-- [ ] 4.4 `npm test` and `npm run e2e` pass; commit
+- [x] 4.1 API tests `features/rebase-engine/test/*.test.js` cover every op family: `rebasePlan` (linear, onto, pushed, each refusal) and `rebaseRun` (reorder, reword, squash plus fixup, drop, edit stop, conflict, unchanged, dirty, stale, invalid action and hash)
+- [x] 4.2 E2E `features/rebase-engine/test/rebase-engine.e2e.js`: right-click `c2` ▸ `Interactively Rebase from Here…`; select `c3`, ⌥↓, set `c2` to Reword with message `better`, ⌘↩, `Start Rebasing`; the log's top two subjects are `better` and `c3`. At most 2 screenshots (dialog with the inline editor, log after)
+- [x] 4.3 `python3 -I tools/parity.py` shows Interactively Rebase from Here… as done
+- [x] 4.4 `npm test` and `npm run e2e` pass; commit
