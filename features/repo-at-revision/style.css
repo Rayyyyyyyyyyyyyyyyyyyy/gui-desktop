@@ -1,0 +1,9 @@
+.repo { display: flex; height: 100%; }
+.repo-tree { width: 30%; min-width: 160px; overflow: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 2px 0; }
+.repo-tree summary, .repo-file { padding: 2px 10px; white-space: nowrap; cursor: default; }
+.repo-dir > :not(summary) { margin-left: 14px; }
+.repo-file.selected { background: #323232; }
+.repo-content { flex: 1; min-width: 0; overflow: auto; }
+.repo-text { border-collapse: collapse; font: 12px/18px ui-monospace, Menlo, monospace; }
+.repo-text td { padding: 0 6px; white-space: pre; vertical-align: top; }
+.repo-text td.repo-ln { color: var(--dim); text-align: right; user-select: none; }
