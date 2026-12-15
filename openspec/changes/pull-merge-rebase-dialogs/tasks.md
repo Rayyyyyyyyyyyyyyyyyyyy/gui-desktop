@@ -1,7 +1,7 @@
 ## 1. Server ops
 
-- [ ] 1.1 `features/pull-merge-rebase-dialogs/server.js`: `dialogPull` and `dialogMerge` with enum validation (`invalid pull mode: <x>`, `invalid merge mode: <x>`), `Specify branch` on empty input, `ctx.ref` on names
-- [ ] 1.2 `dialogReset` resolving `<ref>^{commit}` first, then `git reset --<mode> <hash>`
+- [x] 1.1 `features/pull-merge-rebase-dialogs/server.js`: `dialogPull` and `dialogMerge` with enum validation (`invalid pull mode: <x>`, `invalid merge mode: <x>`), `Specify branch` on empty input, `ctx.ref` on names
+- [x] 1.2 `dialogReset` resolving `<ref>^{commit}` first, then `git reset --<mode> <hash>`
 
 ## 2. Client
 
