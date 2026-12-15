@@ -6,8 +6,8 @@
 
 ## 2. Server ops
 
-- [ ] 2.1 `features/branches-popup-layout/server.js`: `branchPopupRefs` and `branchPopupCheckout` per the ops table
-- [ ] 2.2 Commit
+- [x] 2.1 `features/branches-popup-layout/server.js`: `branchPopupRefs` and `branchPopupCheckout` per the ops table
+- [x] 2.2 Commit
 
 ## 3. Popup in `public/branches.js`
 
