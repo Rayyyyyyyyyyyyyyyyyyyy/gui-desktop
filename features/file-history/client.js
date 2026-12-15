@@ -46,4 +46,15 @@ export function install(app) {
     t.rows = await list(t);
     if (!t.panel.hidden) await draw(t);
   })));
+
+  const oneFile = (ctx) => ctx.files?.length === 1;
+  app.contribute('change', [
+    { label: 'Show History', enabled: (ctx) => oneFile(ctx) && ctx.files[0].kind !== '?', run: (ctx) => openHistory(ctx.files[0].path) },
+    '-',
+  ], { anchor: 'before', relativeTo: 'Refresh' });
+  app.contribute('main', ['-', { label: 'Show History', run: async () => {
+    const v = await app.dialog({ title: 'Show History', fields: [{ name: 'path', type: 'text', label: 'File path:', value: '' }], ok: 'Show' });
+    if (v) await openHistory(v.path); // the server's relPath is the only check
+  } }]);
+  app.contribute('changesBrowser', [{ label: 'History Up to Here', enabled: oneFile, run: (ctx) => openHistory(ctx.files[0].path, ctx.commit.hash) }]);
 }
