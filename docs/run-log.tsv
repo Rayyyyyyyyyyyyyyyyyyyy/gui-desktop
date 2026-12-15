@@ -20,3 +20,6 @@ ts	phase	decision	why	evidence	result
 2026-12-15T02:16:45Z	diff-line-selection	landed; line indexes validated against the re-diffed hunk; updated stale state.sel comment and spec commit model	core commit path changed	9ceb9a0	npm test 160/160, e2e 25/25
 2026-12-15T02:19:41Z	branch-favorites-tracking	landed with EXTRA_SCOPE for the popup e2e fixture; brief now lets agents edit a dependency's test their spec contradicts	second agent blocked on the same cross-feature test pattern	d39e9f0, docs/impl-brief.md	npm test 170/170, e2e 27/27
 2026-12-15T02:20:49Z	annotate	landed; path via relPath, rev via hash	'-	773bb63	npm test 175/175, e2e 28/28
+2026-12-15T02:29:56Z	compare-commits	landed; e2e now selects each tab (it relied on the stale-panel bug fixed in d238e90)	'-	fb71643	npm test 183/183, e2e 30/30
+2026-12-15T02:29:56Z	pull-merge-rebase-dialogs	landed with EXTRA_SCOPE repo-state e2e; pull limited to configured remotes	same URL-as-remote hole as push	1f6f1a9	npm test 188/188, e2e 33/33
+2026-12-15T02:29:56Z	patches	landed; patch paths relPath-checked both directions	'-	55461dc	npm test 193/193, e2e 34/34
