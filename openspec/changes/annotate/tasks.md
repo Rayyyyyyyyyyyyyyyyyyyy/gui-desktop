@@ -19,7 +19,7 @@
 
 ## 4. Tests and ledger
 
-- [ ] 4.1 API tests `features/annotate/test/annotate.test.js` with `callOp`: two authors, uncommitted line, at a revision, untracked file gives 400 naming it, `/etc/passwd` gives 400 `invalid path: /etc/passwd`
-- [ ] 4.2 E2E `features/annotate/test/annotate.e2e.js`: repo with C1 (Alice) and C2 (Bob, body `Longer reason`), `a.txt` modified locally; right-click ▸ `Annotate` opens `Annotate: a.txt`; assert gutters, `data-age` order, `Not Committed Yet`; hover title contains `Longer reason`; click C1's hash selects C1 in the log; at most 2 screenshots
-- [ ] 4.3 `python3 -I tools/parity.py` shows `Annotate` as done
-- [ ] 4.4 `npm test` and `npm run e2e` pass; commit
+- [x] 4.1 API tests `features/annotate/test/annotate.test.js` with `callOp`: two authors, uncommitted line, at a revision, untracked file gives 400 naming it, `/etc/passwd` gives 400 `invalid path: /etc/passwd`
+- [x] 4.2 E2E `features/annotate/test/annotate.e2e.js`: repo with C1 (Alice) and C2 (Bob, body `Longer reason`), `a.txt` modified locally; right-click ▸ `Annotate` opens `Annotate: a.txt`; assert gutters, `data-age` order, `Not Committed Yet`; hover title contains `Longer reason`; click C1's hash selects C1 in the log; at most 2 screenshots
+- [x] 4.3 `python3 -I tools/parity.py` shows `Annotate` as done
+- [x] 4.4 `npm test` and `npm run e2e` pass; commit
