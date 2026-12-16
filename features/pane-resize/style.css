@@ -1,0 +1,7 @@
+/* A 4px hit area that takes no room: the panes' 1px borders stay the visible line. */
+.pane-splitter { flex: 0 0 4px; position: relative; z-index: 1; outline: none; }
+.pane-splitter[aria-orientation=vertical] { margin: 0 -2px; cursor: col-resize; }
+.pane-splitter[aria-orientation=horizontal] { margin: -2px 0; cursor: row-resize; }
+.pane-splitter:hover, .pane-splitter.dragging, .pane-splitter:focus-visible { background: var(--accent); }
+body.pane-resizing { user-select: none; }
+[hidden] + .pane-splitter, .pane-splitter:has(+ [hidden]) { display: none; }
