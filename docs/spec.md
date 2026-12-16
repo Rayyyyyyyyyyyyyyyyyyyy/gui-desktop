@@ -85,7 +85,7 @@ The renderer draws a small inline SVG per row. Color by lane index.
 
 ## Out of scope v1
 
-Line-level selection, stash, rebase/merge UI, conflict resolution, file history, annotate, resizable panes, log virtualization (cap 1000, with a `shortcut:` comment).
+Line-level selection, stash, rebase/merge UI, conflict resolution, file history, annotate, log virtualization (cap 1000, with a `shortcut:` comment).
 
 ## Process
 
